@@ -1,0 +1,8 @@
+ws/build/
+ws/install/
+ws/log/
+ws/src/*
+!ws/src/.gitkeep
+reference/
+__pycache__/
+*.pyc

@@ -1,0 +1,39 @@
+services:
+  rospider:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+    image: rospider-dev:humble
+    container_name: rospider-dev
+    stdin_open: true
+    tty: true
+    network_mode: host
+    ipc: host
+    privileged: true
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    volumes:
+      # workspace: edit on the host, build inside the container
+      - ../ws:/home/dev/ws
+      - ../docs:/home/dev/docs:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ${XAUTHORITY:-$HOME/.Xauthority}:/home/dev/.Xauthority:rw
+      - /dev:/dev
+    working_dir: /home/dev/ws
+    command: /bin/bash
+
+    # Remove this block if you have no NVIDIA GPU or no nvidia-container-toolkit.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

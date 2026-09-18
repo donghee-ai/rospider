@@ -1,0 +1,80 @@
+name: checks
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  hygiene:
+    name: 저장소 위생 검사
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 빌드 산출물이 커밋되었는지
+        run: |
+          bad=$(git ls-files | grep -E '^ws/(build|install|log)/' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::빌드 산출물이 커밋되었습니다. .gitignore를 확인하세요."
+            echo "$bad" | head -20
+            exit 1
+          fi
+          echo "OK"
+
+      - name: 큰 파일이 있는지 (10MB 초과)
+        run: |
+          big=$(git ls-files | xargs -r -I{} sh -c \
+            'test -f "{}" && [ $(stat -c%s "{}") -gt 10485760 ] && echo "{} $(stat -c%s "{}")"' || true)
+          if [ -n "$big" ]; then
+            echo "::error::10MB를 넘는 파일이 있습니다. Git LFS를 쓰거나 저장소 밖으로 빼세요."
+            echo "$big"
+            exit 1
+          fi
+          echo "OK"
+
+      - name: ROS bag 파일이 있는지
+        run: |
+          bags=$(git ls-files | grep -E '\.(bag|db3)$' || true)
+          if [ -n "$bags" ]; then
+            echo "::error::ROS 기록 파일은 커밋하지 않습니다."
+            echo "$bags"
+            exit 1
+          fi
+          echo "OK"
+
+  guide-sync:
+    name: 가이드 투트랙 동기화
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ko / en 중 한쪽만 바뀌었는지
+        run: |
+          base="origin/${{ github.base_ref }}"
+          git fetch origin "${{ github.base_ref }}" --depth=50
+          changed=$(git diff --name-only "$base"...HEAD)
+          ko=$(echo "$changed" | grep -c '^guide/ko/' || true)
+          en=$(echo "$changed" | grep -c '^guide/en/' || true)
+
+          if [ "$ko" -gt 0 ] && [ "$en" -eq 0 ]; then
+            echo "::warning::한국어 가이드만 수정되었습니다. guide/en/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
+          elif [ "$en" -gt 0 ] && [ "$ko" -eq 0 ]; then
+            echo "::warning::영문 가이드만 수정되었습니다. guide/ko/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
+          else
+            echo "OK"
+          fi
+
+  doc-graph:
+    name: 문서 그래프 검증
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: front matter, id, related, 폴더 README
+        run: python3 .github/scripts/check_graph.py
