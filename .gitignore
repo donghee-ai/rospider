@@ -3,6 +3,7 @@ ws/install/
 ws/log/
 ws/src/*
 !ws/src/.gitkeep
+!ws/src/README.md
 reference/
 __pycache__/
 *.pyc
