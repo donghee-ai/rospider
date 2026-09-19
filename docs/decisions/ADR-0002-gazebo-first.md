@@ -3,9 +3,9 @@ id: adr-0002
 title: Gazebo를 1순위 시뮬레이터로
 type: decision
 status: active
-updated: 2026-09-18
+updated: 2026-09-19
 tags: [simulation]
-related: [doc-simulation]
+related: [doc-simulation, adr-0004]
 ---
 
 # ADR-0002. Gazebo를 1순위 시뮬레이터로

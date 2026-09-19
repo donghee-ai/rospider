@@ -3,9 +3,9 @@ id: adr-0003
 title: VeriGraph 기반 플래닝 보류
 type: decision
 status: active
-updated: 2026-09-18
+updated: 2026-09-19
 tags: [planning, verigraph]
-related: [doc-architecture]
+related: [doc-architecture, adr-0004]
 ---
 
 # ADR-0003. VeriGraph 기반 플래닝 보류

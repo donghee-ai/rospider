@@ -3,9 +3,9 @@ id: doc-hardware
 title: 하드웨어
 type: design
 status: active
-updated: 2026-09-18
+updated: 2026-09-19
 tags: [rospider, jetson, servo]
-related: [doc-overview, doc-architecture, doc-simulation]
+related: [doc-overview, doc-architecture, doc-simulation, doc-kit-comparison, doc-controller-comparison]
 ---
 
 # 02. 하드웨어
@@ -32,11 +32,12 @@ related: [doc-overview, doc-architecture, doc-simulation]
 
 ## 컨트롤러
 
-**Jetson Orin Nano Super 8GB**로 확정.
+**미확정** ([adr-0004](decisions/ADR-0004-education-materials-pivot.md)). 후보 비교와 권고는
+[11-controller-comparison](11-controller-comparison.md). 명기팀은 Orin Nano Developer Kit 2대를 보유하고 있다.
 
 초기에 "젯슨 나노 8GB"로 전달됐으나 그런 조합은 존재하지 않는다. Jetson Nano는
 2GB/4GB만 출시됐고, 제품 페이지의 8GB 옵션은 Orin Nano Super 또는 Orin NX다.
-확인 결과 Orin Nano Super 8GB.
+아래 표는 초기 검토 당시의 비교다.
 
 | 항목 | Jetson Nano 4GB | Orin Nano Super 8GB |
 | --- | --- | --- |
@@ -84,7 +85,7 @@ related: [doc-overview, doc-architecture, doc-simulation]
 
 ## 확인 필요
 
-- Kit 등급 (Starter / Standard / Advanced / Ultimate)
+- 구매할 Kit 등급 — 등급별 구성 차이는 [10-kit-comparison](10-kit-comparison.md)
 - 팔 페이로드와 리치 실측
 - 그리퍼 조 두께와 최대 개구폭 — 젠가 블록 사이 간격 설계에 직결
 - 카메라 장착 위치와 팔 작업 영역의 겹침

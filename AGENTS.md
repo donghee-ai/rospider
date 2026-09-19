@@ -3,7 +3,7 @@ id: index-agents
 title: AI 에이전트 진입점
 type: index
 status: active
-updated: 2026-09-18
+updated: 2026-09-19
 tags: [agent, navigation, knowledge-graph]
 related: [index-root, doc-schema, doc-conventions, index-claude]
 ---
@@ -19,10 +19,11 @@ related: [index-root, doc-schema, doc-conventions, index-claude]
 
 ## 1. 프로젝트 한 문단
 
-Hiwonder ROSpider 헥사포드(18DOF) 위의 6축 팔로, 랜덤 배치된 젠가 블록을
-집어 3개씩 3층으로 쌓는 자율 파이프라인. 로보시지 협력 캡스톤이고
-포스코이엔씨 경영진 대상 개념 실증 데모가 목표다. 컨트롤러는 Jetson Orin Nano
-Super 8GB. 실기체는 2026년 10월 2주차 도착. 그전까지는 시뮬레이션 중심.
+명기팀이 Hiwonder ROSpider 헥사포드(18DOF + 6DOF 팔)의 공식 자료를 (1) 전부 따라해 보고
+(2) 한국어화하고 (3) 강의 영상으로 만들어 포스코이엔씨에 제공한다. 로보시지 협력 캡스톤이다.
+시뮬레이션은 송연이팀 담당이다. 컨트롤러는 미확정이고, 명기팀은 Jetson Orin Nano
+Developer Kit 2대를 보유하고 있다. 실기체 도착은 기존에 들은 10월 2주차이며 주문 확정 후
+다시 확인한다. **젠가 적층 데모는 검토했던 안이다** ([adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md)).
 
 **용접은 범위 밖이다.** 초기 논의에 등장하나 [adr-0001](docs/decisions/ADR-0001-pick-and-place-scope.md)로 폐기됐다.
 
@@ -34,7 +35,7 @@ Super 8GB. 실기체는 2026년 10월 2주차 도착. 그전까지는 시뮬레�
 AGENTS.md              ← 지금 여기
   └── README.md        전체 인덱스
         ├── docs/README.md          설계 문서 목차
-        │     ├── 01~09-*.md
+        │     ├── 01~12-*.md
         │     ├── decisions/README.md   왜 그렇게 정했나
         │     ├── issues/README.md      지금 안 되는 것
         │     └── history/README.md     해결된 것
@@ -54,7 +55,10 @@ AGENTS.md              ← 지금 여기
 | --- | --- |
 | 이 프로젝트가 뭐야 | [docs/01-overview.md](docs/01-overview.md) |
 | 로봇 사양이 어떻게 돼 | [docs/02-hardware.md](docs/02-hardware.md) |
-| 젠가 태스크가 왜 어려워 | [docs/03-scenario.md](docs/03-scenario.md) |
+| 키트는 뭘 사야 해 | [docs/10-kit-comparison.md](docs/10-kit-comparison.md) |
+| 컨트롤러는 뭘 써야 해 | [docs/11-controller-comparison.md](docs/11-controller-comparison.md) |
+| 튜토리얼 한국어화·강의는 어떻게 해 | [docs/12-localization-plan.md](docs/12-localization-plan.md) |
+| 젠가 태스크(검토했던 안)는 뭐였어 | [docs/03-scenario.md](docs/03-scenario.md) |
 | 제어 구조가 어떻게 돼 | [docs/04-architecture.md](docs/04-architecture.md) |
 | 시뮬레이터 뭘 쓰고 왜 | [docs/05-simulation.md](docs/05-simulation.md) |
 | 일정이 어떻게 돼 | [docs/06-roadmap.md](docs/06-roadmap.md) |
@@ -75,17 +79,25 @@ AGENTS.md              ← 지금 여기
 
 | 사실 | 근거 |
 | --- | --- |
-| 태스크는 픽앤플레이스. 용접 아님 | [adr-0001](docs/decisions/ADR-0001-pick-and-place-scope.md) |
-| 컨트롤러는 Orin Nano Super 8GB. "Jetson Nano 8GB"는 존재하지 않음 | [doc-hardware](docs/02-hardware.md) |
+| 명기팀 과제는 공식 자료 따라하기·한국어화·강의 영상. 포스코이엔씨에 제공 | [adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md) |
+| 젠가 적층은 확정 목표가 아니다. 검토했던 안 | [adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md) |
+| 시뮬레이션은 송연이팀 담당 | [adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md) |
+| 용접은 범위 밖 | [adr-0001](docs/decisions/ADR-0001-pick-and-place-scope.md) |
+| 컨트롤러는 미확정. 명기팀은 Jetson Orin Nano Developer Kit 2대 보유 | [doc-controller-comparison](docs/11-controller-comparison.md) |
+| "Jetson Nano 8GB"는 존재하지 않음 | [doc-hardware](docs/02-hardware.md) |
+| 판매 구성은 키트 4종 × 컨트롤러 6종. 가격은 키트 기본가 + 컨트롤러 추가금 | [doc-kit-comparison](docs/10-kit-comparison.md) |
+| 포장 목록 이미지상 키트 간 차이는 카메라(단안/뎁스)와 음성 모듈(없음/WonderEcho Pro/6마이크). 팔·LiDAR 공통 여부는 미확인 | [doc-kit-comparison](docs/10-kit-comparison.md) |
+| Orin Nano Dev Kit은 소프트웨어 업데이트로 Super가 된다. 67 TOPS·102GB/s는 8GB 모듈 수치 | [doc-controller-comparison](docs/11-controller-comparison.md) |
+| Hiwonder는 시스템 이미지를 저장장치에 넣어 출하한다. Orin 계열은 128GB SSD | [doc-controller-comparison](docs/11-controller-comparison.md) |
+| 공식 위키는 11장 73절, 컨트롤러별 3판. 목차는 사실상 같다 | [doc-localization-plan](docs/12-localization-plan.md) |
+| 공개 GitHub 저장소 브랜치는 `Jetson_Nano_ROS2` 하나 | [doc-controller-comparison](docs/11-controller-comparison.md) |
 | 버스 서보는 위치 제어만. 전류·토크 피드백 없음 | [doc-hardware](docs/02-hardware.md) |
-| 공식 팔 IK 라이브러리는 비공개. 직접 구현해야 함 | [doc-hardware](docs/02-hardware.md) |
-| 헥사포드는 정지 상태에서만 팔을 씀 | [doc-overview](docs/01-overview.md) |
-| 1순위 시뮬레이터는 Gazebo | [adr-0002](docs/decisions/ADR-0002-gazebo-first.md) |
-| VeriGraph 기반 플래닝은 보류 | [adr-0003](docs/decisions/ADR-0003-defer-verigraph.md) |
-| 성공 기준은 로보시지가 주지 않음. 팀이 제안 | [doc-scenario](docs/03-scenario.md) |
+| 공식 팔 IK는 소스 비공개. 저장소에는 컴파일된 `.so`만 있음 | [doc-controller-comparison](docs/11-controller-comparison.md) |
 
 **미확인 사항을 확정처럼 답하지 않는다.**
-현재 미확인: URDF 파일 실물 유무, Kit 등급, 팔 페이로드·리치 실측값.
+현재 미확인: URDF 파일 실물 유무, 구매할 Kit 등급·컨트롤러·대수, 팔 페이로드·리치 실측값,
+보유 Orin Nano 2대의 모듈 용량·펌웨어, Hiwonder 시스템 이미지 별도 제공 여부,
+원문 번역·영상화 허락, 포스코이엔씨 결과물 형식·납기.
 
 ---
 
@@ -120,6 +132,7 @@ ROS 패키지 구조와 의존 규칙은 [docs/08-conventions.md](docs/08-conven
 ## 7. 하지 말 것
 
 - 용접 관련 설계를 다시 제안하는 것. 폐기된 방향이다
+- 젠가 데모를 현재 목표처럼 다루는 것. 검토했던 안이다 (adr-0004)
 - 확인되지 않은 URDF 파일 경로나 패키지 이름을 사실처럼 쓰는 것.
   실제 저장소를 열어보기 전까지는 전부 추정이다
 - 외부 저장소(Hiwonder 공식 소스 등)를 이 저장소에 커밋하는 것

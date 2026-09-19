@@ -3,9 +3,9 @@ id: doc-scenario
 title: 젠가 시나리오
 type: design
 status: active
-updated: 2026-09-18
+updated: 2026-09-19
 tags: [jenga, task, metrics]
-related: [doc-overview, doc-architecture, doc-roadmap]
+related: [doc-overview, doc-architecture, doc-roadmap, adr-0004]
 ---
 
 # 03. 시나리오 — 젠가 적층

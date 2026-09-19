@@ -6,3 +6,4 @@ ws/src/*
 reference/
 __pycache__/
 *.pyc
+ws/hiwonder_rospider/

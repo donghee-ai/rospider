@@ -3,9 +3,9 @@ id: adr-0001
 title: 태스크를 픽앤플레이스로 한정
 type: decision
 status: active
-updated: 2026-09-18
+updated: 2026-09-19
 tags: [scope, welding]
-related: [doc-overview, doc-scenario]
+related: [doc-overview, doc-scenario, adr-0004]
 ---
 
 # ADR-0001. 태스크를 픽앤플레이스로 한정

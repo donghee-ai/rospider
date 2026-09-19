@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-09-18
+updated: 2026-09-19
 tags: [changelog, ledger]
 related: [doc-conventions, index-decisions]
 ---
@@ -28,14 +28,28 @@ related: [doc-conventions, index-decisions]
 - 한국어·영문 재현 가이드
 - 팀원 온보딩 문서, 협업 규칙, PR·이슈 템플릿, CI 위생 검사
 - 저장소 규칙 (폴더 구조, 원장, 이슈 기록, ROS 패키지 명명)
+- 키트 등급 비교 (docs/10) — 변형 24개 가격, 포장 목록 이미지 기반 구성 차이, Hiwonder·로보시지 문의 문안
+- 컨트롤러 비교 (docs/11) — 5종 사양·가격, 보유 Orin Nano Dev Kit 활용안과 리스크
+- 한국어화·강의 계획 (docs/12) — 공식 위키 11장 73절 목차, 난이도·영상 우선순위, 워크플로
+- ADR-0004 방향 전환 기록
 
 ### Changed
+- 팀 목표를 개념 실증 데모에서 교육자료 제작(따라하기·한국어화·강의 영상)으로 전환 — ADR-0004.
+  젠가 적층은 검토했던 안으로 격하, 시뮬레이션은 송연이팀 담당
+- 컨트롤러 "Orin Nano Super 8GB 확정"을 미확정으로 되돌림 — 구매 전이고 보유 Dev Kit 활용안을 검토 중
+- 로드맵을 9/22 줌미팅(M0) 기준으로 재배치
+- AGENTS.md 확정 사실 갱신. 조회로 확인한 사실: 가격은 키트+컨트롤러 가산 구조,
+  포장 목록 이미지상 키트 차이는 카메라·음성 모듈, 공식 위키 11장 73절·컨트롤러별 3판,
+  공개 GitHub 브랜치는 `Jetson_Nano_ROS2` 하나, 팔 IK는 `.so` 바이너리만 공개
+- `.gitignore`와 `check_graph.py` 검사 제외에 `ws/hiwonder_rospider/` 추가 — 공식 저장소 클론 위치.
+  제외하지 않으면 클론 안의 README가 front matter 오류를 낸다
 - 태스크를 용접에서 픽앤플레이스로 변경 — 로보시지 확인 결과 용접은 범위 밖
 - 컨트롤러를 Orin Nano Super 8GB로 확정 — "Jetson Nano 8GB"는 존재하지 않는 조합
 - 접촉 감지 방식 재검토 — 버스 서보가 전류·토크를 피드백하지 않아
   운동량 관측기 기반 추정 불가
 
 ### Removed
+- 젠가 데모 3주 로드맵(M0 URDF 확보 ~ M6 데모 리허설) — 방향 전환(ADR-0004)
 - 용접 심 트래킹 관련 설계 — 범위 밖. 참고자료만 보존
 - VeriGraph 기반 플래닝 — 보류. 3×3 적층은 순서가 고정이라 플래너가 불필요.
   목표 가변 또는 실패 복구를 태스크에 넣을 때 재검토

@@ -3,7 +3,7 @@ id: index-decisions
 title: 결정 기록 (ADR)
 type: index
 status: active
-updated: 2026-09-18
+updated: 2026-09-19
 tags: [index, adr, decision]
 related: [index-docs, doc-conventions, log-changelog, adr-template]
 ---
@@ -21,6 +21,7 @@ CHANGELOG는 "무엇이 바뀌었나"를, 여기는 "왜 그렇게 정했나"를
 | `adr-0001` | [태스크를 픽앤플레이스로 한정](ADR-0001-pick-and-place-scope.md) | 채택 | 2026-09-18 |
 | `adr-0002` | [Gazebo를 1순위 시뮬레이터로](ADR-0002-gazebo-first.md) | 채택 | 2026-09-18 |
 | `adr-0003` | [VeriGraph 기반 플래닝 보류](ADR-0003-defer-verigraph.md) | 채택 | 2026-09-18 |
+| `adr-0004` | [방향 전환: 개념 실증 데모 → 교육자료 제작](ADR-0004-education-materials-pivot.md) | 채택 | 2026-09-19 |
 
 ## ADR을 쓰는 기준
 
