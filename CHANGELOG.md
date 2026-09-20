@@ -33,7 +33,9 @@ related: [doc-conventions, index-decisions]
 - 한국어화·강의 계획 (docs/12) — 공식 위키 11장 73절 목차, 난이도·영상 우선순위, 워크플로
 - ADR-0004 방향 전환 기록
 - 시뮬레이션 가이드 (guide/ko·en/SIMULATION.md) — 컨테이너 빌드부터 RViz까지, 막힌 곳 7건 기록
-- `ws/src/rospider_sim` 패키지 — MuJoCo 변환 도구(`make_mjcf.py`), 최소 점검(`mj_check.py`), 조절값 yaml
+- `ws/src/rospider_sim` 패키지 — MuJoCo 변환(`make_mjcf.py`), 점검(`mj_check.py`), 뷰어(`mj_view.py`), 조절값 yaml
+- MuJoCo에서 6족이 서는 것 확인 — 몸통 높이 0.064 m, 잔여 속도 0. 서 있는 자세(femur -0.9, tibia 0.7)는
+  공식 기본 자세가 발끝 좌표로만 공개돼 있어 직접 찾은 값
 - ADR-0005 개발 컨테이너를 ROS 2 Jazzy로
 
 ### Changed

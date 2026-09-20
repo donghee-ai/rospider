@@ -121,7 +121,70 @@ rviz2 -d src/rospider_description/rviz/view.rviz
 
 ## 4. MuJoCo (2단계)
 
-작성 중.
+URDF를 그대로 MuJoCo에 주면 **로봇이 공중에 매달린 채 아무것도 안 한다.** 네 가지가 빠져 있다.
+
+1. 메시 경로가 `file://`로 시작한다 — MuJoCo는 이 접두를 모른다
+2. 액추에이터가 없다 — URDF에는 액추에이터라는 개념 자체가 없다
+3. 루트가 월드에 고정된다 — `freejoint`가 없으면 중력을 받지 않는다
+4. 바닥과 조명이 없다 — URDF는 로봇만 기술한다
+
+이 네 가지를 채워 MJCF로 바꿔 주는 것이 `make_mjcf.py`다.
+
+```bash
+# 컨테이너 안, /home/dev/ws
+xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
+python3 src/rospider_sim/tools/make_mjcf.py --urdf /tmp/rospider.urdf --out /tmp/rospider.mjcf
+```
+
+이렇게 나오면 성공이다.
+
+```
+MuJoCo 로드 성공: body 52, joint 29, actuator 0
+MJCF 저장: /tmp/rospider.mjcf
+  freejoint를 붙인 루트 바디: base_footprint
+  액추에이터 24개, mimic equality 5개 (이번에 추가 0개)
+```
+
+`actuator 0`은 정상이다. **URDF에는 액추에이터가 없다**는 뜻이고, 그래서 우리가 24개를 붙인다.
+루트 바디가 `base_footprint`가 아니라 다리 이름(`coxa_LF` 등)으로 나오면 잘못된 것이다.
+아래 막힌 곳 8번을 볼 것.
+
+### 물리가 도는지 확인
+
+```bash
+python3 src/rospider_sim/tools/mj_check.py /tmp/rospider.mjcf
+```
+
+**이렇게 보이면 성공**:
+
+```
+body 52, joint 30, actuator 24, equality 5
+질량 합계 1.662 kg  (실측 3.2 kg — docs/02-hardware.md)
+2.0초 뒤 몸통 높이 0.064 m, 잔여 속도 0.0001, 접촉 54개
+OK
+```
+
+서 있는 자세를 명령한 뒤 2초를 돌려, 로봇이 주저앉지도 발산하지도 않는지 본다.
+
+### 눈으로 보기
+
+```bash
+MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_view.py /tmp/rospider.mjcf
+```
+
+6족이 자기 다리로 서 있고 바닥에 그림자가 진다. 마우스로 시점을 돌릴 수 있다.
+
+### 서 있는 자세는 어디서 왔나
+
+공식 코드의 기본 자세(`build_in_pose.py`의 `DEFAULT_POSE`)는 **관절 각도가 아니라 발끝 좌표(mm)**다.
+각도로 바꾸려면 다리 역기구학이 필요한데, 그건 aarch64 전용 바이너리 `kinematics.so` 안에 있어
+PC에서 쓸 수 없다. 그래서 각도를 직접 찾았다.
+
+격자 탐색 결과 **femur −0.9 rad, tibia +0.7 rad, coxa 0**에서 몸통 높이 0.064 m로 섰고
+잔여 속도가 0이 됐다. 공식 기본 높이는 70 mm이므로 비슷한 값이다.
+이 값과 게인은 `config/mujoco.yaml`의 조절값이다. 주저앉으면 `kp`를 올리고, 떨면 내린다.
+
+---
 
 ---
 
@@ -143,6 +206,9 @@ rviz2 -d src/rospider_description/rviz/view.rviz
 | 4 | 빌드 막바지에 `unable to find user dev: no matching entries in passwd file` | Ubuntu 24.04 베이스 이미지에는 이미 UID 1000인 `ubuntu` 사용자가 있다. `useradd -u 1000 dev`가 실패하는데 `\|\| true`가 오류를 삼켜서, 다음 `USER dev` 단계에서야 터진다 | UID가 이미 쓰이고 있으면 그 사용자를 먼저 지우도록 했다. `useradd`의 `\|\| true`도 뗐다 |
 | 5 | 컨테이너 안에서 `ros2: command not found` (단, GUI 셸에서는 된다) | Ubuntu 기본 `.bashrc`는 첫 줄에서 비대화형 셸이면 바로 `return`한다. 거기에만 `source setup.bash`를 넣으면 `bash -lc`나 `docker compose exec`에서 ROS가 안 잡힌다 | 같은 내용을 `/etc/profile.d/10-rospider.sh`에도 넣었다 |
 | 6 | 잘 만들어 둔 `/tmp/rospider.urdf`가 갑자기 없다고 나온다 | `docker compose up -d --force-recreate`로 컨테이너를 다시 만들면 `/tmp`가 초기화된다. `/home/dev/ws`만 호스트에 마운트돼 살아남는다 | 컨테이너를 다시 만들었으면 `xacro`를 다시 돌린다. 오래 쓸 파일은 `/home/dev/ws` 아래에 둔다 |
+| 8 | MJCF 변환은 되는데 `freejoint를 붙인 루트 바디: coxa_LF`처럼 엉뚱한 바디가 나오고 body 수가 30개밖에 안 된다 | MuJoCo는 고정 조인트로 이어진 링크를 월드에 융합해 버린다. 몸통 전체가 정적 월드로 빨려 들어가 붙잡을 바디가 사라진 것이다 | URDF에 `<mujoco><compiler fusestatic="false" .../></mujoco>`를 심는다. `make_mjcf.py`가 자동으로 넣는다. 제대로 되면 body 52개, 루트는 `base_footprint`다 |
+| 9 | `mj_check.py`가 `equality 10개, 5개여야 한다`로 실패한다 | MuJoCo 3.13은 URDF의 `<mimic>`을 equality로 **알아서** 옮긴다. 그걸 모르고 또 넣어 두 벌이 됐다 | 이미 있는 구속은 건드리지 않도록 고쳤다. 옛 버전에서 빠져 있으면 그때만 채운다 |
+| 10 | 물리는 도는데 몸통 높이가 0.019 m로 바닥에 붙어 있다 | 모든 관절 목표가 0이면 다리가 펴진 자세라 주저앉는다. URDF에는 "서 있는 자세"가 없다 | `config/mujoco.yaml`의 `stance`를 명령한다 (femur −0.9, tibia +0.7). 4절 참조 |
 | 7 | 공식 `display.launch.py`가 `KeyError: 'need_compile'`로 죽는다 | 이 launch는 `need_compile` 환경변수를 반드시 요구한다. 값이 정확히 `True`가 아니면 실기체 경로 `/home/ubuntu/ros2_ws/...`를 쓴다. 게다가 `use_sim_time` 기본값이 `true`라 `/clock` 없이는 TF 시각이 0이고, `rviz.launch.py`는 package.xml에 없는 `nav2_common`을 import한다 | 공식 launch 대신 `robot_state_publisher` + `joint_state_publisher_gui` + `rviz2`를 직접 띄운다 (3절) |
 
 ---

@@ -7,7 +7,8 @@ URDF를 그대로 주면 MuJoCo에서 로봇이 공중에 매달린 채 아무�
 1. 메시 경로가 ``file://``로 시작한다 — MuJoCo는 이 접두를 모른다
 2. 액추에이터가 없다 — URDF에는 액추에이터라는 개념 자체가 없다
 3. 루트 바디가 월드에 붙어 있다 — freejoint가 없으면 중력을 받지 않는다
-4. mimic 조인트가 사라진다 — MuJoCo URDF 변환기가 무시한다. equality로 되살린다
+4. mimic 조인트 — MuJoCo 3.13은 URDF의 mimic을 equality로 알아서 옮긴다.
+   그래서 여기서는 빠진 것만 채운다 (옛 버전 대비)
 
 바닥과 조명도 URDF에는 없으므로 여기서 넣는다.
 
@@ -44,10 +45,23 @@ def group_of(joint_name):
     return 'gripper'
 
 
-def strip_file_scheme(urdf_path, out_path):
-    """``file://`` 접두를 벗긴 URDF를 새로 쓴다."""
+# MuJoCo는 URDF 안의 <mujoco><compiler> 를 읽는다.
+# fusestatic="false"가 핵심이다. 이게 없으면 고정 조인트로 붙은 링크(몸통, 다리 베이스, 센서)를
+# 전부 월드에 융합해 버려서, 붙잡을 몸통 바디 자체가 사라진다.
+MUJOCO_COMPILER = (
+    '  <mujoco>\n'
+    '    <compiler fusestatic="false" discardvisual="false" balanceinertia="true"'
+    ' strippath="false" meshdir=""/>\n'
+    '  </mujoco>\n'
+)
+
+
+def prepare_urdf(urdf_path, out_path):
+    """``file://``를 벗기고 MuJoCo 컴파일러 설정을 심은 URDF를 새로 쓴다."""
     text = urdf_path.read_text(encoding='utf-8')
     text = re.sub(r'filename="file://', 'filename="', text)
+    # <robot ...> 바로 다음에 넣는다
+    text = re.sub(r'(<robot\b[^>]*>\n)', r'\1' + MUJOCO_COMPILER, text, count=1)
     out_path.write_text(text, encoding='utf-8')
     return out_path
 
@@ -137,20 +151,27 @@ def add_actuators_and_damping(root, cfg):
 
 
 def add_mimic_equality(root):
-    """사라진 mimic을 equality 구속으로 되살린다."""
+    """mimic 구속을 확인하고, 빠진 것만 채운다.
+
+    MuJoCo 3.13은 URDF의 ``<mimic>``을 equality로 알아서 옮긴다. 그걸 모르고 또 넣으면
+    같은 구속이 두 벌이 되어 그리퍼가 뻣뻣해진다. 그래서 있는 것은 건드리지 않는다.
+    """
     names = {j.get('name') for j in root.iter('joint')}
-    equality = ET.SubElement(root, 'equality')
-    count = 0
+    equality = root.find('equality')
+    if equality is None:
+        equality = ET.SubElement(root, 'equality')
+    existing = {j.get('joint1') for j in equality.findall('joint')}
+    added = 0
     for follower, leader, multiplier in MIMIC:
-        if follower not in names or leader not in names:
+        if follower in existing or follower not in names or leader not in names:
             continue
         joint = ET.SubElement(equality, 'joint')
         joint.set('joint1', follower)
         joint.set('joint2', leader)
         # follower = multiplier * leader. polycoef는 상수항부터 차례로다
         joint.set('polycoef', f'0 {multiplier} 0 0 0')
-        count += 1
-    return count
+        added += 1
+    return len(equality.findall('joint')), added
 
 
 def main():
@@ -164,7 +185,7 @@ def main():
     cfg = yaml.safe_load(args.config.read_text(encoding='utf-8'))['mujoco']
 
     clean_urdf = args.out.with_suffix('.clean.urdf')
-    strip_file_scheme(args.urdf, clean_urdf)
+    prepare_urdf(args.urdf, clean_urdf)
     model = urdf_to_mjcf(clean_urdf, args.out)
     print(f'MuJoCo 로드 성공: body {model.nbody}, joint {model.njnt}, actuator {model.nu}')
     print('  (여기서 actuator 0은 정상이다. URDF에 액추에이터가 없다)')
@@ -175,13 +196,13 @@ def main():
     add_floor_and_light(root, cfg)
     root_body = add_freejoint(root)
     n_act = add_actuators_and_damping(root, cfg)
-    n_eq = add_mimic_equality(root)
+    n_eq, n_eq_added = add_mimic_equality(root)
     ET.indent(tree, space='  ')
     tree.write(args.out, encoding='utf-8', xml_declaration=True)
 
     print(f'MJCF 저장: {args.out}')
     print(f'  freejoint를 붙인 루트 바디: {root_body}')
-    print(f'  액추에이터 {n_act}개, mimic equality {n_eq}개')
+    print(f'  액추에이터 {n_act}개, mimic equality {n_eq}개 (이번에 추가 {n_eq_added}개)')
 
 
 if __name__ == '__main__':

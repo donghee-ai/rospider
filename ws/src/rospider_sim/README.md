@@ -2,7 +2,7 @@
 id: pkg-sim
 title: rospider_sim
 type: package
-status: draft
+status: active
 updated: 2026-09-20
 tags: [simulation, mujoco, gazebo]
 related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation]
@@ -25,9 +25,10 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 
 | 경로 | 무엇 | 상태 |
 | --- | --- | --- |
-| `tools/make_mjcf.py` | URDF → MJCF 변환. freejoint·액추에이터·mimic equality·바닥을 넣는다 | 작성됨 |
-| `tools/mj_check.py` | MJCF 최소 점검. 액추에이터 수와 2초 낙하 후 발산 여부를 본다 | 작성됨 |
-| `config/mujoco.yaml` | 타임스텝, 중력, 액추에이터 게인, 접촉 파라미터 | 조절값 |
+| `tools/make_mjcf.py` | URDF → MJCF 변환. freejoint·액추에이터·mimic equality·바닥을 넣는다 | 동작 확인 |
+| `tools/mj_check.py` | MJCF 최소 점검. 서 있는 자세로 2초 돌려 주저앉거나 발산하지 않는지 본다 | 통과 |
+| `tools/mj_view.py` | MuJoCo 뷰어. 서 있는 로봇을 눈으로 본다 | 동작 확인 |
+| `config/mujoco.yaml` | 타임스텝, 중력, 액추에이터 게인, 서 있는 자세, 접촉 파라미터 | 조절값 |
 | `urdf/` | Gazebo 래퍼 xacro | 예정 |
 | `worlds/` | Gazebo 월드 | 예정 |
 | `launch/` | 실행 launch | 예정 |
@@ -50,6 +51,8 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `mujoco.timestep` | 0.002 | s. 접촉이 튀면 줄인다 |
 | `mujoco.actuator.leg.kp` | 20.0 | 다리 위치 게인. 주저앉으면 올린다 |
 | `mujoco.actuator.arm.kp` | 15.0 | 팔 위치 게인 |
+| `mujoco.stance.femur` | -0.9 | rad. 서 있는 자세. 격자 탐색으로 찾았다 |
+| `mujoco.stance.tibia` | 0.7 | rad. 같은 방법 |
 | `mujoco.contact.floor_friction` | [1.0, 0.005, 0.0001] | 바닥 마찰 |
 
 ## 실행
@@ -59,6 +62,7 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
 python3 src/rospider_sim/tools/make_mjcf.py --urdf /tmp/rospider.urdf --out /tmp/rospider.mjcf
 python3 src/rospider_sim/tools/mj_check.py /tmp/rospider.mjcf
+MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_view.py /tmp/rospider.mjcf
 ```
 
 ## 상위

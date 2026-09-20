@@ -122,7 +122,70 @@ Observed on 2026-09-20 (RTX 3090 Ti):
 
 ## 4. MuJoCo (step 2)
 
-In progress.
+Hand the URDF to MuJoCo as-is and **the robot hangs in the air doing nothing.** Four things are missing.
+
+1. Mesh paths start with `file://` — MuJoCo does not know that scheme
+2. There are no actuators — URDF has no concept of one
+3. The root is welded to the world — without a `freejoint` gravity does nothing
+4. There is no floor and no light — a URDF describes only the robot
+
+`make_mjcf.py` fills in all four and writes an MJCF.
+
+```bash
+# inside the container, /home/dev/ws
+xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
+python3 src/rospider_sim/tools/make_mjcf.py --urdf /tmp/rospider.urdf --out /tmp/rospider.mjcf
+```
+
+Success looks like this:
+
+```
+MuJoCo 로드 성공: body 52, joint 29, actuator 0
+MJCF 저장: /tmp/rospider.mjcf
+  freejoint를 붙인 루트 바디: base_footprint
+  액추에이터 24개, mimic equality 5개 (이번에 추가 0개)
+```
+
+`actuator 0` is expected: **the URDF has no actuators**, which is why we add 24.
+If the root body comes out as a leg (`coxa_LF`) instead of `base_footprint`, something is wrong —
+see pitfall 8.
+
+### Check that physics runs
+
+```bash
+python3 src/rospider_sim/tools/mj_check.py /tmp/rospider.mjcf
+```
+
+**You are done when** you see:
+
+```
+body 52, joint 30, actuator 24, equality 5
+질량 합계 1.662 kg  (실측 3.2 kg — docs/02-hardware.md)
+2.0초 뒤 몸통 높이 0.064 m, 잔여 속도 0.0001, 접촉 54개
+OK
+```
+
+It commands the standing pose, runs 2 seconds, and checks the robot neither collapses nor blows up.
+
+### Look at it
+
+```bash
+MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_view.py /tmp/rospider.mjcf
+```
+
+The hexapod stands on its own six legs and casts a shadow. Drag with the mouse to orbit.
+
+### Where the standing pose came from
+
+The official default pose (`DEFAULT_POSE` in `build_in_pose.py`) is given as **foot positions in mm,
+not joint angles**. Converting it needs the leg IK, which lives inside the aarch64-only
+`kinematics.so` and cannot run on a PC. So we searched for the angles ourselves.
+
+A grid search settled on **femur −0.9 rad, tibia +0.7 rad, coxa 0**: body height 0.064 m with
+residual velocity 0. The official standing height is 70 mm, so that is in the right range.
+These values and the gains are tunables in `config/mujoco.yaml`. Raise `kp` if it sags, lower it if it shakes.
+
+---
 
 ---
 
@@ -144,6 +207,9 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 4 | The build fails near the end with `unable to find user dev: no matching entries in passwd file` | The Ubuntu 24.04 base image already has a user `ubuntu` at UID 1000, so `useradd -u 1000 dev` fails. The `\|\| true` swallowed the error, so it only surfaced at the later `USER dev` step | Delete whoever owns that UID first, and drop the `\|\| true` on `useradd` |
 | 5 | `ros2: command not found` inside the container (but it works in a GUI shell) | Ubuntu's default `.bashrc` returns on its first line for non-interactive shells. Sourcing ROS only there means `bash -lc` and `docker compose exec` never see it | Write the same lines to `/etc/profile.d/10-rospider.sh` |
 | 6 | The `/tmp/rospider.urdf` you just generated is suddenly gone | `docker compose up -d --force-recreate` resets `/tmp`. Only `/home/dev/ws` is a host mount and survives | Re-run `xacro` after recreating the container. Keep files you care about under `/home/dev/ws` |
+| 8 | The conversion runs but prints a leg as the root body (`coxa_LF`) and only 30 bodies | MuJoCo fuses links joined by fixed joints into the world. The whole torso was absorbed into static world geometry, leaving nothing to attach a freejoint to | Inject `<mujoco><compiler fusestatic="false" .../></mujoco>` into the URDF. `make_mjcf.py` does this. Correct output is 52 bodies with `base_footprint` as root |
+| 9 | `mj_check.py` fails with `equality 10개, 5개여야 한다` | MuJoCo 3.13 **already** converts URDF `<mimic>` into equality constraints. Adding our own duplicated them | Skip pairs that already exist; only fill in what is missing (older MuJoCo) |
+| 10 | Physics runs but the body sits at 0.019 m, flat on the floor | With every joint target at 0 the legs are straight and the robot collapses. A URDF has no "standing pose" | Command the `stance` from `config/mujoco.yaml` (femur −0.9, tibia +0.7). See section 4 |
 | 7 | The official `display.launch.py` dies with `KeyError: 'need_compile'` | That launch file requires the `need_compile` environment variable, and unless it is exactly `True` it falls back to the on-robot path `/home/ubuntu/ros2_ws/...`. It also defaults `use_sim_time` to `true`, so TF timestamps stay at 0 without a `/clock`, and `rviz.launch.py` imports `nav2_common`, which is not in its package.xml | Start `robot_state_publisher` + `joint_state_publisher_gui` + `rviz2` directly (section 3) |
 
 ---
