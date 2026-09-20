@@ -3,9 +3,9 @@ id: index-guide
 title: 환경 구축 가이드
 type: index
 status: active
-updated: 2026-09-18
+updated: 2026-09-20
 tags: [index, guide, setup]
-related: [index-root, guide-setup-ko, guide-setup-en, doc-simulation, index-guide-ko, index-guide-en]
+related: [index-root, guide-setup-ko, guide-setup-en, guide-simulation-ko, guide-simulation-en, doc-simulation, index-guide-ko, index-guide-en]
 ---
 
 # guide/
@@ -18,6 +18,8 @@ related: [index-root, guide-setup-ko, guide-setup-en, doc-simulation, index-guid
 | --- | --- | --- | --- |
 | `guide-setup-ko` | [ko/SETUP.md](ko/SETUP.md) | 한국어 | active |
 | `guide-setup-en` | [en/SETUP.md](en/SETUP.md) | English | active |
+| `guide-simulation-ko` | [ko/SIMULATION.md](ko/SIMULATION.md) | 한국어 | draft |
+| `guide-simulation-en` | [en/SIMULATION.md](en/SIMULATION.md) | English | draft |
 
 ## 작성 규약
 

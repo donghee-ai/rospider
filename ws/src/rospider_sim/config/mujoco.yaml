@@ -1,0 +1,22 @@
+# MuJoCo 변환·시뮬 조절값. 코드에 하드코딩하지 않는다 (docs/08-conventions.md 5절).
+mujoco:
+  timestep: 0.002          # s. 접촉이 튀면 0.001까지 줄인다
+  gravity: -9.81           # m/s^2
+
+  # 버스 서보는 위치 제어만 된다 (docs/02-hardware.md). position 액추에이터를 쓴다.
+  # kp는 실측값이 아니라 조절값이다. 다리가 주저앉으면 올리고, 떨면 내린다.
+  actuator:
+    leg:
+      kp: 20.0
+      damping: 0.5
+    arm:
+      kp: 15.0
+      damping: 0.3
+    gripper:
+      kp: 5.0
+      damping: 0.1
+
+  # 접촉. 발끝이 바닥을 뚫으면 solref 첫 값을 키운다.
+  contact:
+    floor_friction: [1.0, 0.005, 0.0001]
+    solref: [0.004, 1.0]

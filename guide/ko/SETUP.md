@@ -3,9 +3,9 @@ id: guide-setup-ko
 title: 환경 구축 가이드 (한국어)
 type: guide
 status: active
-updated: 2026-09-18
+updated: 2026-09-20
 tags: [setup, docker, ros]
-related: [guide-setup-en, doc-simulation, index-onboarding]
+related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding]
 ---
 
 # ROSpider 개발 환경 구축 가이드 (한국어)
@@ -109,7 +109,7 @@ chmod +x run.sh
 컨테이너 안에서:
 
 ```bash
-source /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash
 ros2 --help              # 동작 확인
 ```
 

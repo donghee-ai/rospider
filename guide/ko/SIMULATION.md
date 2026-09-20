@@ -1,0 +1,170 @@
+---
+id: guide-simulation-ko
+title: 시뮬레이션 올리기 (한국어)
+type: guide
+status: draft
+updated: 2026-09-20
+tags: [simulation, docker, mujoco, gazebo, urdf]
+related: [guide-setup-ko, guide-simulation-en, doc-simulation, pkg-sim]
+---
+
+# ROSpider 시뮬레이션 올리기 (한국어)
+
+> English version: [guide/en/SIMULATION.md](../en/SIMULATION.md)
+> 두 문서는 내용이 같아야 한다. 한쪽만 고치지 말 것.
+
+**로봇 없이 PC에서 ROSpider를 돌려 보는 절차.** 도커 컨테이너를 만들고, RViz로 모델을 확인하고,
+MuJoCo로 물리를 올리고, 그다음 Gazebo로 간다.
+
+순서는 **RViz → MuJoCo → Gazebo**다. 뒤로 갈수록 준비할 것이 많아진다.
+각 단계 끝에 "이렇게 보이면 성공"을 적어 뒀다. 거기까지 안 되면 다음으로 넘어가지 말 것.
+
+이 문서는 작업하면서 그때그때 적는다. `status: draft`는 아직 끝까지 검증되지 않았다는 뜻이다.
+
+---
+
+## 0. 준비물
+
+| 항목 | 필요한 것 | 확인 방법 |
+| --- | --- | --- |
+| OS | Ubuntu 24.04 (호스트) | `lsb_release -a` |
+| 도커 | Docker Engine + compose 플러그인 | `docker compose version` |
+| 화면 | X 세션 (GUI를 볼 것이므로) | `echo $DISPLAY`가 `:0` 같은 값 |
+| 디스크 | 10GB 이상 여유 | `df -h /` |
+| GPU | 없어도 된다. 있으면 빠르다 | `nvidia-smi` |
+
+**터미널에서 `DISPLAY`가 비어 있으면** GUI가 안 뜬다. `export DISPLAY=:0`을 먼저 한다.
+
+---
+
+## 1. 소스 받기
+
+```bash
+git clone <this-repo> ~/rospider
+cd ~/rospider/ws
+git clone -b Jetson_Nano_ROS2 https://github.com/Hiwonder/ROSpider.git hiwonder_rospider
+```
+
+공식 저장소는 `ws/hiwonder_rospider/`에 그대로 두고 **고치지 않는다.**
+우리 코드는 `ws/src/rospider_sim/`에 따로 만든다. 공식 저장소는 `.gitignore`에 들어 있어
+우리 저장소에 섞여 들어가지 않는다.
+
+공식 저장소에서 쓰는 것은 두 패키지뿐이다.
+
+- `src/simulations/rospider_description` — URDF/xacro와 메시
+- `src/simulations/robot_moveit_config` — MoveIt 설정 (2단계에서 쓴다)
+
+---
+
+## 2. 컨테이너 만들기
+
+```bash
+cd ~/rospider/docker
+./run.sh build          # 최초 1회, 10~20분
+./run.sh shell          # 컨테이너 안으로
+```
+
+컨테이너 안에서 확인:
+
+```bash
+printenv ROS_DISTRO     # jazzy 가 나와야 한다 (ros2 --version은 Jazzy에 없는 인자다)
+python3 -c "import mujoco; print(mujoco.__version__)"
+```
+
+**이렇게 보이면 성공**: `jazzy`와 mujoco 버전이 찍힌다.
+
+컨테이너는 ROS 2 Jazzy(Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo다.
+왜 Humble이 아니라 Jazzy인지는 [ADR-0005](../../docs/decisions/ADR-0005-jazzy-dev-container.md)에 적었다.
+
+---
+
+## 3. RViz로 모델 확인 (1단계)
+
+공식 launch 파일(`display.launch.py` 등)은 **쓰지 않는다.** 이유는 아래 "막힌 곳" 표 7번.
+노드를 직접 띄운다.
+
+```bash
+# 컨테이너 안, /home/dev/ws
+ln -sfn ../hiwonder_rospider/src/simulations/rospider_description src/
+colcon build --packages-select rospider_description
+source install/setup.bash
+
+xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
+check_urdf /tmp/rospider.urdf
+```
+
+`check_urdf`가 `Successfully Parsed XML`과 루트 링크 `base_footprint`를 출력하면 URDF는 정상이다.
+
+```bash
+ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf &
+ros2 run joint_state_publisher_gui joint_state_publisher_gui &
+rviz2 -d src/rospider_description/rviz/view.rviz
+```
+
+**이렇게 보이면 성공**: RViz에 거미 모양 로봇이 보이고, 슬라이더 창에서 관절을 움직이면
+해당 다리·팔만 따라 움직인다.
+
+확인할 것:
+
+- [ ] 메시가 다 붙어 있다 (빨간 글씨가 뜨면 메시 경로 실패)
+- [ ] 다리 관절 18개가 각각 움직인다
+- [ ] 팔 관절 5개가 움직이고, 그리퍼는 `r_joint` 하나로 손가락 5개가 같이 움직인다
+- [ ] 카메라를 돌리는 관절은 **없다** (카메라는 `link4`에 고정)
+
+확인된 결과 (2026-09-20, RTX 3090 Ti):
+
+- `check_urdf` 통과, 메시 41개 전부 해석됨
+- `/joint_states`에 관절 29개 — 다리 18 + 팔 5 + 그리퍼 6(`r_joint`와 따라가는 5개)
+- RViz가 OpenGL 4.6으로 뜨고 31 fps
+
+---
+
+## 4. MuJoCo (2단계)
+
+작성 중.
+
+---
+
+## 5. Gazebo (3단계)
+
+작성 중.
+
+---
+
+## 막힌 곳
+
+실제로 겪은 것만 적는다. 새로 겪으면 행을 추가한다.
+
+| # | 증상 | 원인 | 해결 |
+| --- | --- | --- | --- |
+| 1 | `./run.sh`가 어떤 명령을 줘도 `bash: UID: readonly variable`로 즉시 죽는다 | `UID`는 bash 내장 읽기 전용 변수다. 여기에 `export UID=...`를 하면 실패하고, `set -e` 때문에 스크립트 전체가 끝난다 | `HOST_UID`/`HOST_GID`로 이름을 바꾸고 `docker-compose.yml`의 build args도 같이 고쳤다 |
+| 2 | 이미지 빌드가 `libgl1-mesa-glx` 패키지를 못 찾고 멈춘다 | 이 패키지는 Ubuntu 24.04에서 없어졌다 | `libgl1 libglx-mesa0`으로 바꿨다 |
+| 3 | `pip3 install`이 `ERROR: Cannot uninstall psutil 5.9.8, RECORD file not found`로 멈춘다 | 24.04는 PEP 668이 적용돼 시스템 파이썬이 apt 관리 대상이다. pip이 apt가 깐 패키지를 덮어쓰려다 실패한다. `open3d`가 `psutil`을 건드린다 | `--break-system-packages`를 붙이고, numpy·scipy·opencv·yaml은 apt로 설치하도록 옮겼다. `open3d`는 지금 쓰지 않으므로 뺐다 |
+| 4 | 빌드 막바지에 `unable to find user dev: no matching entries in passwd file` | Ubuntu 24.04 베이스 이미지에는 이미 UID 1000인 `ubuntu` 사용자가 있다. `useradd -u 1000 dev`가 실패하는데 `\|\| true`가 오류를 삼켜서, 다음 `USER dev` 단계에서야 터진다 | UID가 이미 쓰이고 있으면 그 사용자를 먼저 지우도록 했다. `useradd`의 `\|\| true`도 뗐다 |
+| 5 | 컨테이너 안에서 `ros2: command not found` (단, GUI 셸에서는 된다) | Ubuntu 기본 `.bashrc`는 첫 줄에서 비대화형 셸이면 바로 `return`한다. 거기에만 `source setup.bash`를 넣으면 `bash -lc`나 `docker compose exec`에서 ROS가 안 잡힌다 | 같은 내용을 `/etc/profile.d/10-rospider.sh`에도 넣었다 |
+| 6 | 잘 만들어 둔 `/tmp/rospider.urdf`가 갑자기 없다고 나온다 | `docker compose up -d --force-recreate`로 컨테이너를 다시 만들면 `/tmp`가 초기화된다. `/home/dev/ws`만 호스트에 마운트돼 살아남는다 | 컨테이너를 다시 만들었으면 `xacro`를 다시 돌린다. 오래 쓸 파일은 `/home/dev/ws` 아래에 둔다 |
+| 7 | 공식 `display.launch.py`가 `KeyError: 'need_compile'`로 죽는다 | 이 launch는 `need_compile` 환경변수를 반드시 요구한다. 값이 정확히 `True`가 아니면 실기체 경로 `/home/ubuntu/ros2_ws/...`를 쓴다. 게다가 `use_sim_time` 기본값이 `true`라 `/clock` 없이는 TF 시각이 0이고, `rviz.launch.py`는 package.xml에 없는 `nav2_common`을 import한다 | 공식 launch 대신 `robot_state_publisher` + `joint_state_publisher_gui` + `rviz2`를 직접 띄운다 (3절) |
+
+---
+
+## 알아 둘 것
+
+공식 URDF를 열어 보고 확인한 사실이다. 시뮬을 올리기 전에 알고 있어야 한다.
+
+| 사실 | 영향 |
+| --- | --- |
+| `<gazebo>` 태그, 센서, 다리용 `ros2_control`이 **하나도 없다** | Gazebo에 그냥 띄우면 모델만 뜨고 아무것도 안 움직인다. 래퍼가 필요하다 |
+| 공식 `ros2_control`은 팔 5축 + 그리퍼 1축짜리 `mock_components`뿐이다 | 다리 18축은 우리가 정의해야 한다 |
+| 질량 합계가 1.66 kg이다 (실측 3.2 kg의 52%) | 물리 결과를 그대로 믿으면 안 된다 |
+| 다리 관절 토크 상한이 1 N·m, 팔은 1000 N·m로 적혀 있다 | 형식적인 값이다. 조절이 필요하다 |
+| 충돌 메시가 시각 메시와 같다. 삼각형 158만 개 | 물리 계산이 무겁다. 느리면 단순화해야 한다 |
+| 메시 경로가 `package://`가 아니라 `file://` 절대경로다 | MuJoCo는 `file://`를 못 읽는다. 벗겨야 한다 |
+| 공식 보행 코드 `kinematics.so`는 aarch64 전용 바이너리다 | PC에서는 공식 보행을 못 돌린다. 걷게 하려면 직접 짜야 한다 |
+
+---
+
+## 관련 문서
+
+- [환경 구축 가이드](SETUP.md) — 컨테이너 기본 사용법
+- [05-simulation](../../docs/05-simulation.md) — 시뮬레이터 선택 근거
+- [ws/src/rospider_sim](../../ws/src/rospider_sim/README.md) — 우리가 만든 시뮬 패키지

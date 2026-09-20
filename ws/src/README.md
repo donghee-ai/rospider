@@ -3,9 +3,9 @@ id: index-packages
 title: ROS 패키지
 type: index
 status: active
-updated: 2026-09-18
+updated: 2026-09-20
 tags: [index, ros2, package]
-related: [index-root, doc-conventions, doc-architecture]
+related: [index-root, doc-conventions, doc-architecture, pkg-sim]
 ---
 
 # ws/src/
@@ -21,7 +21,7 @@ ROS2 패키지. **패키지 하나가 기능 모듈 하나**다.
 | --- | --- | --- | --- | --- |
 | `pkg-interfaces` | `rospider_interfaces` | msg / srv / action 정의만 | 없음 | 예정 |
 | `pkg-description` | `rospider_description` | URDF, xacro, 메시 | 없음 | 예정 |
-| `pkg-gazebo` | `rospider_gazebo` | world, 시뮬 launch, bridge | description | 예정 |
+| `pkg-sim` | `rospider_sim` | MuJoCo 변환 도구, Gazebo 래퍼·월드·launch | description | 작성 중 |
 | `pkg-moveit` | `rospider_moveit_config` | SRDF, 플래닝, 컨트롤러 | description | 예정 |
 | `pkg-perception` | `rospider_perception` | 블록 검출, 파지 자세 산출 | interfaces | 예정 |
 | `pkg-manipulation` | `rospider_manipulation` | IK, 파지·배치, 재검출 루프 | interfaces, moveit | 예정 |

@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-09-19
+updated: 2026-09-20
 tags: [changelog, ledger]
 related: [doc-conventions, index-decisions]
 ---
@@ -32,10 +32,17 @@ related: [doc-conventions, index-decisions]
 - 컨트롤러 비교 (docs/11) — 5종 사양·가격, 보유 Orin Nano Dev Kit 활용안과 리스크
 - 한국어화·강의 계획 (docs/12) — 공식 위키 11장 73절 목차, 난이도·영상 우선순위, 워크플로
 - ADR-0004 방향 전환 기록
+- 시뮬레이션 가이드 (guide/ko·en/SIMULATION.md) — 컨테이너 빌드부터 RViz까지, 막힌 곳 7건 기록
+- `ws/src/rospider_sim` 패키지 — MuJoCo 변환 도구(`make_mjcf.py`), 최소 점검(`mj_check.py`), 조절값 yaml
+- ADR-0005 개발 컨테이너를 ROS 2 Jazzy로
 
 ### Changed
 - 팀 목표를 개념 실증 데모에서 교육자료 제작(따라하기·한국어화·강의 영상)으로 전환 — ADR-0004.
   젠가 적층은 검토했던 안으로 격하, 시뮬레이션은 송연이팀 담당
+- 개발 컨테이너를 ROS 2 Humble(22.04)에서 **Jazzy(24.04) + Gazebo Harmonic**으로 전환 — ADR-0005.
+  24.04에서 깨지던 것들을 함께 고침: `run.sh`의 readonly `UID`, 없어진 `libgl1-mesa-glx`,
+  PEP 668 pip 충돌(open3d 제거), UID 1000 중복으로 인한 `dev` 사용자 생성 실패,
+  비대화형 셸에서 ROS가 안 잡히던 문제(`/etc/profile.d`)
 - 컨트롤러 "Orin Nano Super 8GB 확정"을 미확정으로 되돌림 — 구매 전이고 보유 Dev Kit 활용안을 검토 중
 - 로드맵을 9/22 줌미팅(M0) 기준으로 재배치
 - AGENTS.md 확정 사실 갱신. 조회로 확인한 사실: 가격은 키트+컨트롤러 가산 구조,
