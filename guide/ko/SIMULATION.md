@@ -432,6 +432,41 @@ Q 좌로 게걸음   E 우로 게걸음   스페이스 정지   +/- 속도   Ctr
 돌면, 시뮬 안에서는 그만큼 빠른 걸음이 된다. 그래서 물리 4번에 화면 1번만 그린다
 (`config/isaac.yaml`의 `render_every`). 1로 두면 실시간 계수가 0.33까지 떨어진다.
 
+### MuJoCo에서 WASD로 몰기
+
+MuJoCo도 ROS를 모른다. Isaac과 같은 구조로 `tools/mj_teleop.py`가 관절 명령을 받아
+액추에이터에 넣는다. 보행 노드와 공식 IK는 그대로다 — **시뮬레이터만 또 바꿔 끼운다.**
+
+MuJoCo 액추에이터 이름은 관절 이름과 같아서(`make_mjcf.py`가 그렇게 붙인다) 이름으로 바로 찾는다.
+
+```bash
+# 창 1 — 시뮬 (컨테이너 안, 화면 필요)
+MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_teleop.py /tmp/rospider.mjcf
+
+# 창 2 — 보행 + 조종 (컨테이너 안). Gazebo·Isaac 때와 같은 두 노드다
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml &
+ros2 run rospider_sim teleop_wasd
+```
+
+공식 IK 서버(`rospider-ik`)가 떠 있어야 한다. 없으면 5절의 명령으로 먼저 띄운다.
+
+![MuJoCo에서 걷는 ROSpider](../images/06-mujoco-wasd.png)
+
+측정값:
+
+| 항목 | 값 |
+| --- | ---: |
+| 실시간 계수 | **1.00** (셋 중 가장 가볍다) |
+| 몸통 높이 | 0.076 m |
+| 전진 (0.2 m/s 명령) | 약 175 mm/s |
+| 정지 명령 후 | 즉시 멈춘다 |
+
+**아이작과 값이 거의 같다** (높이 0.075 m, 175 vs 180 mm/s). 두 시뮬이 서로를 검증해 준 셈이다.
+가재보만 18.6 mm/s로 크게 다른데, 충돌 형상이 원본 메시 그대로라 발이 미끄러지기 때문이다.
+
+**높이는 몸통(`base_link`)으로 잰다.** 루트 프레임 `base_footprint`는 발밑 기준이라
+공식 자세처럼 몸을 낮추면 −0.04 m 같은 값이 나와 주저앉은 것처럼 보인다. 실제로는 서 있다.
+
 ---
 
 ## 막힌 곳
@@ -471,6 +506,9 @@ Q 좌로 게걸음   E 우로 게걸음   스페이스 정지   +/- 속도   Ctr
 | 29 | 걸음이 실제보다 빠르고 발이 미끄러진다 | 보행 노드는 **벽시계**로 50Hz를 쏘는데 Isaac이 실시간의 3분의 1로 돌면 시뮬 안에서는 3배 빠른 걸음이 된다 | 물리 4번에 화면 1번만 그린다 (`render_every`). 실시간 계수가 0.33 → 0.6으로 올랐다 |
 | 30 | 걷다 보면 로봇이 화면 밖으로 나간다 | 카메라가 원점에 고정돼 있다 | 2초마다 몸통 위치로 카메라를 옮긴다 (`isaac_teleop.py`의 `look_at`) |
 | 31 | 보행 노드가 `publisher's context is invalid`로 죽는다 | `docker compose exec`로 띄운 백그라운드 노드는 그 exec 세션이 끝나면 같이 죽는다 | 계속 돌릴 것은 `exec -d`로 띄운다. `isaac_sim.sh drive`는 WASD를 끄면 보행 노드도 같이 끄도록 해 뒀다 |
+| 32 | MuJoCo에서 공식 자세를 주면 높이가 −0.04 m로 나와 주저앉은 줄 알았다 | 루트 프레임 `base_footprint`는 발밑 기준이다. 몸을 낮추면 이 프레임이 지면 아래로 내려간다 | 몸통(`base_link`)으로 잰다. 그러면 0.076 m로 Isaac(0.075 m)과 맞는다 |
+| 33 | `import mujoco.viewer`를 함수 안에서 했더니 위쪽 `mujoco.MjModel` 호출이 `UnboundLocalError`로 죽는다 | 함수 안 import가 `mujoco`를 지역 이름으로 만든다. 모듈 최상단 import가 가려진다 | `import mujoco.viewer as mj_viewer`로 다른 이름에 묶는다 |
+| 34 | 공식 IK 서버에 두 번째로 붙으면 연결이 시간 초과된다 | `ik_server.py`는 한 번에 한 연결만 받는다 (listen backlog 1) | 보행 노드를 끄고 붙거나, 물어볼 것은 보행 노드 한쪽으로 몰아서 쓴다 |
 
 ---
 

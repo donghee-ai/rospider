@@ -49,6 +49,8 @@ related: [doc-conventions, index-decisions]
 - Isaac Sim에서 WASD 보행 — `isaac_teleop.py`가 `gz_ros2_control` 자리를 대신해 관절 명령을
   articulation에 넣는다. 보행 노드·공식 IK는 Gazebo 때 것을 그대로 쓴다. 전진 약 180 mm/s,
   실시간 계수 0.6, 정지 명령에서 즉시 멈춤. `isaac_sim.sh`로 컨테이너 3개를 한 번에 띄운다
+- MuJoCo에서 WASD 보행 — `mj_teleop.py`. 실시간 계수 1.00, 전진 175 mm/s로 Isaac(180 mm/s)과 일치.
+  세 시뮬레이터가 같은 URDF·같은 보행 노드·같은 공식 IK로 돈다
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed

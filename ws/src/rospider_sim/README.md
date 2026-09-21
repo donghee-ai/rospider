@@ -47,6 +47,7 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `config/gait.yaml` | 보행 주기, 보폭, 상한, 기본 자세 | 조절값 |
 | `rospider_sim/teleop_wasd.py` | WASD 키보드 조종. `/cmd_vel` 발행 | 동작 확인 |
 | `tools/isaac_teleop.py` | Isaac Sim에 관절 명령을 넣는 다리. Gazebo의 `gz_ros2_control` 자리 | 동작 확인 |
+| `tools/mj_teleop.py` | MuJoCo에 관절 명령을 넣는 다리. 실시간 계수 1.00 | 동작 확인 |
 | `tools/isaac_sim.sh` | Isaac·IK 컨테이너를 한 번에 띄우고 WASD까지 연결 | 동작 확인 |
 
 ## 인터페이스

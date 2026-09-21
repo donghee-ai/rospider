@@ -439,6 +439,45 @@ the simulator runs slower, the gait is effectively faster inside the simulation.
 render only once every four physics steps (`render_every` in `config/isaac.yaml`). With 1 the
 real-time factor drops to 0.33.
 
+### Driving it with WASD in MuJoCo
+
+MuJoCo does not know about ROS either. Same structure as Isaac: `tools/mj_teleop.py` takes joint
+commands and writes them to the actuators. The gait node and the official IK are unchanged —
+**only the simulator is swapped again.**
+
+MuJoCo actuator names equal the joint names (that is how `make_mjcf.py` creates them), so the
+lookup is by name.
+
+```bash
+# window 1 — the simulator (inside the container, needs a display)
+MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_teleop.py /tmp/rospider.mjcf
+
+# window 2 — gait + teleop (inside the container). The same two nodes as Gazebo and Isaac
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml &
+ros2 run rospider_sim teleop_wasd
+```
+
+The official IK server (`rospider-ik`) must be up; start it with the command in section 5.
+
+![ROSpider walking in MuJoCo](../images/06-mujoco-wasd.png)
+
+Measured:
+
+| Item | Value |
+| --- | ---: |
+| Real-time factor | **1.00** (the lightest of the three) |
+| Body height | 0.076 m |
+| Forward (0.2 m/s command) | about 175 mm/s |
+| After a stop command | stops dead |
+
+**Isaac and MuJoCo agree** (height 0.075 m, 175 vs 180 mm/s), so the two simulators corroborate
+each other. Only Gazebo differs at 18.6 mm/s, because its collision shapes are the original meshes
+and the feet slip.
+
+**Height is measured at the body (`base_link`).** The root frame `base_footprint` sits at foot
+level, so lowering the body into the official pose gives values like −0.04 m and looks like a
+collapse. It is standing.
+
 ---
 
 ## Pitfalls
@@ -478,6 +517,9 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 29 | The gait runs too fast and the feet slip | The gait node sends 50Hz on the **wall clock**; if Isaac runs at a third of real time, the gait is three times faster inside the simulation | Render once every four physics steps (`render_every`). Real-time factor went from 0.33 to 0.6 |
 | 30 | The robot walks out of view | The camera is pinned at the origin | Move the camera to the body position every two seconds (`look_at` in `isaac_teleop.py`) |
 | 31 | The gait node dies with `publisher's context is invalid` | A node backgrounded inside `docker compose exec` dies with that exec session | Start long-running nodes with `exec -d`. `isaac_sim.sh drive` deliberately stops the gait node when you quit WASD |
+| 32 | The official pose in MuJoCo reports a height of −0.04 m and looks collapsed | The root frame `base_footprint` sits at foot level; lowering the body pushes that frame below ground | Measure the body (`base_link`) instead — 0.076 m, matching Isaac's 0.075 m |
+| 33 | `import mujoco.viewer` inside a function makes the earlier `mujoco.MjModel` call die with `UnboundLocalError` | The in-function import makes `mujoco` a local name, hiding the module-level import | Bind it to another name: `import mujoco.viewer as mj_viewer` |
+| 34 | A second connection to the official IK server times out | `ik_server.py` accepts one connection at a time (listen backlog 1) | Stop the gait node before connecting, or route all queries through the gait node |
 
 ---
 
