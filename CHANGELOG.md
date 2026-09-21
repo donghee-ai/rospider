@@ -37,6 +37,9 @@ related: [doc-conventions, index-decisions]
 - MuJoCo에서 6족이 서는 것 확인 — 몸통 높이 0.064 m, 잔여 속도 0. 서 있는 자세(femur -0.9, tibia 0.7)는
   공식 기본 자세가 발끝 좌표로만 공개돼 있어 직접 찾은 값
 - ADR-0005 개발 컨테이너를 ROS 2 Jazzy로
+- Gazebo Harmonic 브링업 — 래퍼 xacro(ros2_control 24축, 센서 3종), 자체 월드, launch, 브리지.
+  컨트롤러 4개 active, 센서 정상 수신(IMU 80 Hz, LiDAR 8 Hz, 카메라 12 Hz), 실시간 계수 0.88
+- 시뮬 점검·정리 도구 (`gz_check.py`, `stop_sim.sh`)와 화면 캡처 3장 (guide/images/)
 
 ### Changed
 - 팀 목표를 개념 실증 데모에서 교육자료 제작(따라하기·한국어화·강의 영상)으로 전환 — ADR-0004.

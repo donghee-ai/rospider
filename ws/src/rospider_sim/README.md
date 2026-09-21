@@ -29,17 +29,30 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `tools/mj_check.py` | MJCF 최소 점검. 서 있는 자세로 2초 돌려 주저앉거나 발산하지 않는지 본다 | 통과 |
 | `tools/mj_view.py` | MuJoCo 뷰어. 서 있는 로봇을 눈으로 본다 | 동작 확인 |
 | `config/mujoco.yaml` | 타임스텝, 중력, 액추에이터 게인, 서 있는 자세, 접촉 파라미터 | 조절값 |
-| `urdf/` | Gazebo 래퍼 xacro | 예정 |
-| `worlds/` | Gazebo 월드 | 예정 |
-| `launch/` | 실행 launch | 예정 |
+| `urdf/rospider_gazebo.urdf.xacro` | Gazebo 래퍼. ros2_control 24축, 센서 3종, gz_ros2_control | 동작 확인 |
+| `worlds/rospider_empty.sdf` | 빈 월드 + 바닥 + 벽. Imu·Sensors 시스템 플러그인과 GUI 시점 포함 | 동작 확인 |
+| `launch/gazebo.launch.py` | Gazebo 실행, 스폰, 브리지, 컨트롤러 | 동작 확인 |
+| `config/ros2_controllers.yaml` | leg(18) / arm(5) / gripper(1) / joint_state_broadcaster | 동작 확인 |
+| `config/gz_bridge.yaml` | gz→ROS 토픽 연결. 카메라는 lazy | 동작 확인 |
+| `tools/gz_check.py` | Gazebo 토픽 수신량 점검 | 통과 |
+| `tools/stop_sim.sh` | 남은 시뮬 프로세스 정리 | 동작 확인 |
 
 ## 인터페이스
 
 아직 노드가 없다. Gazebo 단계에서 채운다.
 
+Gazebo에서 띄웠을 때 실기체와 같은 이름으로 나온다.
+
 | 방향 | 이름 | 타입 |
 | --- | --- | --- |
-| — | — | — |
+| 발행 | `/joint_states` | `sensor_msgs/JointState` |
+| 발행 | `/scan` | `sensor_msgs/LaserScan` |
+| 발행 | `/imu` | `sensor_msgs/Imu` |
+| 발행 | `/depth_cam/rgb/image_raw` | `sensor_msgs/Image` (lazy) |
+| 발행 | `/depth_cam/depth/points` | `sensor_msgs/PointCloud2` (lazy) |
+| 액션 | `leg_controller/follow_joint_trajectory` | `control_msgs/FollowJointTrajectory` |
+| 액션 | `arm_controller/follow_joint_trajectory` | `control_msgs/FollowJointTrajectory` |
+| 액션 | `gripper_controller/follow_joint_trajectory` | `control_msgs/FollowJointTrajectory` |
 
 ## 파라미터
 
@@ -63,6 +76,11 @@ xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
 python3 src/rospider_sim/tools/make_mjcf.py --urdf /tmp/rospider.urdf --out /tmp/rospider.mjcf
 python3 src/rospider_sim/tools/mj_check.py /tmp/rospider.mjcf
 MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_view.py /tmp/rospider.mjcf
+
+# Gazebo
+ros2 launch rospider_sim gazebo.launch.py
+python3 src/rospider_sim/tools/gz_check.py 12
+bash src/rospider_sim/tools/stop_sim.sh
 ```
 
 ## 상위

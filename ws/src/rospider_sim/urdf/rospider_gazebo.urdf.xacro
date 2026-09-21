@@ -1,0 +1,131 @@
+<?xml version="1.0"?>
+<!--
+  공식 URDF를 Gazebo용으로 감싸는 래퍼.
+
+  공식 rospider_description에는 <gazebo> 태그도, 센서도, 다리 18축용 ros2_control도 없다.
+  공식 파일은 건드리지 않고 여기서 덧붙인다.
+
+  서 있는 자세 값은 config/mujoco.yaml에서 읽는다. 두 시뮬레이터가 같은 값을 쓴다.
+-->
+<robot name="rospider" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="config" default="$(find rospider_sim)/config/mujoco.yaml"/>
+  <xacro:arg name="controllers" default="$(find rospider_sim)/config/ros2_controllers.yaml"/>
+
+  <xacro:property name="cfg" value="${xacro.load_yaml('$(arg config)')['mujoco']}"/>
+  <xacro:property name="stance" value="${cfg['stance']}"/>
+
+  <xacro:include filename="$(find rospider_description)/urdf/rospider.xacro"/>
+
+  <!-- 위치 제어 관절 하나. 버스 서보가 위치 제어만 되므로 position만 쓴다 -->
+  <xacro:macro name="pos_joint" params="name initial:=0.0">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${initial}</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- 다리 하나 = coxa, femur, tibla (공식 URDF의 철자가 tibla다) -->
+  <xacro:macro name="leg_joints" params="leg">
+    <xacro:pos_joint name="coxa_${leg}_joint" initial="${stance['coxa']}"/>
+    <xacro:pos_joint name="femur_${leg}_joint" initial="${stance['femur']}"/>
+    <xacro:pos_joint name="tibla_${leg}_joint" initial="${stance['tibia']}"/>
+  </xacro:macro>
+
+  <!-- 그리퍼 손가락은 URDF의 <mimic>으로 r_joint를 따라간다. 상태만 읽는다 -->
+  <xacro:macro name="mimic_joint" params="name">
+    <joint name="${name}">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+
+    <xacro:leg_joints leg="LF"/>
+    <xacro:leg_joints leg="LM"/>
+    <xacro:leg_joints leg="LR"/>
+    <xacro:leg_joints leg="RF"/>
+    <xacro:leg_joints leg="RM"/>
+    <xacro:leg_joints leg="RR"/>
+
+    <xacro:pos_joint name="joint1"/>
+    <xacro:pos_joint name="joint2"/>
+    <xacro:pos_joint name="joint3"/>
+    <xacro:pos_joint name="joint4"/>
+    <xacro:pos_joint name="joint5"/>
+    <xacro:pos_joint name="r_joint"/>
+
+    <xacro:mimic_joint name="l_joint"/>
+    <xacro:mimic_joint name="l_in_joint"/>
+    <xacro:mimic_joint name="l_out_joint"/>
+    <xacro:mimic_joint name="r_in_joint"/>
+    <xacro:mimic_joint name="r_out_joint"/>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg controllers)</parameters>
+    </plugin>
+  </gazebo>
+
+  <!-- 센서. 실기체와 같은 토픽 이름으로 브리지한다 (config/gz_bridge.yaml) -->
+  <gazebo reference="lidar_frame">
+    <sensor name="lidar" type="gpu_lidar">
+      <topic>/sim/scan</topic>
+      <update_rate>10</update_rate>
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.2</min>
+          <max>12.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <topic>/sim/imu</topic>
+      <update_rate>100</update_rate>
+      <always_on>true</always_on>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="depth_cam_link">
+    <sensor name="depth_cam" type="rgbd_camera">
+      <topic>/sim/depth_cam</topic>
+      <update_rate>15</update_rate>
+      <always_on>true</always_on>
+      <camera>
+        <horizontal_fov>1.204</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+        </image>
+        <clip>
+          <near>0.1</near>
+          <far>10.0</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+</robot>

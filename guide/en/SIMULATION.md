@@ -118,6 +118,8 @@ Observed on 2026-09-20 (RTX 3090 Ti):
 - `/joint_states` carries 29 joints — 18 legs + 5 arm + 6 gripper (`r_joint` plus its 5 followers)
 - RViz runs on OpenGL 4.6 at 31 fps
 
+![ROSpider in RViz](../images/01-rviz-model.png)
+
 ---
 
 ## 4. MuJoCo (step 2)
@@ -175,6 +177,8 @@ MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_view.py /tmp/rospider.mjcf
 
 The hexapod stands on its own six legs and casts a shadow. Drag with the mouse to orbit.
 
+![ROSpider standing in MuJoCo](../images/02-mujoco-standing.png)
+
 ### Where the standing pose came from
 
 The official default pose (`DEFAULT_POSE` in `build_in_pose.py`) is given as **foot positions in mm,
@@ -187,11 +191,67 @@ These values and the gains are tunables in `config/mujoco.yaml`. Raise `kp` if i
 
 ---
 
----
-
 ## 5. Gazebo (step 3)
 
-In progress.
+The official URDF has no `<gazebo>` tags, no sensors and no `ros2_control` for the 18 leg joints.
+**The official files stay untouched**; `urdf/rospider_gazebo.urdf.xacro` wraps them and fills the gaps.
+
+- `ros2_control` over 24 joints (18 legs + 5 arm + 1 gripper). The 5 finger joints are state-only
+- The `gz_ros2_control` plugin plus `config/ros2_controllers.yaml`
+- Three sensors: `gpu_lidar` 10 Hz, `imu` 100 Hz, `rgbd_camera` 15 Hz
+- The standing pose is read from the same `config/mujoco.yaml` MuJoCo uses, as initial values
+
+```bash
+# inside the container, /home/dev/ws
+colcon build --packages-select rospider_sim
+source install/setup.bash
+ros2 launch rospider_sim gazebo.launch.py
+```
+
+Arguments: `gui:=false` (headless), `world:=<path.sdf>`, `z:=0.20` (spawn height), `verbosity:=4`.
+
+![ROSpider spawned in Gazebo](../images/03-gazebo-spawned.png)
+
+### Check it works
+
+```bash
+ros2 control list_controllers
+python3 src/rospider_sim/tools/gz_check.py 12
+```
+
+**You are done when** you see:
+
+```
+joint_state_broadcaster  active
+leg_controller           active
+arm_controller           active
+gripper_controller       active
+
+12.0초 측정
+  OK  /joint_states                 160.44 Hz  (최소 20.0 Hz)
+  OK  /imu                           80.22 Hz  (최소 3.0 Hz)
+  OK  /scan                           8.08 Hz  (최소 0.2 Hz)
+  OK  /depth_cam/rgb/image_raw       12.16 Hz  (최소 3.0 Hz)
+OK
+```
+
+Real-time factor measured 0.88 (RTX 3090 Ti: 8.8 s of sim time per 10 s of wall clock).
+**Do not trust the RTF percentage in the GUI corner** — it is an instantaneous value and can read 1.81%.
+Measure how far `/clock` advances instead.
+
+### Shutting down
+
+```bash
+bash src/rospider_sim/tools/stop_sim.sh
+```
+
+Leftover processes break the next run. See pitfall 12.
+
+### Out of scope here
+
+**There is no walking.** The official gait binary `kinematics.so` is aarch64-only and cannot run on a
+PC. For now the robot spawns in its standing pose so sensors and the arm can be verified.
+Walking means writing a tripod gait from scratch.
 
 ---
 
@@ -201,16 +261,23 @@ Only things actually hit during this work. Add a row when you hit a new one.
 
 | # | Symptom | Cause | Fix |
 | --- | --- | --- | --- |
-| 1 | `./run.sh` dies immediately on every subcommand with `bash: UID: readonly variable` | `UID` is a read-only bash builtin variable. `export UID=...` fails, and `set -e` kills the whole script | Renamed to `HOST_UID`/`HOST_GID` and updated the build args in `docker-compose.yml` |
-| 2 | Image build stops because `libgl1-mesa-glx` cannot be found | That package no longer exists on Ubuntu 24.04 | Replaced with `libgl1 libglx-mesa0` |
-| 3 | `pip3 install` stops with `ERROR: Cannot uninstall psutil 5.9.8, RECORD file not found` | 24.04 applies PEP 668: the system Python belongs to apt. pip fails when it tries to overwrite an apt-installed package. `open3d` pulls in `psutil` | Added `--break-system-packages`, moved numpy/scipy/opencv/yaml to apt, and dropped `open3d` since nothing needs it yet |
-| 4 | The build fails near the end with `unable to find user dev: no matching entries in passwd file` | The Ubuntu 24.04 base image already has a user `ubuntu` at UID 1000, so `useradd -u 1000 dev` fails. The `\|\| true` swallowed the error, so it only surfaced at the later `USER dev` step | Delete whoever owns that UID first, and drop the `\|\| true` on `useradd` |
-| 5 | `ros2: command not found` inside the container (but it works in a GUI shell) | Ubuntu's default `.bashrc` returns on its first line for non-interactive shells. Sourcing ROS only there means `bash -lc` and `docker compose exec` never see it | Write the same lines to `/etc/profile.d/10-rospider.sh` |
-| 6 | The `/tmp/rospider.urdf` you just generated is suddenly gone | `docker compose up -d --force-recreate` resets `/tmp`. Only `/home/dev/ws` is a host mount and survives | Re-run `xacro` after recreating the container. Keep files you care about under `/home/dev/ws` |
-| 8 | The conversion runs but prints a leg as the root body (`coxa_LF`) and only 30 bodies | MuJoCo fuses links joined by fixed joints into the world. The whole torso was absorbed into static world geometry, leaving nothing to attach a freejoint to | Inject `<mujoco><compiler fusestatic="false" .../></mujoco>` into the URDF. `make_mjcf.py` does this. Correct output is 52 bodies with `base_footprint` as root |
-| 9 | `mj_check.py` fails with `equality 10개, 5개여야 한다` | MuJoCo 3.13 **already** converts URDF `<mimic>` into equality constraints. Adding our own duplicated them | Skip pairs that already exist; only fill in what is missing (older MuJoCo) |
-| 10 | Physics runs but the body sits at 0.019 m, flat on the floor | With every joint target at 0 the legs are straight and the robot collapses. A URDF has no "standing pose" | Command the `stance` from `config/mujoco.yaml` (femur −0.9, tibia +0.7). See section 4 |
-| 7 | The official `display.launch.py` dies with `KeyError: 'need_compile'` | That launch file requires the `need_compile` environment variable, and unless it is exactly `True` it falls back to the on-robot path `/home/ubuntu/ros2_ws/...`. It also defaults `use_sim_time` to `true`, so TF timestamps stay at 0 without a `/clock`, and `rviz.launch.py` imports `nav2_common`, which is not in its package.xml | Start `robot_state_publisher` + `joint_state_publisher_gui` + `rviz2` directly (section 3) |
+| 1 | `./run.sh` dies immediately on every subcommand with `bash: UID: readonly variable` | `UID` is a read-only bash builtin. `export UID=...` fails and `set -e` kills the script | Renamed to `HOST_UID`/`HOST_GID`, updated the compose build args |
+| 2 | The image build cannot find `libgl1-mesa-glx` | That package is gone on Ubuntu 24.04 | Use `libgl1 libglx-mesa0` |
+| 3 | `pip3 install` stops with `Cannot uninstall psutil ... RECORD file not found` | 24.04 enforces PEP 668; `open3d` tries to overwrite the apt-installed `psutil` | Added `--break-system-packages`, moved numpy/scipy/opencv/yaml to apt, dropped `open3d` |
+| 4 | Build fails late with `unable to find user dev: no matching entries in passwd file` | The 24.04 base image already owns UID 1000 (`ubuntu`), so `useradd` fails; `\|\| true` hid it | Delete that UID's owner first and drop the `\|\| true` |
+| 5 | `ros2: command not found` inside the container (works in a GUI shell) | Ubuntu's `.bashrc` returns on line one for non-interactive shells | Write the same lines to `/etc/profile.d/10-rospider.sh` |
+| 6 | The `/tmp/rospider.urdf` you generated is gone | `--force-recreate` resets `/tmp`; only `/home/dev/ws` is a host mount | Re-run `xacro`; keep lasting files under `/home/dev/ws` |
+| 7 | The official `display.launch.py` dies with `KeyError: 'need_compile'` | It requires that variable, falls back to the on-robot path otherwise, defaults `use_sim_time` to true, and `rviz.launch.py` imports an undeclared `nav2_common` | Start the three nodes directly (section 3) |
+| 8 | The MJCF root body is `coxa_LF` and there are only 30 bodies | MuJoCo fuses fixed-joint links into the world, absorbing the torso | Inject `<mujoco><compiler fusestatic="false" .../></mujoco>`. Correct output: 52 bodies, root `base_footprint` |
+| 9 | `mj_check.py` fails with `equality 10개, 5개여야 한다` | MuJoCo 3.13 already converts URDF `<mimic>` into equality constraints | Only add the ones that are missing |
+| 10 | In MuJoCo the body sits at 0.019 m on the floor | All joint targets at 0 means straight legs and a collapse. A URDF has no standing pose | Command `stance` from `config/mujoco.yaml` (femur −0.9, tibia +0.7) |
+| 11 | The Gazebo launch dies with `executed command showed stderr output ... load_yaml() directly is deprecated` | launch's `Command()` treats any stderr as failure | Use `xacro.load_yaml(...)` instead of `load_yaml(...)` |
+| 12 | The spawn succeeds but `/controller_manager` never appears | A `robot_state_publisher` from an earlier step is still alive and also publishes the **unwrapped** URDF on `/robot_description`. The spawn picks that one, so there is no `gz_ros2_control` plugin | Run `tools/stop_sim.sh` before launching |
+| 13 | `docker compose exec ... pkill -f "gz sim"` exits with 137 | `pkill -f` matches its own command line | Clean up with `tools/stop_sim.sh`; inside a script the pattern cannot match itself |
+| 14 | Sensor topics are listed but never carry data | The stock `empty.sdf` world has no `Imu` or `Sensors` system plugin, so sensors register and publish nothing | Use `worlds/rospider_empty.sdf`, which includes both (this is the default) |
+| 15 | gz-side rates are fine but ROS-side `/scan` and `/imu` drop tenfold | `ros_gz_bridge` runs everything in one node and the 640×480 point cloud blocks it | Mark the camera entries `lazy: true` so they only flow when subscribed |
+| 16 | The Gazebo window opens but the robot is not visible | The default camera is far away and this robot is only ~0.3 m across | Add `<gui>` with `<camera_pose>` to the world |
+| 17 | The RTF in the corner reads 1.81% while sensors run at full rate | The GUI figure is instantaneous and swings at startup or on render hiccups | Measure how far `/clock` advances. It was 0.88 here |
 
 ---
 

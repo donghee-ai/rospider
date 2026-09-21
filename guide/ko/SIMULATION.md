@@ -117,6 +117,8 @@ rviz2 -d src/rospider_description/rviz/view.rviz
 - `/joint_states`에 관절 29개 — 다리 18 + 팔 5 + 그리퍼 6(`r_joint`와 따라가는 5개)
 - RViz가 OpenGL 4.6으로 뜨고 31 fps
 
+![RViz에 올린 ROSpider](../images/01-rviz-model.png)
+
 ---
 
 ## 4. MuJoCo (2단계)
@@ -174,6 +176,8 @@ MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_view.py /tmp/rospider.mjcf
 
 6족이 자기 다리로 서 있고 바닥에 그림자가 진다. 마우스로 시점을 돌릴 수 있다.
 
+![MuJoCo에서 서 있는 ROSpider](../images/02-mujoco-standing.png)
+
 ### 서 있는 자세는 어디서 왔나
 
 공식 코드의 기본 자세(`build_in_pose.py`의 `DEFAULT_POSE`)는 **관절 각도가 아니라 발끝 좌표(mm)**다.
@@ -186,11 +190,67 @@ PC에서 쓸 수 없다. 그래서 각도를 직접 찾았다.
 
 ---
 
----
-
 ## 5. Gazebo (3단계)
 
-작성 중.
+공식 URDF에는 `<gazebo>` 태그도, 센서도, 다리 18축용 `ros2_control`도 없다.
+**공식 파일은 그대로 두고** `urdf/rospider_gazebo.urdf.xacro`가 감싸서 채운다.
+
+- `ros2_control` 24축 (다리 18 + 팔 5 + 그리퍼 1). 손가락 5개는 상태만 읽는다
+- `gz_ros2_control` 플러그인과 컨트롤러 설정(`config/ros2_controllers.yaml`)
+- 센서 3종: `gpu_lidar` 10 Hz, `imu` 100 Hz, `rgbd_camera` 15 Hz
+- 서 있는 자세는 MuJoCo와 같은 `config/mujoco.yaml` 값을 읽어 초기값으로 넣는다
+
+```bash
+# 컨테이너 안, /home/dev/ws
+colcon build --packages-select rospider_sim
+source install/setup.bash
+ros2 launch rospider_sim gazebo.launch.py
+```
+
+인자: `gui:=false`(창 없이), `world:=<path.sdf>`, `z:=0.20`(스폰 높이), `verbosity:=4`(자세한 로그).
+
+![Gazebo에 스폰된 ROSpider](../images/03-gazebo-spawned.png)
+
+### 되는지 확인
+
+```bash
+ros2 control list_controllers
+python3 src/rospider_sim/tools/gz_check.py 12
+```
+
+**이렇게 보이면 성공**:
+
+```
+joint_state_broadcaster  active
+leg_controller           active
+arm_controller           active
+gripper_controller       active
+
+12.0초 측정
+  OK  /joint_states                 160.44 Hz  (최소 20.0 Hz)
+  OK  /imu                           80.22 Hz  (최소 3.0 Hz)
+  OK  /scan                           8.08 Hz  (최소 0.2 Hz)
+  OK  /depth_cam/rgb/image_raw       12.16 Hz  (최소 3.0 Hz)
+OK
+```
+
+실시간 계수는 0.88이었다 (RTX 3090 Ti, 10초 동안 시뮬 시간 8.8초).
+**화면 구석의 RTF 퍼센트 표시는 믿지 말 것.** 순간값이라 1.81%처럼 찍히기도 한다.
+`/clock`이 얼마나 진행했는지로 재는 것이 정확하다.
+
+### 끝낼 때
+
+```bash
+bash src/rospider_sim/tools/stop_sim.sh
+```
+
+남은 프로세스가 다음 실행을 망가뜨린다. 아래 막힌 곳 12번을 볼 것.
+
+### 이번 범위 밖
+
+**걷기는 없다.** 공식 보행 코드 `kinematics.so`가 aarch64 전용 바이너리라 PC에서 못 돈다.
+지금은 서 있는 자세로 스폰해 센서와 팔을 검증하는 것까지다.
+걷게 하려면 삼각보행을 직접 짜야 한다.
 
 ---
 
@@ -200,16 +260,23 @@ PC에서 쓸 수 없다. 그래서 각도를 직접 찾았다.
 
 | # | 증상 | 원인 | 해결 |
 | --- | --- | --- | --- |
-| 1 | `./run.sh`가 어떤 명령을 줘도 `bash: UID: readonly variable`로 즉시 죽는다 | `UID`는 bash 내장 읽기 전용 변수다. 여기에 `export UID=...`를 하면 실패하고, `set -e` 때문에 스크립트 전체가 끝난다 | `HOST_UID`/`HOST_GID`로 이름을 바꾸고 `docker-compose.yml`의 build args도 같이 고쳤다 |
-| 2 | 이미지 빌드가 `libgl1-mesa-glx` 패키지를 못 찾고 멈춘다 | 이 패키지는 Ubuntu 24.04에서 없어졌다 | `libgl1 libglx-mesa0`으로 바꿨다 |
-| 3 | `pip3 install`이 `ERROR: Cannot uninstall psutil 5.9.8, RECORD file not found`로 멈춘다 | 24.04는 PEP 668이 적용돼 시스템 파이썬이 apt 관리 대상이다. pip이 apt가 깐 패키지를 덮어쓰려다 실패한다. `open3d`가 `psutil`을 건드린다 | `--break-system-packages`를 붙이고, numpy·scipy·opencv·yaml은 apt로 설치하도록 옮겼다. `open3d`는 지금 쓰지 않으므로 뺐다 |
-| 4 | 빌드 막바지에 `unable to find user dev: no matching entries in passwd file` | Ubuntu 24.04 베이스 이미지에는 이미 UID 1000인 `ubuntu` 사용자가 있다. `useradd -u 1000 dev`가 실패하는데 `\|\| true`가 오류를 삼켜서, 다음 `USER dev` 단계에서야 터진다 | UID가 이미 쓰이고 있으면 그 사용자를 먼저 지우도록 했다. `useradd`의 `\|\| true`도 뗐다 |
-| 5 | 컨테이너 안에서 `ros2: command not found` (단, GUI 셸에서는 된다) | Ubuntu 기본 `.bashrc`는 첫 줄에서 비대화형 셸이면 바로 `return`한다. 거기에만 `source setup.bash`를 넣으면 `bash -lc`나 `docker compose exec`에서 ROS가 안 잡힌다 | 같은 내용을 `/etc/profile.d/10-rospider.sh`에도 넣었다 |
-| 6 | 잘 만들어 둔 `/tmp/rospider.urdf`가 갑자기 없다고 나온다 | `docker compose up -d --force-recreate`로 컨테이너를 다시 만들면 `/tmp`가 초기화된다. `/home/dev/ws`만 호스트에 마운트돼 살아남는다 | 컨테이너를 다시 만들었으면 `xacro`를 다시 돌린다. 오래 쓸 파일은 `/home/dev/ws` 아래에 둔다 |
-| 8 | MJCF 변환은 되는데 `freejoint를 붙인 루트 바디: coxa_LF`처럼 엉뚱한 바디가 나오고 body 수가 30개밖에 안 된다 | MuJoCo는 고정 조인트로 이어진 링크를 월드에 융합해 버린다. 몸통 전체가 정적 월드로 빨려 들어가 붙잡을 바디가 사라진 것이다 | URDF에 `<mujoco><compiler fusestatic="false" .../></mujoco>`를 심는다. `make_mjcf.py`가 자동으로 넣는다. 제대로 되면 body 52개, 루트는 `base_footprint`다 |
-| 9 | `mj_check.py`가 `equality 10개, 5개여야 한다`로 실패한다 | MuJoCo 3.13은 URDF의 `<mimic>`을 equality로 **알아서** 옮긴다. 그걸 모르고 또 넣어 두 벌이 됐다 | 이미 있는 구속은 건드리지 않도록 고쳤다. 옛 버전에서 빠져 있으면 그때만 채운다 |
-| 10 | 물리는 도는데 몸통 높이가 0.019 m로 바닥에 붙어 있다 | 모든 관절 목표가 0이면 다리가 펴진 자세라 주저앉는다. URDF에는 "서 있는 자세"가 없다 | `config/mujoco.yaml`의 `stance`를 명령한다 (femur −0.9, tibia +0.7). 4절 참조 |
-| 7 | 공식 `display.launch.py`가 `KeyError: 'need_compile'`로 죽는다 | 이 launch는 `need_compile` 환경변수를 반드시 요구한다. 값이 정확히 `True`가 아니면 실기체 경로 `/home/ubuntu/ros2_ws/...`를 쓴다. 게다가 `use_sim_time` 기본값이 `true`라 `/clock` 없이는 TF 시각이 0이고, `rviz.launch.py`는 package.xml에 없는 `nav2_common`을 import한다 | 공식 launch 대신 `robot_state_publisher` + `joint_state_publisher_gui` + `rviz2`를 직접 띄운다 (3절) |
+| 1 | `./run.sh`가 어떤 명령을 줘도 `bash: UID: readonly variable`로 즉시 죽는다 | `UID`는 bash 내장 읽기 전용 변수다. `export UID=...`가 실패하고 `set -e` 때문에 스크립트 전체가 끝난다 | `HOST_UID`/`HOST_GID`로 바꾸고 `docker-compose.yml`의 build args도 같이 고쳤다 |
+| 2 | 이미지 빌드가 `libgl1-mesa-glx`를 못 찾고 멈춘다 | 이 패키지는 Ubuntu 24.04에서 없어졌다 | `libgl1 libglx-mesa0`으로 바꿨다 |
+| 3 | `pip3 install`이 `Cannot uninstall psutil ... RECORD file not found`로 멈춘다 | 24.04는 PEP 668이 적용돼 시스템 파이썬이 apt 관리 대상이다. `open3d`가 apt가 깐 `psutil`을 덮어쓰려다 실패한다 | `--break-system-packages`를 붙이고 numpy·scipy·opencv·yaml은 apt로 옮겼다. `open3d`는 쓰지 않으므로 뺐다 |
+| 4 | 빌드 막바지에 `unable to find user dev: no matching entries in passwd file` | 24.04 베이스 이미지에 이미 UID 1000(`ubuntu`)이 있어 `useradd`가 실패한다. `\|\| true`가 오류를 삼켜 다음 단계에서야 터진다 | 그 UID를 쓰는 사용자를 먼저 지우고, `useradd`의 `\|\| true`를 뗐다 |
+| 5 | 컨테이너 안에서 `ros2: command not found` (GUI 셸에서는 된다) | Ubuntu 기본 `.bashrc`는 비대화형 셸이면 첫 줄에서 `return`한다 | 같은 설정을 `/etc/profile.d/10-rospider.sh`에도 넣었다 |
+| 6 | 만들어 둔 `/tmp/rospider.urdf`가 사라졌다 | `--force-recreate`로 컨테이너를 다시 만들면 `/tmp`가 초기화된다. `/home/dev/ws`만 호스트 마운트다 | `xacro`를 다시 돌린다. 오래 쓸 파일은 `/home/dev/ws` 아래 둔다 |
+| 7 | 공식 `display.launch.py`가 `KeyError: 'need_compile'`로 죽는다 | `need_compile` 환경변수를 요구하고, 값이 `True`가 아니면 실기체 경로로 폴백한다. `use_sim_time` 기본값도 `true`고, `rviz.launch.py`는 선언 없는 `nav2_common`을 import한다 | 공식 launch 대신 노드 3개를 직접 띄운다 (3절) |
+| 8 | MJCF 루트 바디가 `coxa_LF`로 나오고 body가 30개뿐이다 | MuJoCo가 고정 조인트로 이어진 링크를 월드에 융합한다. 몸통이 정적 월드에 빨려 들어가 freejoint를 붙일 바디가 없다 | URDF에 `<mujoco><compiler fusestatic="false" .../></mujoco>`를 심는다. 제대로 되면 body 52개, 루트는 `base_footprint` |
+| 9 | `mj_check.py`가 `equality 10개, 5개여야 한다`로 실패한다 | MuJoCo 3.13이 URDF의 `<mimic>`을 equality로 이미 옮겨 놨는데 또 넣었다 | 있는 구속은 건드리지 않고 빠진 것만 채우도록 고쳤다 |
+| 10 | MuJoCo에서 몸통이 0.019 m로 바닥에 붙어 있다 | 관절 목표가 전부 0이면 다리가 펴져 주저앉는다. URDF에 "서 있는 자세"가 없다 | `config/mujoco.yaml`의 `stance`를 명령한다 (femur −0.9, tibia +0.7) |
+| 11 | Gazebo launch가 `executed command showed stderr output ... Using load_yaml() directly is deprecated`로 죽는다 | launch의 `Command()`는 stderr가 한 줄이라도 있으면 실패로 본다 | xacro에서 `load_yaml(...)` 대신 `xacro.load_yaml(...)`을 쓴다 |
+| 12 | 스폰은 성공하는데 `/controller_manager` 서비스가 영영 안 뜬다 | 이전 단계에서 띄운 `robot_state_publisher`가 살아서 `/robot_description`에 **래퍼 없는 URDF**를 함께 흘린다. 스폰이 그걸 집으면 `gz_ros2_control` 플러그인이 없다 | 실행 전에 `tools/stop_sim.sh`로 남은 프로세스를 정리한다 |
+| 13 | `docker compose exec ... pkill -f "gz sim"`을 했더니 명령이 exit 137로 죽는다 | `pkill -f`가 자기 자신의 명령줄까지 잡는다 | 정리는 `tools/stop_sim.sh` 스크립트로 한다. 스크립트 안에서는 패턴이 자기를 잡지 않는다 |
+| 14 | 센서 토픽이 목록에는 있는데 데이터가 한 개도 안 온다 | gz 기본 `empty.sdf` 월드에 `Imu`·`Sensors` 시스템 플러그인이 없다. 센서가 등록만 되고 아무것도 발행하지 않는다 | 두 플러그인을 넣은 `worlds/rospider_empty.sdf`를 쓴다 (기본값) |
+| 15 | gz 쪽은 정상 속도인데 ROS 쪽 `/scan`·`/imu`가 10분의 1로 떨어진다 | `ros_gz_bridge`는 한 노드에서 전부 처리한다. 640×480 포인트클라우드가 그 노드를 막는다 | 카메라 계열 항목에 `lazy: true`를 준다. 구독자가 붙을 때만 흐른다 |
+| 16 | Gazebo 창은 떴는데 로봇이 안 보인다 | 기본 카메라가 멀리 있다. 이 로봇은 가로 약 0.3 m라 점으로 보인다 | 월드에 `<gui>`와 `<camera_pose>`를 넣어 가까이서 시작하게 했다 |
+| 17 | 화면 구석 RTF가 1.81%인데 센서는 정상 속도로 나온다 | GUI의 RTF 표시는 순간값이라 시작 직후나 렌더링이 튈 때 크게 흔들린다 | `/clock`이 실제로 얼마나 진행했는지로 잰다. 측정값은 0.88이었다 |
 
 ---
 
