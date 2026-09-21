@@ -89,10 +89,9 @@
       <lidar>
         <scan>
           <horizontal>
-            <!-- 360(1° 간격)으로는 스캔매칭이 안 된다. 이 로봇은 초당 5cm로 걷는데,
-                 6m 거리에서 1°는 호 길이 10cm다 — 한 프레임 이동량이 해상도보다 작다.
-                 실기체 A1과 다른 값이지만, 시뮬에서 상태 추정을 보려면 올려야 한다 -->
-            <samples>1080</samples>
+            <!-- 실기체는 LDROBOT LD19다. 초당 4500점 / 10Hz = 한 바퀴 약 450점(0.8° 간격).
+                 그 값에 맞춘다. 360(1° 간격)으로 내리면 스캔매칭이 아예 안 됐다 -->
+            <samples>450</samples>
             <resolution>1</resolution>
             <min_angle>-3.14159</min_angle>
             <max_angle>3.14159</max_angle>

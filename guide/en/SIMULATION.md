@@ -570,6 +570,49 @@ the real A1 lidar.
 SLAM (`slam_toolbox`) and Nav2 are not wired up. `/odom` and TF exist, so they are the next step;
 the official repository already carries `slam/` and `navigation/` packages with RViz configs.
 
+## 8. Building a map with SLAM
+
+With `/odom` and TF in place, SLAM only has to sit on top. Same `slam_toolbox` as the official stack.
+
+```
+/scan + TF(odom→base_footprint) ─→ sync_slam_toolbox_node ─→ /map + TF(map→odom)
+```
+
+`config/slam.yaml` is the official `slam/config/slam.yaml` verbatim, with `use_sim_time` added.
+
+```bash
+# with Gazebo and the state estimation already running
+ros2 launch rospider_sim slam.launch.py
+
+# after driving around, save the map
+ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
+```
+
+![Warehouse map built with SLAM](../images/08-slam-map.png)
+
+**The official launch cannot be copied as-is.** On Jazzy slam_toolbox is a **lifecycle node**.
+Started as a plain `Node` (as the Humble-era official launch does) it sits in `unconfigured`:
+no topics, no map, and **no error message either**. `ros2 lifecycle get /slam_toolbox` shows it
+immediately. Our launch uses `LifecycleNode` and emits configure → activate itself.
+
+Result (warehouse world, roughly two minutes of driving):
+
+| Item | Value |
+| --- | ---: |
+| Map size | 26.4 × 25.2 m (5 cm cells) |
+| Occupied cells | 4,152 |
+| Explored free space | 152,446 cells (about 381 m²) |
+| Unknown | 109,514 cells |
+| `/map` updates | 0.5 Hz (`map_update_interval: 2.0`) |
+
+The map comes out even though the laser odometry is off by nearly 30%, because **slam_toolbox
+corrects odometry error with its own scan matching**. That is why SLAM works without perfect
+state estimation.
+
+### Next
+
+With a map, Nav2 gives goal-directed navigation. The official `navigation/` package has the configs.
+
 ---
 
 ## Pitfalls
@@ -620,6 +663,8 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 40 | `ekf_node` runs but there is no `/odom` | robot_localization publishes `odometry/filtered` by default | Remap `('odometry/filtered', 'odom')` as the official launch does |
 | 41 | In an empty world rf2o only repeats `Eigensolver couldn't find a solution` | Nothing to match against; a single wall is not enough | Use the Nav2 warehouse world, already installed (`nav2_minimal_tb4_sim/worlds/warehouse.sdf`) |
 | 42 | The lidar sees the robot's own legs (minimum range pinned at 0.20 m) | Beams hit legs and arm inside a 0.24 m radius; those points move with the robot, so matching reads "stationary" | Raise the minimum range to 0.35 m |
+| 43 | slam_toolbox prints one line and stops; no `/map`, not even a `/scan` subscription | On Jazzy slam_toolbox is a **lifecycle node**. Started as a plain `Node` it stays `unconfigured` and reports nothing | Check with `ros2 lifecycle get /slam_toolbox`, then launch it as a `LifecycleNode` with configure/activate transitions |
+| 44 | Matching the real lidar (LD19, ~450 points) raised the estimation error from 5% to 29% | Lower angular resolution cannot resolve small motions in scan matching | Keep the real value (450) as default and raise it to 1080 when odometry accuracy matters. SLAM still maps at 450 because it corrects with its own scan matching |
 
 ---
 

@@ -33,6 +33,16 @@ Visualization Manager:
       Show Axes: true
       Show Arrows: false
       Marker Scale: 0.15
+    - Class: rviz_default_plugins/Map
+      Name: Map (SLAM)
+      Enabled: true
+      Topic:
+        Value: /map
+        Depth: 5
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Alpha: 0.7
+      Color Scheme: map
     - Class: rviz_default_plugins/LaserScan
       Name: LaserScan
       Enabled: true

@@ -54,9 +54,12 @@ related: [doc-conventions, index-decisions]
 - 상태 추정 — 공식과 같은 구성(rf2o 라이다 오도메트리 + robot_localization EKF)을 시뮬에 이식.
   25초 직진에서 EKF 오차 4.8% (실제 1.182 m, 추정 1.239 m). `/odom`과 TF(odom→base_footprint) 발행.
   IMU 필터는 뺐다 — Gazebo IMU가 자세를 직접 준다
-- RViz 설정 (`rviz/sim.rviz`) — 로봇·TF·라이다·오도메트리 궤적·카메라
+- SLAM — 공식과 같은 slam_toolbox 구성. 창고 월드에서 26.4×25.2 m 지도 생성(5cm 격자, 점유 4,152칸).
+  Jazzy의 slam_toolbox는 lifecycle 노드라 공식(Humble) 런치 방식으로는 조용히 멈춘다
+- RViz 설정 (`rviz/sim.rviz`) — 로봇·TF·라이다·오도메트리 궤적·지도·카메라
 - 센서 프레임을 URDF 링크 이름으로 교정(`<gz_frame_id>`), 라이다를 1080빔·0.35~20 m로 조정.
-  360빔·0.2 m에서는 스캔매칭이 아예 성립하지 않았다 (자기 다리 반사 + 해상도 부족)
+  360빔·0.2 m에서는 스캔매칭이 아예 성립하지 않았다 (자기 다리 반사 + 해상도 부족).
+  기본값은 실기체 LD19에 맞춘 450빔이다 — 이때 오도메트리 오차는 29%지만 SLAM은 정상 동작한다
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed

@@ -47,7 +47,9 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `config/gait.yaml` | 보행 주기, 보폭, 상한, 기본 자세 | 조절값 |
 | `config/ekf.yaml` | 상태 추정. 공식 ekf.yaml 값 그대로 | 동작 확인 |
 | `launch/localization.launch.py` | rf2o + EKF (+RViz). `/odom`과 TF를 낸다 | 동작 확인 |
-| `rviz/sim.rviz` | 로봇·TF·라이다·오도메트리·카메라 | 동작 확인 |
+| `rviz/sim.rviz` | 로봇·TF·라이다·오도메트리·지도·카메라 | 동작 확인 |
+| `config/slam.yaml` | slam_toolbox. 공식 slam.yaml 값 그대로 | 동작 확인 |
+| `launch/slam.launch.py` | slam_toolbox (lifecycle 전이 포함). `/map` 발행 | 동작 확인 |
 | `rospider_sim/teleop_wasd.py` | WASD 키보드 조종. `/cmd_vel` 발행 | 동작 확인 |
 | `tools/isaac_teleop.py` | Isaac Sim에 관절 명령을 넣는 다리. Gazebo의 `gz_ros2_control` 자리 | 동작 확인 |
 | `tools/mj_teleop.py` | MuJoCo에 관절 명령을 넣는 다리. 실시간 계수 1.00 | 동작 확인 |

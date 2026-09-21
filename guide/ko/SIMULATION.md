@@ -559,6 +559,48 @@ EKF가 rf2o보다 조금 낫다. IMU의 yaw가 방향을 잡아 주기 때문이
 SLAM(`slam_toolbox`)과 Nav2는 붙이지 않았다. `/odom`과 TF가 나오므로 바로 이어갈 수 있다.
 공식 저장소에 `slam/`, `navigation/` 패키지와 RViz 설정이 그대로 있다.
 
+## 8. SLAM으로 지도 만들기
+
+`/odom`과 TF가 있으니 SLAM은 그 위에 얹기만 하면 된다. 공식과 같은 `slam_toolbox`다.
+
+```
+/scan + TF(odom→base_footprint) ─→ sync_slam_toolbox_node ─→ /map + TF(map→odom)
+```
+
+설정(`config/slam.yaml`)은 공식 `slam/config/slam.yaml`을 그대로 가져왔고 `use_sim_time`만 켰다.
+
+```bash
+# 가재보와 상태 추정이 떠 있는 상태에서
+ros2 launch rospider_sim slam.launch.py
+
+# 돌아다닌 뒤 지도 저장
+ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
+```
+
+![SLAM으로 만든 창고 지도](../images/08-slam-map.png)
+
+**공식 런치를 그대로 쓰면 안 된다.** Jazzy의 slam_toolbox는 **lifecycle 노드**다.
+공식(Humble)처럼 `Node`로 띄우면 `unconfigured` 상태로 가만히 있는다 — 토픽도, 지도도,
+**오류 메시지조차** 안 나온다. `ros2 lifecycle get /slam_toolbox`로 보면 바로 드러난다.
+우리 런치는 `LifecycleNode`로 띄우고 configure → activate를 직접 쏜다.
+
+결과 (창고 월드, 2분 남짓 주행):
+
+| 항목 | 값 |
+| --- | ---: |
+| 지도 크기 | 26.4 × 25.2 m (5 cm 격자) |
+| 점유 칸 | 4,152 |
+| 탐색된 자유 공간 | 152,446칸 (약 381 m²) |
+| 미탐색 | 109,514칸 |
+| `/map` 갱신 | 0.5 Hz (`map_update_interval: 2.0`) |
+
+라이다 오도메트리가 30% 가까이 어긋나는데도 지도가 만들어진다. **slam_toolbox가 스캔매칭으로
+오도메트리 오차를 보정하기 때문**이다. 상태 추정이 완벽하지 않아도 SLAM이 되는 이유가 이것이다.
+
+### 다음
+
+지도가 나왔으니 Nav2를 붙이면 목표점 주행이 된다. 공식 `navigation/` 패키지에 설정이 있다.
+
 ---
 
 ## 막힌 곳
@@ -609,6 +651,8 @@ SLAM(`slam_toolbox`)과 Nav2는 붙이지 않았다. `/odom`과 TF가 나오므�
 | 40 | `ekf_node`는 도는데 `/odom`이 없다 | robot_localization의 기본 출력 이름은 `odometry/filtered`다 | 공식처럼 `('odometry/filtered', 'odom')`으로 remap한다 |
 | 41 | 빈 월드에서 rf2o가 `Eigensolver couldn't find a solution`만 반복한다 | 스캔매칭할 특징이 없다. 벽 하나로는 부족하다 | Nav2 창고 월드를 쓴다. 이미 깔려 있다 (`nav2_minimal_tb4_sim/worlds/warehouse.sdf`) |
 | 42 | 라이다가 자기 다리를 본다 (최소 거리 0.20 m 고정) | 빔이 반경 0.24 m 안의 다리·팔을 맞는다. 그 점들은 로봇과 함께 움직여 "제자리"로 읽힌다 | 최소 거리를 0.35 m로 올린다 |
+| 43 | slam_toolbox가 로그 한 줄 찍고 멈춘다. `/map`도 없고 `/scan` 구독도 안 한다 | Jazzy의 slam_toolbox는 **lifecycle 노드**다. `Node`로 띄우면 `unconfigured`에 머문다. 오류도 안 낸다 | `ros2 lifecycle get /slam_toolbox`로 확인하고, `LifecycleNode` + configure·activate 전이로 띄운다 |
+| 44 | 라이다 빔을 실기체(LD19, 약 450점)에 맞췄더니 상태 추정 오차가 5% → 29%로 커졌다 | 해상도가 낮으면 스캔매칭이 작은 이동을 못 읽는다 | 실기체 값(450)을 기본으로 두고, 오도메트리 정확도가 필요하면 1080으로 올린다. SLAM은 450에서도 스캔매칭으로 보정해 지도를 만든다 |
 
 ---
 
