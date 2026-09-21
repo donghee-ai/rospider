@@ -8,13 +8,21 @@
 #
 #   ./tools/remote_view.sh start | stop | status
 #
-# 노트북에서:
+# 노트북에서 (기본: SSH 터널):
 #   ssh -L 5900:localhost:5900 <사용자>@<이PC>
 #   VNC 뷰어로 localhost:5900 접속
+#
+# 노트북에서 5900이 안 열리면(윈도우가 예약한 대역 등) 노트북 쪽 포트만 바꾼다:
+#   ssh -L 15900:localhost:5900 <사용자>@<이PC>   →  뷰어는 localhost:15900
+#
+# Tailscale 같은 암호화 오버레이를 이미 쓴다면 터널 없이 바로 붙어도 된다:
+#   BIND=100.93.33.92 ./tools/remote_view.sh start   →  뷰어는 그 주소:5900
+# 이때 포트는 그 인터페이스에만 열린다. 일반 LAN에 열지 않는다.
 set -euo pipefail
 
 PORT="${PORT:-5900}"
 DISPLAY_NUM="${DISPLAY_NUM:-:0}"
+BIND="${BIND:-}"            # 비우면 localhost 전용. 주소를 주면 그 인터페이스에만 연다
 PASSWD="$HOME/.vnc/passwd"
 LOG=/tmp/x11vnc.log
 
@@ -28,14 +36,28 @@ case "${1:-start}" in
       echo "비밀번호를 먼저 만든다:  x11vnc -storepasswd"; exit 1; }
     running && { echo "이미 떠 있다 (포트 ${PORT})"; exit 0; }
 
+    if [ -n "$BIND" ]; then
+      ip -4 addr show 2>/dev/null | grep -q "inet ${BIND}" || {
+        echo "이 PC에 ${BIND} 주소가 없다. ip -4 addr로 확인할 것"; exit 1; }
+      echo "주의: ${BIND} 에서 직접 접근을 연다. 그 망을 믿을 수 있을 때만 쓸 것"
+      LISTEN_ARGS=(-listen "${BIND}")
+    else
+      LISTEN_ARGS=(-localhost)
+    fi
+
     nohup x11vnc -display "${DISPLAY_NUM}" -auth guess -rfbauth "$PASSWD" \
-      -localhost -forever -shared -noxdamage -rfbport "${PORT}" \
+      "${LISTEN_ARGS[@]}" -forever -shared -noxdamage -rfbport "${PORT}" \
       > "$LOG" 2>&1 &
     sleep 2
     if ss -ltn 2>/dev/null | grep -q ":${PORT}"; then
-      echo "떴다. 화면 ${DISPLAY_NUM} → localhost:${PORT} (이 PC 안에서만)"
-      echo "노트북에서:  ssh -L ${PORT}:localhost:${PORT} ${USER}@\$(hostname -I | awk '{print \$1}')"
-      echo "그다음 VNC 뷰어로 localhost:${PORT}"
+      if [ -n "$BIND" ]; then
+        echo "떴다. 화면 ${DISPLAY_NUM} → ${BIND}:${PORT}"
+        echo "뷰어에서 바로: ${BIND}:${PORT}"
+      else
+        echo "떴다. 화면 ${DISPLAY_NUM} → localhost:${PORT} (이 PC 안에서만)"
+        echo "노트북에서:  ssh -L ${PORT}:localhost:${PORT} ${USER}@<이PC>"
+        echo "5900이 안 열리면 노트북 쪽 포트만 바꾼다:  ssh -L 15900:localhost:${PORT} ..."
+      fi
     else
       echo "안 떴다. 로그:"; tail -10 "$LOG"; exit 1
     fi

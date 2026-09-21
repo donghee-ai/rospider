@@ -300,43 +300,17 @@ Apply the `sleep`/`wake` service approach from `connor-marsh/rospider_enigma`.
 
 ---
 
-## 10. Viewing the screen remotely (over SSH)
+## 10. Viewing the screen remotely
 
-**Do not use `ssh -X`.** Gazebo and RViz render on the GPU, and X11 forwarding pushes GL commands
-over the network, which makes them unusable. VNC renders on the server and ships **pixels only**.
-
-### Setup (once, on the server)
+When you are on SSH and need Gazebo or RViz, **one browser URL** shows the server screen.
+Setup and troubleshooting live in [REMOTE.md](REMOTE.md).
 
 ```bash
-sudo apt install -y x11vnc
-x11vnc -storepasswd          # set a VNC password
+./tools/remote_view.sh start
+./tools/novnc.sh start        # open the URL it prints
 ```
 
-### Using it
-
-```bash
-# on the server, from your SSH session
-./tools/remote_view.sh start     # also: stop, status
-```
-
-```bash
-# on your laptop
-ssh -L 5900:localhost:5900 <user>@<server>
-# point a VNC viewer at localhost:5900
-```
-
-The port is bound with `-localhost`, so it is **reachable only through the SSH tunnel**.
-It shares the server's real screen, so anyone sitting at that machine sees the same thing.
-
-### Pick the tool for the job
-
-| Goal | Use | Why |
-| --- | --- | --- |
-| Driving Gazebo / RViz | **VNC** (above) | GPU rendering stays on the server; only pixels travel |
-| Isaac Sim | **its built-in WebRTC livestream** | No X, no VNC — Isaac streams directly |
-| Watching topics / TF / camera | **Foxglove + web_video_server** | No GPU, no X. This covers most day-to-day work |
-| 2D tools like `rqt` | `ssh -X` is fine | X11 forwarding is fine when nothing is 3D |
-
+**Do not use `ssh -X`.** GL commands cross the network and Gazebo becomes unusable.
 
 ## Troubleshooting
 

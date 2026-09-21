@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-20
 tags: [index, guide, korean]
-related: [index-guide, guide-setup-ko, guide-simulation-ko, index-guide-en]
+related: [index-guide, guide-setup-ko, guide-simulation-ko, guide-remote-ko, index-guide-en]
 ---
 
 # guide/ko/
@@ -16,5 +16,6 @@ related: [index-guide, guide-setup-ko, guide-simulation-ko, index-guide-en]
 | --- | --- | --- |
 | `guide-setup-ko` | [SETUP.md](SETUP.md) | active |
 | `guide-simulation-ko` | [SIMULATION.md](SIMULATION.md) | draft |
+| `guide-remote-ko` | [REMOTE.md](REMOTE.md) | active |
 
 작성 규약은 [../README.md](../README.md) 참조.

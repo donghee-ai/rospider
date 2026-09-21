@@ -17,6 +17,7 @@ related: [index-root, guide-setup-ko, guide-setup-en]
 | 파일 | 무엇 |
 | --- | --- |
 | `remote_view.sh` | SSH로 접속한 곳에서 이 PC 화면(:0)을 VNC로 보기 |
+| `novnc.sh` | 그 화면을 브라우저로 보기. 클라이언트 설치가 필요 없다 |
 
 ## 작성 규약
 
