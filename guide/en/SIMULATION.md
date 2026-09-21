@@ -247,11 +247,65 @@ bash src/rospider_sim/tools/stop_sim.sh
 
 Leftover processes break the next run. See pitfall 12.
 
+### Making it walk
+
+The official gait code `kinematics.so` is a **compiled aarch64 binary with no source**. It cannot be
+called directly on an x86 PC — but it is not unusable. **Run just that piece in an ARM64 container**
+(qemu emulation) and ask it over TCP. The math is light enough: measured **18,600 calls per second**,
+which is **62×** what gait control needs (50Hz × 6 legs = 300/s).
+
+```
+/cmd_vel ─→ gait_node (x86, trajectory) ─TCP→ ik_server (ARM64, official IK)
+                    └─→ /leg_controller/joint_trajectory ─→ Gazebo
+```
+
+**1. Start the IK server** (on the host, once)
+
+```bash
+cd ~/rospider
+docker run -d --name rospider-ik --platform linux/arm64 --network host \
+  -v $PWD/ws/hiwonder_rospider/src/driver/kinematics/kinematics:/k:ro \
+  -v $PWD/ws/src/rospider_sim/tools:/tools:ro \
+  python:3.10-slim python /tools/ik_server.py --kinematics /k
+```
+
+**2. Gait node** (inside the container, with Gazebo running)
+
+```bash
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
+ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.2}}'
+```
+
+**You are done when** the six legs lift in two alternating groups of three and the body moves forward.
+Check the pose with `gz topic -e -t /world/rospider/dynamic_pose/info -n 1`.
+
+Measured (RTX 3090 Ti, default settings):
+
+| Command | Travel in 15 s | Measured speed |
+| --- | ---: | ---: |
+| 0.2 m/s | 0.279 m | 18.6 mm/s |
+| 0.5 m/s | 0.344 m | 22.9 mm/s (stride clamped) |
+
+The real robot is specified at 30-50 mm/s, so this is the same order. It does not track the commanded
+speed: the feet slip. The knobs live in `config/gait.yaml`.
+
+**Knobs**
+
+| Value | Default | Raise it | Lower it |
+| --- | --- | --- | --- |
+| `cycle_seconds` | 1.6 | slower, more stable | faster, but **it fell over at 1.0** (pitfall 25) |
+| `max_step_mm` | 120 | longer stride, faster; too long and IK cannot reach | safer but slower |
+| `step_length_mm_per_mps` | 700 | bigger stride per command | smaller |
+
+**The official IK and the URDF disagree by 25 mm.** `tools/calibrate_signs.py` shows the signs map
+straight through (+1, +1, +1), but the feet land 25 mm further out than the official coordinates ask.
+The link lengths inside the official IK differ from the URDF. Walking is fine; precise foot placement
+is not.
+
 ### Out of scope here
 
-**There is no walking.** The official gait binary `kinematics.so` is aarch64-only and cannot run on a
-PC. For now the robot spawns in its standing pose so sensors and the arm can be verified.
-Walking means writing a tripod gait from scratch.
+**Rough terrain and balance are not covered.** Flat-ground walking and turning work. Stairs, slopes and
+fall recovery are out of scope, as is walking while using the arm.
 
 ---
 
@@ -358,6 +412,9 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 21 | The conversion succeeds but the stage has no physics APIs and no joints | **The 6.1 converter splits physics into a `Physics` variantSet and defaults to "none"**, so you open an empty shell | Select the `physics` (Newton) variant — `physics_variant` in `config/isaac.yaml` |
 | 22 | Traversing prims returns nothing | `open_stage` is asynchronous; traversing before payloads load shows an empty stage | `stage.Load('/')` then call `app.update()` about 20 times |
 | 23 | The robot is a dot in the GUI | Same as Gazebo: the default camera is far away | `set_camera_view(eye=[0.7,0.7,0.45], target=[0,0,0.12])` |
+| 24 | Commanding a higher speed makes it stand still instead | The stride exceeds leg reach, the official IK returns `Unreachable position`, and the node skips the whole cycle | Clamp with `max_step_mm` (default 120mm). Even 0.5 m/s no longer freezes |
+| 25 | Shortening the gait cycle to 1.0 s tipped the robot over (body z = −0.046 m) | Position-controlled joints cannot track the faster trajectory; feet do not land in time | Go back to 1.6 s. Raise the drive gains first if you want it faster |
+| 26 | The feet land 25 mm away from the official coordinates | Not a sign problem (`calibrate_signs.py` confirms +1/+1/+1). The link lengths in the official IK differ from the URDF | Fine for walking. Measure the real robot and fix the URDF if you need precise placement |
 
 ---
 

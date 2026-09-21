@@ -246,11 +246,64 @@ bash src/rospider_sim/tools/stop_sim.sh
 
 남은 프로세스가 다음 실행을 망가뜨린다. 아래 막힌 곳 12번을 볼 것.
 
+### 걷게 하기
+
+공식 보행 코드 `kinematics.so`는 **소스 없이 컴파일된 aarch64 바이너리**다. x86 PC에서 직접은
+못 부른다. 그런데 못 쓰는 건 아니다. **ARM64 컨테이너(qemu 에뮬레이션)에서 그것만 돌리고**
+TCP로 물어보면 된다. 계산이 가벼워서 에뮬레이션으로도 남는다 — 실측 **초당 18,600회**,
+보행 제어에 필요한 양(50Hz × 6다리 = 300회/초)의 **62배**다.
+
+```
+/cmd_vel ─→ gait_node (x86, 궤적 생성) ─TCP→ ik_server (ARM64, 공식 IK)
+                    └─→ /leg_controller/joint_trajectory ─→ Gazebo
+```
+
+**1. IK 서버 띄우기** (호스트에서, 한 번)
+
+```bash
+cd ~/rospider
+docker run -d --name rospider-ik --platform linux/arm64 --network host \
+  -v $PWD/ws/hiwonder_rospider/src/driver/kinematics/kinematics:/k:ro \
+  -v $PWD/ws/src/rospider_sim/tools:/tools:ro \
+  python:3.10-slim python /tools/ik_server.py --kinematics /k
+```
+
+**2. 보행 노드** (컨테이너 안, Gazebo가 떠 있는 상태에서)
+
+```bash
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
+ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.2}}'
+```
+
+**이렇게 보이면 성공**: 여섯 다리가 셋씩 번갈아 들리고 몸통이 앞으로 나간다.
+위치 확인은 `gz topic -e -t /world/rospider/dynamic_pose/info -n 1`.
+
+측정값 (RTX 3090 Ti, 기본 설정):
+
+| 명령 | 15초 이동 | 실측 속도 |
+| --- | ---: | ---: |
+| 0.2 m/s | 0.279 m | 18.6 mm/s |
+| 0.5 m/s | 0.344 m | 22.9 mm/s (보폭 상한) |
+
+실기체 공시 보행 속도가 30~50 mm/s이니 같은 자릿수다. 명령 속도를 그대로 따라가지는 않는다.
+발이 미끄러지기 때문이고, 조절값은 `config/gait.yaml`에 있다.
+
+**손대는 값**
+
+| 값 | 기본 | 올리면 | 내리면 |
+| --- | --- | --- | --- |
+| `cycle_seconds` | 1.6 | 느리고 안정 | 빨라지지만 **1.0에서 넘어졌다** (막힌 곳 25번) |
+| `max_step_mm` | 120 | 보폭이 커져 빨라짐. 너무 크면 IK 도달 불가 | 안전하지만 느려짐 |
+| `step_length_mm_per_mps` | 700 | 같은 명령에 보폭이 커짐 | 작아짐 |
+
+**공식 IK와 URDF는 25mm 어긋난다.** `tools/calibrate_signs.py`로 맞춰 보면 부호는 그대로
+(+1, +1, +1)가 맞지만, 발끝이 공식 좌표보다 25mm 바깥에 떨어진다. 공식 IK가 쓰는 링크 길이와
+URDF 치수가 다르다는 뜻이다. 걷는 데는 지장이 없지만, 정밀한 발 위치가 필요해지면 고쳐야 한다.
+
 ### 이번 범위 밖
 
-**걷기는 없다.** 공식 보행 코드 `kinematics.so`가 aarch64 전용 바이너리라 PC에서 못 돈다.
-지금은 서 있는 자세로 스폰해 센서와 팔을 검증하는 것까지다.
-걷게 하려면 삼각보행을 직접 짜야 한다.
+**험지·균형은 아직이다.** 평지 직진·회전까지 확인했다. 계단이나 경사, 넘어짐 복구는 다루지 않는다.
+팔을 쓰면서 걷는 것도 아직 시험하지 않았다.
 
 ---
 
@@ -355,6 +408,9 @@ GUI 기동은 헤드리스보다 훨씬 느리다. 창이 떠도 머티리얼 �
 | 21 | 변환은 성공인데 스테이지에 물리 API도 조인트도 없다 | **6.1 변환기는 물리를 `Physics` variantSet으로 분리하고 기본값이 "없음"이다.** 고르지 않으면 껍데기만 열린다 | `physics`(Newton) 변형을 선택한다. `config/isaac.yaml`의 `physics_variant` |
 | 22 | prim을 훑어도 아무것도 안 나온다 | `open_stage`는 비동기다. payload가 붙기 전에 훑으면 비어 보인다 | `stage.Load('/')` 후 `app.update()`를 20번쯤 돌린다 |
 | 23 | GUI에서 로봇이 점으로 보인다 | Gazebo와 같다. 기본 카메라가 멀다 | `set_camera_view(eye=[0.7,0.7,0.45], target=[0,0,0.12])` |
+| 24 | 속도를 크게 주면 오히려 제자리에 선다 | 보폭이 다리가 닿는 범위를 넘어 공식 IK가 `Unreachable position`을 낸다. 노드가 그 주기를 통째로 건너뛴다 | `max_step_mm`으로 보폭을 자른다 (기본 120mm). 0.5 m/s 명령에서도 멈추지 않는다 |
+| 25 | 보행 주기를 1.0초로 줄였더니 로봇이 넘어져 몸통 z가 −0.046 m가 됐다 | 위치 제어 관절이 빠른 궤적을 못 따라간다. 발이 제때 안 내려온다 | 주기를 1.6초로 되돌린다. 더 빠르게 하려면 게인부터 올려야 한다 |
+| 26 | 공식 IK 각도를 넣었는데 발끝이 공식 좌표와 25mm 다르다 | 부호 문제가 아니다(`calibrate_signs.py`로 확인, +1/+1/+1이 맞음). 공식 IK의 링크 길이 모델과 URDF 치수가 다르다 | 걷기에는 지장 없다. 정밀 배치가 필요하면 URDF 치수를 실측해 맞춘다 |
 
 ---
 

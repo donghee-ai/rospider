@@ -93,6 +93,8 @@ AGENTS.md              ← 지금 여기
 | 공개 GitHub 저장소 브랜치는 `Jetson_Nano_ROS2` 하나 | [doc-controller-comparison](docs/11-controller-comparison.md) |
 | 버스 서보는 위치 제어만. 전류·토크 피드백 없음 | [doc-hardware](docs/02-hardware.md) |
 | 공식 팔 IK는 소스 비공개. 저장소에는 컴파일된 `.so`만 있음 | [doc-controller-comparison](docs/11-controller-comparison.md) |
+| 공식 다리 보행 IK(`kinematics.so`)는 aarch64 전용이지만 qemu로 x86에서도 호출된다 (초당 18,600회) | [guide-simulation-ko](guide/ko/SIMULATION.md) |
+| 시뮬에서 걷는다. 평지 직진·회전 확인 (18~23 mm/s, 실기체 공시 30~50 mm/s) | [guide-simulation-ko](guide/ko/SIMULATION.md) |
 
 **미확인 사항을 확정처럼 답하지 않는다.**
 현재 미확인: URDF 파일 실물 유무, 구매할 Kit 등급·컨트롤러·대수, 팔 페이로드·리치 실측값,

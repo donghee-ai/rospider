@@ -3,7 +3,7 @@ id: doc-hardware
 title: 하드웨어
 type: design
 status: active
-updated: 2026-09-19
+updated: 2026-09-21
 tags: [rospider, jetson, servo]
 related: [doc-overview, doc-architecture, doc-simulation, doc-kit-comparison, doc-controller-comparison]
 ---
@@ -73,7 +73,12 @@ related: [doc-overview, doc-architecture, doc-simulation, doc-kit-comparison, do
 제품 리뷰에서 지적됐고 Hiwonder도 하위 IK 라이브러리는 오픈소스가 아니라고
 답변했다. 공개된 것은 모션 제어와 기구학 API·예제 수준.
 
-→ **URDF 기반으로 팔 IK를 직접 구현해야 한다.** 이것이 본인 파트의 범위를 정한다.
+→ **URDF 기반으로 팔 IK를 직접 구현해야 한다.**
+
+다만 **다리 보행 IK(`kinematics.so`)는 빌려 쓸 수 있다.** aarch64 전용 바이너리지만
+qemu 에뮬레이션으로 x86 PC에서도 호출된다 (실측 초당 18,600회). 시뮬 보행은 이 방식으로
+공식 IK를 그대로 쓴다 — [guide/ko/SIMULATION.md](../guide/ko/SIMULATION.md) 5절.
+공식 IK의 링크 길이 모델은 URDF 치수와 25mm 어긋난다.
 
 ### 기타
 

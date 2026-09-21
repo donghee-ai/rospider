@@ -41,6 +41,10 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `tools/make_usd.py` | URDF → USD (Isaac Sim 6.1). `file://` 제거, 고정 조인트 유지 | 동작 확인 |
 | `tools/isaac_check.py` | Isaac 최소 점검. Physics 변형 선택, 관절 수·기립 높이 | 통과 |
 | `config/isaac.yaml` | Physics 변형, 드라이브 게인, 물리 dt | 조절값 |
+| `rospider_sim/gait_node.py` | 삼각보행. `/cmd_vel` → `/leg_controller/joint_trajectory` | 동작 확인 |
+| `tools/ik_server.py` | 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 빌려 줌 | 동작 확인 |
+| `tools/calibrate_signs.py` | 공식 IK 각도 ↔ URDF 관절 부호 맞춤 (MuJoCo 정기구학) | 동작 확인 |
+| `config/gait.yaml` | 보행 주기, 보폭, 상한, 기본 자세 | 조절값 |
 
 ## 인터페이스
 
@@ -58,6 +62,7 @@ Gazebo에서 띄웠을 때 실기체와 같은 이름으로 나온다.
 | 액션 | `leg_controller/follow_joint_trajectory` | `control_msgs/FollowJointTrajectory` |
 | 액션 | `arm_controller/follow_joint_trajectory` | `control_msgs/FollowJointTrajectory` |
 | 액션 | `gripper_controller/follow_joint_trajectory` | `control_msgs/FollowJointTrajectory` |
+| 구독 | `/cmd_vel` | `geometry_msgs/Twist` (보행 노드) |
 
 ## 파라미터
 

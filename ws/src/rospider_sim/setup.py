@@ -22,5 +22,7 @@ setup(
     maintainer_email='danny20049090@gmail.com',
     description='ROSpider simulation assets: MuJoCo conversion tools and Gazebo wrapper.',
     license='Proprietary',
-    entry_points={'console_scripts': []},
+    entry_points={'console_scripts': [
+        'gait_node = rospider_sim.gait_node:main',
+    ]},
 )

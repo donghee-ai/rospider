@@ -40,6 +40,9 @@ related: [doc-conventions, index-decisions]
 - Gazebo Harmonic 브링업 — 래퍼 xacro(ros2_control 24축, 센서 3종), 자체 월드, launch, 브리지.
   컨트롤러 4개 active, 센서 정상 수신(IMU 80 Hz, LiDAR 8 Hz, 카메라 12 Hz), 실시간 계수 0.88
 - 시뮬 점검·정리 도구 (`gz_check.py`, `stop_sim.sh`)와 화면 캡처 4장 (guide/images/)
+- 시뮬 보행 — 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 빌려 쓰는 `ik_server.py`와
+  삼각보행 `gait_node`. 평지 직진 18.6 mm/s, 보폭 상한으로 큰 명령에서도 멈추지 않음.
+  공식 IK와 URDF 치수가 25mm 어긋나는 것을 `calibrate_signs.py`로 확인
 - Isaac Sim 6.1 브링업 — `Dockerfile.isaac`(우리 Jazzy 이미지 + Isaac 6.1), URDF→USD 변환기,
   물리 점검기. 관절 29개로 MuJoCo·Gazebo와 일치, 2초 뒤 몸통 높이 0.179 m
 
