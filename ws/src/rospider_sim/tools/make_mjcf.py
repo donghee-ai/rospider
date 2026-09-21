@@ -90,7 +90,9 @@ def add_floor_and_light(root, cfg):
     floor = ET.Element('geom')
     floor.set('name', 'floor')
     floor.set('type', 'plane')
-    floor.set('size', '5 5 0.1')
+    # 충돌은 무한 평면이지만 그려지는 것은 이 크기까지다. 작게 두면 조금 걷다가
+    # 로봇이 그려진 바닥 밖으로 나가 허공에 떠 있는 것처럼 보인다.
+    floor.set('size', f"{cfg['contact'].get('floor_size', 25.0)} {cfg['contact'].get('floor_size', 25.0)} 0.1")
     floor.set('friction', ' '.join(str(v) for v in cfg['contact']['floor_friction']))
     floor.set('solref', ' '.join(str(v) for v in cfg['contact']['solref']))
     # 바닥과 조명은 로봇보다 먼저 와야 보기 좋다

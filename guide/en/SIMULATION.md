@@ -520,6 +520,8 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 32 | The official pose in MuJoCo reports a height of −0.04 m and looks collapsed | The root frame `base_footprint` sits at foot level; lowering the body pushes that frame below ground | Measure the body (`base_link`) instead — 0.076 m, matching Isaac's 0.075 m |
 | 33 | `import mujoco.viewer` inside a function makes the earlier `mujoco.MjModel` call die with `UnboundLocalError` | The in-function import makes `mujoco` a local name, hiding the module-level import | Bind it to another name: `import mujoco.viewer as mj_viewer` |
 | 34 | A second connection to the official IK server times out | `ik_server.py` accepts one connection at a time (listen backlog 1) | Stop the gait node before connecting, or route all queries through the gait node |
+| 35 | The real-time factor drops to 0.17 with the MuJoCo viewer (1.00 headless) | The factor was a cumulative average, so the tens of seconds spent opening the window and initialising GL stayed in it forever | Measure per interval. It was actually 1.00. The viewer is also capped at 60Hz |
+| 36 | After walking a while the robot looks like it floats over a black void | A MuJoCo plane collides infinitely but is only **drawn up to its size**. Past the default 5 m there is no floor to draw | Raise `floor_size` in `config/mujoco.yaml` (now 25 m) |
 
 ---
 

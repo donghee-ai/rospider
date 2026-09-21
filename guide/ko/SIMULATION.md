@@ -509,6 +509,8 @@ ros2 run rospider_sim teleop_wasd
 | 32 | MuJoCo에서 공식 자세를 주면 높이가 −0.04 m로 나와 주저앉은 줄 알았다 | 루트 프레임 `base_footprint`는 발밑 기준이다. 몸을 낮추면 이 프레임이 지면 아래로 내려간다 | 몸통(`base_link`)으로 잰다. 그러면 0.076 m로 Isaac(0.075 m)과 맞는다 |
 | 33 | `import mujoco.viewer`를 함수 안에서 했더니 위쪽 `mujoco.MjModel` 호출이 `UnboundLocalError`로 죽는다 | 함수 안 import가 `mujoco`를 지역 이름으로 만든다. 모듈 최상단 import가 가려진다 | `import mujoco.viewer as mj_viewer`로 다른 이름에 묶는다 |
 | 34 | 공식 IK 서버에 두 번째로 붙으면 연결이 시간 초과된다 | `ik_server.py`는 한 번에 한 연결만 받는다 (listen backlog 1) | 보행 노드를 끄고 붙거나, 물어볼 것은 보행 노드 한쪽으로 몰아서 쓴다 |
+| 35 | MuJoCo 뷰어를 켜면 실시간 계수가 0.17로 떨어진다 (헤드리스는 1.00) | 실시간 계수를 누적 평균으로 쟀다. 창 띄우고 GL을 초기화하는 수십 초가 계속 섞인다 | 구간별로 잰다. 고치고 보니 실제로는 1.00이었다. 뷰어 갱신도 60Hz로 제한한다 |
+| 36 | 조금 걷다 보면 로봇이 허공에 뜬 것처럼 보이고 배경이 검다 | MuJoCo에서 plane은 충돌은 무한이지만 **그려지는 것은 size까지**다. 기본 5 m를 넘어가면 바닥이 안 그려진다 | `config/mujoco.yaml`의 `floor_size`를 키운다 (기본 25 m) |
 
 ---
 

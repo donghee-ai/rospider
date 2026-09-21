@@ -90,7 +90,9 @@ def main(argv=None):
     height = (lambda: float(data.xpos[body][2])) if body >= 0 else (lambda: float(data.qpos[2]))
 
     start = data.qpos[:2].copy()
+    drawn = 0.0
     wall = time.time()
+    mark = wall
     began = wall
     report = 0.0
     try:
@@ -107,7 +109,11 @@ def main(argv=None):
                         data.ctrl[index] = value
 
             mujoco.mj_step(model, data)
-            if viewer is not None:
+            # 매 스텝 그리면 초당 500번이 된다. 물리보다 그리기가 무거워져 실시간의
+            # 5분의 1로 떨어진다. 사람 눈에는 60Hz면 충분하다.
+            now = time.time()
+            if viewer is not None and now - drawn >= 1.0 / 60.0:   # 60Hz면 충분하다
+                drawn = now
                 # 카메라가 몸통을 따라간다. 안 따라가면 걷다가 화면 밖으로 나간다
                 viewer.cam.lookat[:] = data.qpos[:3]
                 viewer.sync()
@@ -119,10 +125,13 @@ def main(argv=None):
                 time.sleep(behind)
 
             if data.time - report >= 2.0:
-                report = data.time
+                # 실시간 계수는 구간별로 잰다. 누적으로 재면 창 띄우는 데 걸린 시간이
+                # 계속 섞여서, 지금 잘 돌고 있어도 낮은 값이 찍힌다.
+                span = now - mark
+                mark, report = now, data.time
                 moved = float(np.linalg.norm(data.qpos[:2] - start))
                 print(f'{data.time:6.1f}s  몸통 높이 {height():.3f} m  이동 {moved:.3f} m  '
-                      f'명령 {state["count"]}건  실시간계수 {data.time / (time.time() - wall):.2f}',
+                      f'명령 {state["count"]}건  실시간계수 {2.0 / span:.2f}',
                       flush=True)
     except KeyboardInterrupt:
         pass
