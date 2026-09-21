@@ -24,5 +24,6 @@ setup(
     license='Proprietary',
     entry_points={'console_scripts': [
         'gait_node = rospider_sim.gait_node:main',
+        'teleop_wasd = rospider_sim.teleop_wasd:main',
     ]},
 )
