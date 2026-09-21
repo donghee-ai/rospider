@@ -51,6 +51,12 @@ related: [doc-conventions, index-decisions]
   실시간 계수 0.6, 정지 명령에서 즉시 멈춤. `isaac_sim.sh`로 컨테이너 3개를 한 번에 띄운다
 - MuJoCo에서 WASD 보행 — `mj_teleop.py`. 실시간 계수 1.00, 전진 175 mm/s로 Isaac(180 mm/s)과 일치.
   세 시뮬레이터가 같은 URDF·같은 보행 노드·같은 공식 IK로 돈다
+- 상태 추정 — 공식과 같은 구성(rf2o 라이다 오도메트리 + robot_localization EKF)을 시뮬에 이식.
+  25초 직진에서 EKF 오차 4.8% (실제 1.182 m, 추정 1.239 m). `/odom`과 TF(odom→base_footprint) 발행.
+  IMU 필터는 뺐다 — Gazebo IMU가 자세를 직접 준다
+- RViz 설정 (`rviz/sim.rviz`) — 로봇·TF·라이다·오도메트리 궤적·카메라
+- 센서 프레임을 URDF 링크 이름으로 교정(`<gz_frame_id>`), 라이다를 1080빔·0.35~20 m로 조정.
+  360빔·0.2 m에서는 스캔매칭이 아예 성립하지 않았다 (자기 다리 반사 + 해상도 부족)
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed

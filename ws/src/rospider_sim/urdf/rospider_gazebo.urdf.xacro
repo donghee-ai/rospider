@@ -80,21 +80,30 @@
   <gazebo reference="lidar_frame">
     <sensor name="lidar" type="gpu_lidar">
       <topic>/sim/scan</topic>
+      <!-- 이게 없으면 frame_id가 `rospider/base_footprint/lidar`로 나온다. TF에 없는
+           이름이라 rf2o·EKF·RViz가 전부 못 쓴다. URDF 링크 이름으로 맞춘다 -->
+      <gz_frame_id>lidar_frame</gz_frame_id>
       <update_rate>10</update_rate>
       <always_on>true</always_on>
       <visualize>false</visualize>
       <lidar>
         <scan>
           <horizontal>
-            <samples>360</samples>
+            <!-- 360(1° 간격)으로는 스캔매칭이 안 된다. 이 로봇은 초당 5cm로 걷는데,
+                 6m 거리에서 1°는 호 길이 10cm다 — 한 프레임 이동량이 해상도보다 작다.
+                 실기체 A1과 다른 값이지만, 시뮬에서 상태 추정을 보려면 올려야 한다 -->
+            <samples>1080</samples>
             <resolution>1</resolution>
             <min_angle>-3.14159</min_angle>
             <max_angle>3.14159</max_angle>
           </horizontal>
         </scan>
         <range>
-          <min>0.2</min>
-          <max>12.0</max>
+          <!-- 0.2로 두면 빔이 자기 다리와 팔을 맞는다. 그 점들은 로봇과 같이 움직이므로
+               스캔매칭(rf2o)이 "제자리"라고 오판해 이동 거리를 크게 줄여 잡는다.
+               다리가 뻗는 반경(약 0.24 m) 밖으로 올린다 -->
+          <min>0.35</min>
+          <max>20.0</max>
           <resolution>0.01</resolution>
         </range>
       </lidar>
@@ -104,6 +113,7 @@
   <gazebo reference="imu_link">
     <sensor name="imu" type="imu">
       <topic>/sim/imu</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
       <update_rate>100</update_rate>
       <always_on>true</always_on>
     </sensor>
@@ -112,6 +122,7 @@
   <gazebo reference="depth_cam_link">
     <sensor name="depth_cam" type="rgbd_camera">
       <topic>/sim/depth_cam</topic>
+      <gz_frame_id>depth_cam_link</gz_frame_id>
       <update_rate>15</update_rate>
       <always_on>true</always_on>
       <camera>

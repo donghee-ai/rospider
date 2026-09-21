@@ -467,6 +467,98 @@ ros2 run rospider_sim teleop_wasd
 **높이는 몸통(`base_link`)으로 잰다.** 루트 프레임 `base_footprint`는 발밑 기준이라
 공식 자세처럼 몸을 낮추면 −0.04 m 같은 값이 나와 주저앉은 것처럼 보인다. 실제로는 서 있다.
 
+## 7. 센서·상태 추정·RViz
+
+여기까지는 "걷는다"였다. 이제 **로봇이 자기가 어디 있는지 아는 단계**다.
+구성은 공식 그대로다 — 공식 저장소의 `driver/controller`가 하는 일을 시뮬로 옮겼다.
+
+```
+/scan ─→ rf2o_laser_odometry ─/odom_rf2o→ ┐
+                                          ├─ ekf_node ─→ /odom + TF(odom→base_footprint)
+/imu ────────────────────────────────────┘
+```
+
+| 공식 파일 | 우리 쪽 |
+| --- | --- |
+| `driver/controller/config/ekf.yaml` | `config/ekf.yaml` (값 그대로, `namespace/` 제거 + `use_sim_time`) |
+| `driver/controller/launch/rf2o_laser_odometry.launch.py` | `launch/localization.launch.py` 안에 같은 파라미터 |
+| `peripherals/launch/imu_filter.launch.py` | **안 쓴다.** Gazebo IMU는 자세를 직접 준다 |
+
+**EKF가 믿는 것**: rf2o의 vx·vyaw, IMU의 yaw·vyaw. 그게 전부다. **다리 오도메트리는 없다** —
+여섯 다리가 얼마나 밀어냈는지는 상태 추정에 안 들어간다. 공식도 마찬가지다.
+
+### 준비
+
+`rf2o_laser_odometry`는 Jazzy 바이너리가 없다. 소스로 받아 한 번 빌드한다.
+
+```bash
+# 호스트에서
+git clone --depth 1 -b ros2 https://github.com/MAPIRlab/rf2o_laser_odometry.git \
+  ws/src/rf2o_laser_odometry
+# 컨테이너 안
+colcon build --packages-select rf2o_laser_odometry rospider_sim
+```
+
+### 띄우기
+
+빈 월드는 **상태 추정 검증에 못 쓴다.** 라이다가 볼 것이 없어 rf2o가
+`Eigensolver couldn't find a solution`만 반복한다. ROS 2 Jazzy에 이미 깔려 있는
+Nav2 표준 창고 월드를 쓴다 (첫 실행 때 Fuel에서 51MB를 받아 `ws/.gz_cache`에 캐시한다).
+
+```bash
+# 컨테이너 안, /home/dev/ws
+export GZ_FUEL_CACHE_PATH=/home/dev/ws/.gz_cache
+ros2 launch rospider_sim gazebo.launch.py \
+  world:=/opt/ros/jazzy/share/nav2_minimal_tb4_sim/worlds/warehouse.sdf
+
+# 다른 창 — 상태 추정 + RViz
+ros2 launch rospider_sim localization.launch.py
+```
+
+![창고 월드에서 라이다와 상태 추정](../images/07-rviz-localization.png)
+
+**이렇게 보이면 성공**: RViz에 로봇 모델, 라이다 점이 선반·벽 모양으로 찍히고,
+걸으면 초록 화살표(`/odom`)가 뒤에 궤적을 남긴다.
+
+### 얼마나 맞나
+
+25초 동안 0.2 m/s로 직진시키고 Gazebo 실제 위치와 비교했다.
+
+| | 이동 거리 | 오차 |
+| --- | ---: | ---: |
+| 실제 (Gazebo) | 1.182 m | — |
+| EKF (`/odom`) | 1.239 m | +4.8% |
+| rf2o 원본 | 1.262 m | +6.8% |
+
+EKF가 rf2o보다 조금 낫다. IMU의 yaw가 방향을 잡아 주기 때문이다.
+
+### 센서 현황
+
+| 토픽 | 내용 | 주기 | 프레임 |
+| --- | --- | ---: | --- |
+| `/scan` | 2D 라이다 1080빔, 0.35~20 m | 10 Hz | `lidar_frame` |
+| `/imu` | 자세·각속도·가속도 | 100 Hz | `imu_link` |
+| `/depth_cam/rgb/image_raw` | 컬러 640×480 | 15 Hz | `depth_cam_link` |
+| `/depth_cam/depth/points` | 포인트클라우드 | 15 Hz | `depth_cam_link` |
+| `/odom_rf2o` | 라이다 오도메트리 | 5 Hz | `odom` |
+| `/odom` | **EKF 추정** | 30 Hz | `odom` |
+
+**실기체와 다르게 맞춘 값이 둘 있다.**
+
+- 라이다 빔을 360 → **1080개**로 올렸다. 1°(360빔) 간격으로는 스캔매칭이 안 된다.
+  이 로봇은 초당 5cm로 걷는데 6m 거리에서 1°는 호 길이 10cm다 — 한 프레임 이동량이
+  센서 해상도보다 작아서, rf2o가 ±2.4 m/s로 튀었다
+- 최소 거리를 0.2 → **0.35 m**로 올렸다. 0.2면 빔이 자기 다리를 맞는데,
+  그 점들은 로봇과 함께 움직이므로 스캔매칭이 "제자리"로 오판한다
+
+둘 다 `urdf/rospider_gazebo.urdf.xacro`에 주석과 함께 적어 뒀다. 실기체 A1 라이다로 옮길 때는
+이 차이를 감안해야 한다.
+
+### 아직 안 한 것
+
+SLAM(`slam_toolbox`)과 Nav2는 붙이지 않았다. `/odom`과 TF가 나오므로 바로 이어갈 수 있다.
+공식 저장소에 `slam/`, `navigation/` 패키지와 RViz 설정이 그대로 있다.
+
 ---
 
 ## 막힌 곳
@@ -511,6 +603,12 @@ ros2 run rospider_sim teleop_wasd
 | 34 | 공식 IK 서버에 두 번째로 붙으면 연결이 시간 초과된다 | `ik_server.py`는 한 번에 한 연결만 받는다 (listen backlog 1) | 보행 노드를 끄고 붙거나, 물어볼 것은 보행 노드 한쪽으로 몰아서 쓴다 |
 | 35 | MuJoCo 뷰어를 켜면 실시간 계수가 0.17로 떨어진다 (헤드리스는 1.00) | 실시간 계수를 누적 평균으로 쟀다. 창 띄우고 GL을 초기화하는 수십 초가 계속 섞인다 | 구간별로 잰다. 고치고 보니 실제로는 1.00이었다. 뷰어 갱신도 60Hz로 제한한다 |
 | 36 | 조금 걷다 보면 로봇이 허공에 뜬 것처럼 보이고 배경이 검다 | MuJoCo에서 plane은 충돌은 무한이지만 **그려지는 것은 size까지**다. 기본 5 m를 넘어가면 바닥이 안 그려진다 | `config/mujoco.yaml`의 `floor_size`를 키운다 (기본 25 m) |
+| 37 | 센서 토픽의 `frame_id`가 `rospider/base_footprint/lidar`처럼 나와 RViz·rf2o·EKF가 전부 못 쓴다 | gz가 붙이는 이름이다. TF에는 그런 프레임이 없다 | 센서에 `<gz_frame_id>lidar_frame</gz_frame_id>`를 넣어 URDF 링크 이름으로 맞춘다 |
+| 38 | rf2o가 이동 거리를 8배로 부풀리고 속도가 ±2.4 m/s로 튄다 | 라이다 360빔(1° 간격)으로는 한 프레임 이동량(5cm/s ÷ 10Hz = 5mm)을 못 읽는다. 6m에서 1°는 10cm다 | 빔을 1080개로, 최대 거리를 20m로 올린다. 유효 빔이 65% → 100%가 되고 오차가 5%로 떨어졌다 |
+| 39 | 스캔 최소 거리가 계속 0.20 m로 찍힌다 (설정은 0.35인데) | gz 서버가 **두 개** 떠 있었다. 옛 서버가 옛 모델로 계속 발행하고 있었다 | 실행 전 `[g]z sim` 패턴으로 전부 죽인다. `pkill -f "gz sim"`은 자기 셸까지 잡으므로 대괄호를 쓴다 |
+| 40 | `ekf_node`는 도는데 `/odom`이 없다 | robot_localization의 기본 출력 이름은 `odometry/filtered`다 | 공식처럼 `('odometry/filtered', 'odom')`으로 remap한다 |
+| 41 | 빈 월드에서 rf2o가 `Eigensolver couldn't find a solution`만 반복한다 | 스캔매칭할 특징이 없다. 벽 하나로는 부족하다 | Nav2 창고 월드를 쓴다. 이미 깔려 있다 (`nav2_minimal_tb4_sim/worlds/warehouse.sdf`) |
+| 42 | 라이다가 자기 다리를 본다 (최소 거리 0.20 m 고정) | 빔이 반경 0.24 m 안의 다리·팔을 맞는다. 그 점들은 로봇과 함께 움직여 "제자리"로 읽힌다 | 최소 거리를 0.35 m로 올린다 |
 
 ---
 

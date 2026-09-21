@@ -3,7 +3,7 @@
 import sys, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SKIP_DIRS = {'.git', 'for_me.md', 'ws/build', 'ws/install', 'ws/log', 'ws/hiwonder_rospider', 'reference', 'node_modules'}
+SKIP_DIRS = {'.git', 'for_me.md', 'ws/src/rf2o_laser_odometry', 'ws/build', 'ws/install', 'ws/log', 'ws/hiwonder_rospider', 'reference', 'node_modules'}
 REQUIRED = ['id', 'title', 'type', 'status', 'updated']
 TYPES = {'index','design','decision','issue','postmortem','guide','reference','log','package'}
 STATUS = {'draft','active','blocked','resolved','superseded','archived'}

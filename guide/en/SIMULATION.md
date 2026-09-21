@@ -478,6 +478,98 @@ and the feet slip.
 level, so lowering the body into the official pose gives values like −0.04 m and looks like a
 collapse. It is standing.
 
+## 7. Sensors, state estimation and RViz
+
+So far the robot walked. This is the step where **it knows where it is.**
+The structure is the official one — what the official `driver/controller` does, moved into the sim.
+
+```
+/scan ─→ rf2o_laser_odometry ─/odom_rf2o→ ┐
+                                          ├─ ekf_node ─→ /odom + TF(odom→base_footprint)
+/imu ────────────────────────────────────┘
+```
+
+| Official file | Ours |
+| --- | --- |
+| `driver/controller/config/ekf.yaml` | `config/ekf.yaml` (same values, `namespace/` stripped + `use_sim_time`) |
+| `driver/controller/launch/rf2o_laser_odometry.launch.py` | same parameters inside `launch/localization.launch.py` |
+| `peripherals/launch/imu_filter.launch.py` | **not used.** The Gazebo IMU already gives orientation |
+
+**What the EKF trusts**: rf2o's vx and vyaw, the IMU's yaw and vyaw. That is all.
+**There is no leg odometry** — how far the six legs pushed never enters the estimate. Same as the official.
+
+### Preparation
+
+`rf2o_laser_odometry` has no Jazzy binary. Clone and build it once.
+
+```bash
+# on the host
+git clone --depth 1 -b ros2 https://github.com/MAPIRlab/rf2o_laser_odometry.git \
+  ws/src/rf2o_laser_odometry
+# inside the container
+colcon build --packages-select rf2o_laser_odometry rospider_sim
+```
+
+### Bringing it up
+
+An empty world **cannot be used to verify state estimation**: the lidar sees nothing and rf2o only
+repeats `Eigensolver couldn't find a solution`. Use the Nav2 warehouse world that ships with
+ROS 2 Jazzy (first run downloads 51MB from Fuel into `ws/.gz_cache`).
+
+```bash
+# inside the container, /home/dev/ws
+export GZ_FUEL_CACHE_PATH=/home/dev/ws/.gz_cache
+ros2 launch rospider_sim gazebo.launch.py \
+  world:=/opt/ros/jazzy/share/nav2_minimal_tb4_sim/worlds/warehouse.sdf
+
+# another window — state estimation + RViz
+ros2 launch rospider_sim localization.launch.py
+```
+
+![Lidar and state estimation in the warehouse](../images/07-rviz-localization.png)
+
+**This means it worked**: RViz shows the robot model, the lidar points trace shelves and walls, and
+as it walks the green arrows (`/odom`) leave a trail behind it.
+
+### How accurate
+
+Driven straight at 0.2 m/s for 25 seconds, compared against the true pose from Gazebo.
+
+| | Distance | Error |
+| --- | ---: | ---: |
+| Truth (Gazebo) | 1.182 m | — |
+| EKF (`/odom`) | 1.239 m | +4.8% |
+| rf2o raw | 1.262 m | +6.8% |
+
+The EKF beats raw rf2o slightly, because the IMU's yaw holds the heading.
+
+### Sensors
+
+| Topic | What | Rate | Frame |
+| --- | --- | ---: | --- |
+| `/scan` | 2D lidar, 1080 beams, 0.35–20 m | 10 Hz | `lidar_frame` |
+| `/imu` | orientation, angular rate, acceleration | 100 Hz | `imu_link` |
+| `/depth_cam/rgb/image_raw` | colour 640×480 | 15 Hz | `depth_cam_link` |
+| `/depth_cam/depth/points` | point cloud | 15 Hz | `depth_cam_link` |
+| `/odom_rf2o` | laser odometry | 5 Hz | `odom` |
+| `/odom` | **EKF estimate** | 30 Hz | `odom` |
+
+**Two values deliberately differ from the real robot.**
+
+- The lidar has **1080 beams** instead of 360. At 1° spacing scan matching does not work: the robot
+  walks at 5cm/s, and at 6m one degree is a 10cm arc — the per-frame motion is below sensor
+  resolution, and rf2o spiked to ±2.4 m/s
+- Minimum range raised from 0.2 to **0.35 m**. At 0.2 the beams hit the robot's own legs, and those
+  points move with the robot, so scan matching concludes it is standing still
+
+Both are commented in `urdf/rospider_gazebo.urdf.xacro`. Account for the difference when moving to
+the real A1 lidar.
+
+### Not done yet
+
+SLAM (`slam_toolbox`) and Nav2 are not wired up. `/odom` and TF exist, so they are the next step;
+the official repository already carries `slam/` and `navigation/` packages with RViz configs.
+
 ---
 
 ## Pitfalls
@@ -522,6 +614,12 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 34 | A second connection to the official IK server times out | `ik_server.py` accepts one connection at a time (listen backlog 1) | Stop the gait node before connecting, or route all queries through the gait node |
 | 35 | The real-time factor drops to 0.17 with the MuJoCo viewer (1.00 headless) | The factor was a cumulative average, so the tens of seconds spent opening the window and initialising GL stayed in it forever | Measure per interval. It was actually 1.00. The viewer is also capped at 60Hz |
 | 36 | After walking a while the robot looks like it floats over a black void | A MuJoCo plane collides infinitely but is only **drawn up to its size**. Past the default 5 m there is no floor to draw | Raise `floor_size` in `config/mujoco.yaml` (now 25 m) |
+| 37 | Sensor `frame_id`s come out as `rospider/base_footprint/lidar`, unusable by RViz, rf2o and the EKF | That is the name gz assigns; no such frame exists in TF | Add `<gz_frame_id>lidar_frame</gz_frame_id>` to the sensor so it matches the URDF link |
+| 38 | rf2o inflates travelled distance 8× and its velocity spikes to ±2.4 m/s | A 360-beam lidar (1° spacing) cannot resolve the per-frame motion (5cm/s ÷ 10Hz = 5mm); at 6m one degree is 10cm | Raise to 1080 beams and 20m range. Valid beams went 65% → 100% and the error fell to 5% |
+| 39 | The scan keeps reporting a 0.20 m minimum although the config says 0.35 | **Two** gz servers were running; the old one kept publishing the old model | Kill them all first using the `[g]z sim` pattern — plain `pkill -f "gz sim"` also kills the shell running it |
+| 40 | `ekf_node` runs but there is no `/odom` | robot_localization publishes `odometry/filtered` by default | Remap `('odometry/filtered', 'odom')` as the official launch does |
+| 41 | In an empty world rf2o only repeats `Eigensolver couldn't find a solution` | Nothing to match against; a single wall is not enough | Use the Nav2 warehouse world, already installed (`nav2_minimal_tb4_sim/worlds/warehouse.sdf`) |
+| 42 | The lidar sees the robot's own legs (minimum range pinned at 0.20 m) | Beams hit legs and arm inside a 0.24 m radius; those points move with the robot, so matching reads "stationary" | Raise the minimum range to 0.35 m |
 
 ---
 

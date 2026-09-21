@@ -1,0 +1,123 @@
+# 시뮬레이션 확인용 RViz 설정.
+# 로봇 모델 + TF + 라이다 + 오도메트리 + 카메라. 공식 slam.rviz보다 단출하다.
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+    Tree Height: 700
+Visualization Manager:
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: odom
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 0.5
+      Plane Cell Count: 20
+      Color: 100; 100; 100
+    - Class: rviz_default_plugins/RobotModel
+      Name: RobotModel
+      Enabled: true
+      Description Topic:
+        Value: /robot_description
+        Depth: 5
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Alpha: 1
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      # 이름표를 켜면 29개 관절 프레임 이름이 로봇을 덮어 아무것도 안 보인다
+      Show Names: false
+      Show Axes: true
+      Show Arrows: false
+      Marker Scale: 0.15
+    - Class: rviz_default_plugins/LaserScan
+      Name: LaserScan
+      Enabled: true
+      Topic:
+        Value: /scan
+        Depth: 5
+        Reliability Policy: Best Effort
+      Size (m): 0.06
+      Style: Spheres
+      Color: 255; 80; 80
+      Color Transformer: FlatColor
+      Decay Time: 0
+    - Class: rviz_default_plugins/Odometry
+      Name: Odometry (EKF)
+      Enabled: true
+      Topic:
+        Value: /odom
+        Depth: 100
+        Reliability Policy: Reliable
+      Keep: 200
+      Position Tolerance: 0.02
+      Angle Tolerance: 0.05
+      Shape:
+        Alpha: 1
+        Color: 80; 255; 120
+        Head Length: 0.04
+        Head Radius: 0.02
+        Shaft Length: 0.08
+        Shaft Radius: 0.01
+        Value: Arrow
+      Covariance:
+        Value: false
+    - Class: rviz_default_plugins/Odometry
+      Name: Odometry (rf2o 원본)
+      Enabled: false
+      Topic:
+        Value: /odom_rf2o
+        Depth: 100
+        Reliability Policy: Reliable
+      Keep: 200
+      Shape:
+        Alpha: 1
+        Color: 255; 200; 0
+        Head Length: 0.04
+        Head Radius: 0.02
+        Shaft Length: 0.08
+        Shaft Radius: 0.01
+        Value: Arrow
+      Covariance:
+        Value: false
+    - Class: rviz_default_plugins/Image
+      Name: DepthCam RGB
+      Enabled: true
+      Topic:
+        Value: /depth_cam/rgb/image_raw
+        Depth: 5
+        Reliability Policy: Best Effort
+    - Class: rviz_default_plugins/PointCloud2
+      Name: DepthCam 포인트클라우드
+      Enabled: false
+      Topic:
+        Value: /depth_cam/depth/points
+        Depth: 5
+        Reliability Policy: Best Effort
+      Size (m): 0.01
+      Style: Points
+      Decay Time: 0
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/FocusCamera
+    - Class: rviz_default_plugins/Measure
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Distance: 6.0
+      Pitch: 0.45
+      Yaw: 2.4
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0.1
+      Target Frame: base_footprint
+Window Geometry:
+  Height: 1000
+  Width: 1600
