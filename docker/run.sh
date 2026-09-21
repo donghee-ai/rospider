@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ROSpider dev container helper.
-# Usage: ./run.sh {build|shell|up|down|build-ws|clean}
+# Usage: ./run.sh {build|shell|up|down|build-ws|clean|isaac-build|isaac}
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -33,14 +33,24 @@ case "${1:-shell}" in
     docker compose exec rospider bash -lc \
       "cd /home/dev/ws && colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release"
     ;;
+  isaac-build)
+    docker compose --profile isaac build isaac
+    ;;
+  isaac)
+    allow_x11
+    if [ -z "$(docker ps -q -f name=rospider-isaac)" ]; then
+      docker compose --profile isaac up -d isaac
+    fi
+    docker compose exec isaac bash
+    ;;
   down)
-    docker compose down
+    docker compose --profile isaac down
     ;;
   clean)
     docker compose exec rospider bash -lc "rm -rf /home/dev/ws/build /home/dev/ws/install /home/dev/ws/log"
     ;;
   *)
-    echo "usage: $0 {build|shell|up|down|build-ws|clean}"
+    echo "usage: $0 {build|shell|up|down|build-ws|clean|isaac-build|isaac}"
     exit 1
     ;;
 esac

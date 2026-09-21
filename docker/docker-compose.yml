@@ -39,3 +39,46 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  # Isaac Sim 전용. 평소에는 뜨지 않는다 (profiles).
+  #   ./run.sh isaac-build   이미지 빌드
+  #   ./run.sh isaac         셸 진입
+  isaac:
+    profiles: ["isaac"]
+    build:
+      context: .
+      dockerfile: Dockerfile.isaac
+      args:
+        UID: "${HOST_UID:-1000}"
+        GID: "${HOST_GID:-1000}"
+    image: rospider-isaac:jazzy
+    container_name: rospider-isaac
+    stdin_open: true
+    tty: true
+    network_mode: host
+    ipc: host
+    privileged: true
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ACCEPT_EULA=Y
+      - OMNI_KIT_ACCEPT_EULA=YES
+    volumes:
+      - ../ws:/home/dev/ws
+      - ../docs:/home/dev/docs:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ${XAUTHORITY:-$HOME/.Xauthority}:/home/dev/.Xauthority:rw
+      - /dev:/dev
+    working_dir: /home/dev/ws
+    command: /bin/bash
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

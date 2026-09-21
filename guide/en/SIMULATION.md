@@ -255,6 +255,12 @@ Walking means writing a tripod gait from scratch.
 
 ---
 
+## 6. Isaac Sim (step 4)
+
+In progress. The container is `rospider-isaac:jazzy` (our Jazzy image plus Isaac Sim 6.1).
+
+---
+
 ## Pitfalls
 
 Only things actually hit during this work. Add a row when you hit a new one.

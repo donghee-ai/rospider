@@ -1,0 +1,17 @@
+# Isaac Sim 조절값. MuJoCo 쪽 값(config/mujoco.yaml)과 역할이 같다.
+isaac:
+  fix_base: false        # true면 몸통이 공중에 고정된다. 보행·균형 볼 때는 false
+
+  # 관절 드라이브. 기본값 그대로 두면 팔이 흐느적거리거나 발진한다.
+  # 실측이 아니라 조절값이다.
+  drive:
+    stiffness: 400.0
+    damping: 40.0
+
+  physics:
+    dt: 0.005            # s
+    settle_seconds: 2.0  # 점검할 때 굴리는 시간
+
+  # 서 있는 자세는 MuJoCo와 같은 값을 쓴다 (config/mujoco.yaml의 stance).
+  # 값이 갈리면 두 시뮬 결과를 비교할 수 없다.
+  stance_from: mujoco.yaml

@@ -254,6 +254,12 @@ bash src/rospider_sim/tools/stop_sim.sh
 
 ---
 
+## 6. Isaac Sim (4단계)
+
+작성 중. 컨테이너는 `rospider-isaac:jazzy` (우리 Jazzy 이미지 + Isaac Sim 6.1).
+
+---
+
 ## 막힌 곳
 
 실제로 겪은 것만 적는다. 새로 겪으면 행을 추가한다.
