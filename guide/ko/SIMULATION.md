@@ -197,7 +197,7 @@ PC에서 쓸 수 없다. 그래서 각도를 직접 찾았다.
 
 - `ros2_control` 24축 (다리 18 + 팔 5 + 그리퍼 1). 손가락 5개는 상태만 읽는다
 - `gz_ros2_control` 플러그인과 컨트롤러 설정(`config/ros2_controllers.yaml`)
-- 센서 3종: `gpu_lidar` 10 Hz, `imu` 100 Hz, `rgbd_camera` 15 Hz
+- 센서 3종: `gpu_lidar` 10 Hz, `imu` 50 Hz, `rgbd_camera` 15 Hz (실기체 값)
 - 서 있는 자세는 MuJoCo와 같은 `config/mujoco.yaml` 값을 읽어 초기값으로 넣는다
 
 ```bash
@@ -473,16 +473,22 @@ ros2 run rospider_sim teleop_wasd
 구성은 공식 그대로다 — 공식 저장소의 `driver/controller`가 하는 일을 시뮬로 옮겼다.
 
 ```
-/scan ─→ rf2o_laser_odometry ─/odom_rf2o→ ┐
-                                          ├─ ekf_node ─→ /odom + TF(odom→base_footprint)
-/imu ────────────────────────────────────┘
+/scan_raw ─→ laser_filters ─/scan→ rf2o ─/odom_rf2o→ ┐
+                                                     ├─ ekf_node ─→ /odom + TF
+/imu_corrected ─→ imu_filter_madgwick ─/imu─────────┘
 ```
 
-| 공식 파일 | 우리 쪽 |
+**실기체 체인을 한 칸씩 그대로 옮겼다.**
+
+| 실기체 | 시뮬 |
 | --- | --- |
-| `driver/controller/config/ekf.yaml` | `config/ekf.yaml` (값 그대로, `namespace/` 제거 + `use_sim_time`) |
-| `driver/controller/launch/rf2o_laser_odometry.launch.py` | `launch/localization.launch.py` 안에 같은 파라미터 |
-| `peripherals/launch/imu_filter.launch.py` | **안 쓴다.** Gazebo IMU는 자세를 직접 준다 |
+| LD19 드라이버 → `/scan_raw` | gz 라이다 450빔 → `/scan_raw` |
+| `laser_filters` (0.2~15 m) → `/scan` | 같은 설정 + 각도 크롭 (드라이버가 하던 몫) |
+| `ros_robot_controller/imu_raw` → `imu_calib` → `imu_corrected` | gz IMU 50 Hz → `imu_corrected` |
+| `imu_filter_madgwick` → `/imu` | 같은 노드, 같은 파라미터 |
+| `rf2o` + `ekf_node` → `/odom` | 같음 |
+
+`imu_calib` 한 단계만 빠진다. 실기체 IMU의 **편향을 보정**하는 단계라 시뮬에는 보정할 것이 없다.
 
 **EKF가 믿는 것**: rf2o의 vx·vyaw, IMU의 yaw·vyaw. 그게 전부다. **다리 오도메트리는 없다** —
 여섯 다리가 얼마나 밀어냈는지는 상태 추정에 안 들어간다. 공식도 마찬가지다.
@@ -526,33 +532,44 @@ ros2 launch rospider_sim localization.launch.py
 
 | | 이동 거리 | 오차 |
 | --- | ---: | ---: |
-| 실제 (Gazebo) | 1.182 m | — |
-| EKF (`/odom`) | 1.239 m | +4.8% |
-| rf2o 원본 | 1.262 m | +6.8% |
+| 실제 (Gazebo) | 1.330 m | — |
+| EKF (`/odom`) | 1.350 m | **+1.5%** |
+| rf2o 원본 | 1.371 m | +3.1% |
 
-EKF가 rf2o보다 조금 낫다. IMU의 yaw가 방향을 잡아 주기 때문이다.
+EKF가 rf2o보다 낫다. IMU의 yaw가 방향을 잡아 주기 때문이다.
+**실기체 필터 체인을 붙이기 전에는 오차가 −29%였다.** 0.2 m 아래를 버리는 공식 필터가
+자기 다리 반사를 걷어내면서 정확도가 올라갔다. 공식 설정에는 이유가 있다.
 
 ### 센서 현황
 
 | 토픽 | 내용 | 주기 | 프레임 |
 | --- | --- | ---: | --- |
-| `/scan` | 2D 라이다 1080빔, 0.35~20 m | 10 Hz | `lidar_frame` |
-| `/imu` | 자세·각속도·가속도 | 100 Hz | `imu_link` |
+| `/scan_raw` | 라이다 원본 450빔 360°, 0.05~12 m | 10 Hz | `lidar_frame` |
+| `/scan` | 필터 통과분 (0.2~15 m, 앞 240°) | 10 Hz | `lidar_frame` |
+| `/imu_corrected` | IMU 원본 (실기체의 보정 출력 자리) | 50 Hz | `imu_link` |
+| `/imu` | madgwick 필터 결과 | 50 Hz | `imu_link` |
 | `/depth_cam/rgb/image_raw` | 컬러 640×480 | 15 Hz | `depth_cam_link` |
 | `/depth_cam/depth/points` | 포인트클라우드 | 15 Hz | `depth_cam_link` |
 | `/odom_rf2o` | 라이다 오도메트리 | 5 Hz | `odom` |
 | `/odom` | **EKF 추정** | 30 Hz | `odom` |
 
-**실기체와 다르게 맞춘 값이 둘 있다.**
+**센서 값은 실기체 사양을 따른다.**
 
-- 라이다 빔을 360 → **1080개**로 올렸다. 1°(360빔) 간격으로는 스캔매칭이 안 된다.
-  이 로봇은 초당 5cm로 걷는데 6m 거리에서 1°는 호 길이 10cm다 — 한 프레임 이동량이
-  센서 해상도보다 작아서, rf2o가 ±2.4 m/s로 튀었다
-- 최소 거리를 0.2 → **0.35 m**로 올렸다. 0.2면 빔이 자기 다리를 맞는데,
-  그 점들은 로봇과 함께 움직이므로 스캔매칭이 "제자리"로 오판한다
+| 항목 | 실기체 | 시뮬 |
+| --- | --- | --- |
+| 라이다 | LDROBOT **LD19** — 초당 4,500점 / 10 Hz = 450점(0.8°), 0.02~12 m | 450빔, 0.05~12 m |
+| 각도 크롭 | 드라이버가 120~240°를 버린다 (`enable_angle_crop_func`) | `laser_filters`에서 같은 구간을 버린다 |
+| 거리 필터 | `laser_filters` 0.2~15 m | 같은 설정 파일 |
+| IMU | `ros_robot_controller`가 0.02초마다 발행 (50 Hz) | 50 Hz |
+| 깊이 카메라 | Aurora930, RGB 15 fps (해상도는 **미확인**) | 640×480 15 fps |
 
-둘 다 `urdf/rospider_gazebo.urdf.xacro`에 주석과 함께 적어 뒀다. 실기체 A1 라이다로 옮길 때는
-이 차이를 감안해야 한다.
+**딱 한 군데만 실기체와 다르다.** 라이다 최소 거리를 0.02가 아니라 **0.05 m**로 뒀다.
+시뮬에서는 라이다가 **자기 하우징**(반경 약 3 cm)을 보기 때문이다 — 450빔 중 204개가
+2~3 cm에서 끊겼다. 실기체는 자기 하우징을 보지 않는다. gz는 이 값을 근접 평면으로 쓰므로
+0.05면 하우징만 사라지고 다리는 그대로 보인다. 다리 반사는 실기체와 똑같이
+`laser_filters`가 0.2 m 기준으로 거른다.
+
+각도 크롭은 **정면이 0°라는 가정**이다. 실기체 드라이버의 각도 기준은 실물로 확인해야 한다.
 
 ### 아직 안 한 것
 
@@ -588,14 +605,14 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 
 | 항목 | 값 |
 | --- | ---: |
-| 지도 크기 | 26.4 × 25.2 m (5 cm 격자) |
-| 점유 칸 | 4,152 |
-| 탐색된 자유 공간 | 152,446칸 (약 381 m²) |
-| 미탐색 | 109,514칸 |
+| 지도 크기 | 24.6 × 24.4 m (5 cm 격자) |
+| 점유 칸 | 4,731 |
+| 탐색된 자유 공간 | 84,744칸 (약 212 m²) |
+| 미탐색 | 150,621칸 |
 | `/map` 갱신 | 0.5 Hz (`map_update_interval: 2.0`) |
 
-라이다 오도메트리가 30% 가까이 어긋나는데도 지도가 만들어진다. **slam_toolbox가 스캔매칭으로
-오도메트리 오차를 보정하기 때문**이다. 상태 추정이 완벽하지 않아도 SLAM이 되는 이유가 이것이다.
+앞 240°만 보는 라이다로 만든 지도다. 뒤를 못 보니 같은 자리를 한 번 더 지나가야 뒤쪽이 채워진다.
+실기체도 같은 조건이다.
 
 ### 다음
 
@@ -646,13 +663,14 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 35 | MuJoCo 뷰어를 켜면 실시간 계수가 0.17로 떨어진다 (헤드리스는 1.00) | 실시간 계수를 누적 평균으로 쟀다. 창 띄우고 GL을 초기화하는 수십 초가 계속 섞인다 | 구간별로 잰다. 고치고 보니 실제로는 1.00이었다. 뷰어 갱신도 60Hz로 제한한다 |
 | 36 | 조금 걷다 보면 로봇이 허공에 뜬 것처럼 보이고 배경이 검다 | MuJoCo에서 plane은 충돌은 무한이지만 **그려지는 것은 size까지**다. 기본 5 m를 넘어가면 바닥이 안 그려진다 | `config/mujoco.yaml`의 `floor_size`를 키운다 (기본 25 m) |
 | 37 | 센서 토픽의 `frame_id`가 `rospider/base_footprint/lidar`처럼 나와 RViz·rf2o·EKF가 전부 못 쓴다 | gz가 붙이는 이름이다. TF에는 그런 프레임이 없다 | 센서에 `<gz_frame_id>lidar_frame</gz_frame_id>`를 넣어 URDF 링크 이름으로 맞춘다 |
-| 38 | rf2o가 이동 거리를 8배로 부풀리고 속도가 ±2.4 m/s로 튄다 | 라이다 360빔(1° 간격)으로는 한 프레임 이동량(5cm/s ÷ 10Hz = 5mm)을 못 읽는다. 6m에서 1°는 10cm다 | 빔을 1080개로, 최대 거리를 20m로 올린다. 유효 빔이 65% → 100%가 되고 오차가 5%로 떨어졌다 |
+| 38 | rf2o가 이동 거리를 8배로 부풀리고 속도가 ±2.4 m/s로 튄다 | 스캔에 로봇 자신을 맞은 점(고정 거리)과 무효 빔이 섞여 있다 | 실기체와 같은 `laser_filters` 체인(0.2~15 m + 각도 크롭)을 앞에 붙인다. 오차 +1.5%까지 내려갔다 |
 | 39 | 스캔 최소 거리가 계속 0.20 m로 찍힌다 (설정은 0.35인데) | gz 서버가 **두 개** 떠 있었다. 옛 서버가 옛 모델로 계속 발행하고 있었다 | 실행 전 `[g]z sim` 패턴으로 전부 죽인다. `pkill -f "gz sim"`은 자기 셸까지 잡으므로 대괄호를 쓴다 |
 | 40 | `ekf_node`는 도는데 `/odom`이 없다 | robot_localization의 기본 출력 이름은 `odometry/filtered`다 | 공식처럼 `('odometry/filtered', 'odom')`으로 remap한다 |
 | 41 | 빈 월드에서 rf2o가 `Eigensolver couldn't find a solution`만 반복한다 | 스캔매칭할 특징이 없다. 벽 하나로는 부족하다 | Nav2 창고 월드를 쓴다. 이미 깔려 있다 (`nav2_minimal_tb4_sim/worlds/warehouse.sdf`) |
-| 42 | 라이다가 자기 다리를 본다 (최소 거리 0.20 m 고정) | 빔이 반경 0.24 m 안의 다리·팔을 맞는다. 그 점들은 로봇과 함께 움직여 "제자리"로 읽힌다 | 최소 거리를 0.35 m로 올린다 |
+| 42 | 라이다가 자기 다리를 본다 | 빔이 반경 0.24 m 안의 다리·팔을 맞는다. 그 점들은 로봇과 함께 움직여 "제자리"로 읽힌다 | 실기체와 같다. 공식도 `laser_filters`로 0.2 m 아래를 버린다. 그 설정을 그대로 쓴다 |
 | 43 | slam_toolbox가 로그 한 줄 찍고 멈춘다. `/map`도 없고 `/scan` 구독도 안 한다 | Jazzy의 slam_toolbox는 **lifecycle 노드**다. `Node`로 띄우면 `unconfigured`에 머문다. 오류도 안 낸다 | `ros2 lifecycle get /slam_toolbox`로 확인하고, `LifecycleNode` + configure·activate 전이로 띄운다 |
-| 44 | 라이다 빔을 실기체(LD19, 약 450점)에 맞췄더니 상태 추정 오차가 5% → 29%로 커졌다 | 해상도가 낮으면 스캔매칭이 작은 이동을 못 읽는다 | 실기체 값(450)을 기본으로 두고, 오도메트리 정확도가 필요하면 1080으로 올린다. SLAM은 450에서도 스캔매칭으로 보정해 지도를 만든다 |
+| 44 | 라이다 최소 거리를 LD19 사양(0.02 m)으로 두니 450빔 중 204개가 2~3 cm에서 끊기고, 필터를 지나면 유효 빔이 0이 된다 | 시뮬에서는 라이다가 **자기 하우징**(반경 약 3 cm)을 본다. 실기체는 자기 하우징을 보지 않는다 | 최소 거리를 0.05 m로 둔다. gz는 이 값을 근접 평면으로 쓰므로 하우징만 사라지고 다리는 그대로 보인다 |
+| 45 | 센서 값을 "잘 되게" 조정하고 싶어진다 (빔 수를 올리는 등) | 시뮬에서만 잘 되는 값은 실기체로 옮길 때 그대로 틀린다 | 실기체 사양을 먼저 찾아 맞춘다. 여기서는 그렇게 했더니 오차가 29% → 1.5%로 **좋아졌다** — 공식 필터 설정에 이유가 있었다 |
 
 ---
 

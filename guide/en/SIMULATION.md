@@ -484,16 +484,22 @@ So far the robot walked. This is the step where **it knows where it is.**
 The structure is the official one — what the official `driver/controller` does, moved into the sim.
 
 ```
-/scan ─→ rf2o_laser_odometry ─/odom_rf2o→ ┐
-                                          ├─ ekf_node ─→ /odom + TF(odom→base_footprint)
-/imu ────────────────────────────────────┘
+/scan_raw ─→ laser_filters ─/scan→ rf2o ─/odom_rf2o→ ┐
+                                                     ├─ ekf_node ─→ /odom + TF
+/imu_corrected ─→ imu_filter_madgwick ─/imu─────────┘
 ```
 
-| Official file | Ours |
+**The real robot's chain, moved over stage by stage.**
+
+| Real robot | Sim |
 | --- | --- |
-| `driver/controller/config/ekf.yaml` | `config/ekf.yaml` (same values, `namespace/` stripped + `use_sim_time`) |
-| `driver/controller/launch/rf2o_laser_odometry.launch.py` | same parameters inside `launch/localization.launch.py` |
-| `peripherals/launch/imu_filter.launch.py` | **not used.** The Gazebo IMU already gives orientation |
+| LD19 driver → `/scan_raw` | gz lidar, 450 beams → `/scan_raw` |
+| `laser_filters` (0.2–15 m) → `/scan` | same config plus the angle crop the driver used to do |
+| `ros_robot_controller/imu_raw` → `imu_calib` → `imu_corrected` | gz IMU at 50 Hz → `imu_corrected` |
+| `imu_filter_madgwick` → `/imu` | same node, same parameters |
+| `rf2o` + `ekf_node` → `/odom` | same |
+
+Only `imu_calib` is missing: it corrects the **bias of the real IMU**, and there is no bias to correct in simulation.
 
 **What the EKF trusts**: rf2o's vx and vyaw, the IMU's yaw and vyaw. That is all.
 **There is no leg odometry** — how far the six legs pushed never enters the estimate. Same as the official.
@@ -537,33 +543,44 @@ Driven straight at 0.2 m/s for 25 seconds, compared against the true pose from G
 
 | | Distance | Error |
 | --- | ---: | ---: |
-| Truth (Gazebo) | 1.182 m | — |
-| EKF (`/odom`) | 1.239 m | +4.8% |
-| rf2o raw | 1.262 m | +6.8% |
+| Truth (Gazebo) | 1.330 m | — |
+| EKF (`/odom`) | 1.350 m | **+1.5%** |
+| rf2o raw | 1.371 m | +3.1% |
 
-The EKF beats raw rf2o slightly, because the IMU's yaw holds the heading.
+The EKF beats raw rf2o because the IMU's yaw holds the heading.
+**Before the real filter chain was in place the error was −29%.** Dropping returns below 0.2 m, as
+the official filter does, removes the robot's own legs from the scan. The official settings have a reason.
 
 ### Sensors
 
 | Topic | What | Rate | Frame |
 | --- | --- | ---: | --- |
-| `/scan` | 2D lidar, 1080 beams, 0.35–20 m | 10 Hz | `lidar_frame` |
-| `/imu` | orientation, angular rate, acceleration | 100 Hz | `imu_link` |
+| `/scan_raw` | raw lidar, 450 beams over 360°, 0.05–12 m | 10 Hz | `lidar_frame` |
+| `/scan` | after filtering (0.2–15 m, front 240°) | 10 Hz | `lidar_frame` |
+| `/imu_corrected` | raw IMU (where the real calibration output goes) | 50 Hz | `imu_link` |
+| `/imu` | madgwick filter output | 50 Hz | `imu_link` |
 | `/depth_cam/rgb/image_raw` | colour 640×480 | 15 Hz | `depth_cam_link` |
 | `/depth_cam/depth/points` | point cloud | 15 Hz | `depth_cam_link` |
 | `/odom_rf2o` | laser odometry | 5 Hz | `odom` |
 | `/odom` | **EKF estimate** | 30 Hz | `odom` |
 
-**Two values deliberately differ from the real robot.**
+**The sensor values follow the real hardware.**
 
-- The lidar has **1080 beams** instead of 360. At 1° spacing scan matching does not work: the robot
-  walks at 5cm/s, and at 6m one degree is a 10cm arc — the per-frame motion is below sensor
-  resolution, and rf2o spiked to ±2.4 m/s
-- Minimum range raised from 0.2 to **0.35 m**. At 0.2 the beams hit the robot's own legs, and those
-  points move with the robot, so scan matching concludes it is standing still
+| Item | Real robot | Sim |
+| --- | --- | --- |
+| Lidar | LDROBOT **LD19** — 4,500 points/s ÷ 10 Hz = 450 points (0.8°), 0.02–12 m | 450 beams, 0.05–12 m |
+| Angle crop | the driver discards 120–240° (`enable_angle_crop_func`) | `laser_filters` discards the same sector |
+| Range filter | `laser_filters`, 0.2–15 m | same config file |
+| IMU | `ros_robot_controller` publishes every 0.02 s (50 Hz) | 50 Hz |
+| Depth camera | Aurora930, RGB 15 fps (resolution **unverified**) | 640×480 at 15 fps |
 
-Both are commented in `urdf/rospider_gazebo.urdf.xacro`. Account for the difference when moving to
-the real A1 lidar.
+**Exactly one value differs.** The lidar minimum range is **0.05 m** rather than 0.02. In simulation
+the lidar sees **its own housing** (about 3 cm radius) — 204 of 450 beams stopped at 2–3 cm. The real
+sensor does not see its own housing. gz uses this value as a near clipping plane, so 0.05 removes the
+housing while the legs stay visible, and the legs are filtered at 0.2 m exactly as on the real robot.
+
+The angle crop assumes **0° points forward**. The driver's angular convention needs checking against
+the real robot.
 
 ### Not done yet
 
@@ -599,15 +616,14 @@ Result (warehouse world, roughly two minutes of driving):
 
 | Item | Value |
 | --- | ---: |
-| Map size | 26.4 × 25.2 m (5 cm cells) |
-| Occupied cells | 4,152 |
-| Explored free space | 152,446 cells (about 381 m²) |
-| Unknown | 109,514 cells |
+| Map size | 24.6 × 24.4 m (5 cm cells) |
+| Occupied cells | 4,731 |
+| Explored free space | 84,744 cells (about 212 m²) |
+| Unknown | 150,621 cells |
 | `/map` updates | 0.5 Hz (`map_update_interval: 2.0`) |
 
-The map comes out even though the laser odometry is off by nearly 30%, because **slam_toolbox
-corrects odometry error with its own scan matching**. That is why SLAM works without perfect
-state estimation.
+This map was built with a lidar that only sees the front 240°. Nothing behind gets mapped until the
+robot passes the same place again — the real robot works under the same constraint.
 
 ### Next
 
@@ -658,13 +674,14 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 35 | The real-time factor drops to 0.17 with the MuJoCo viewer (1.00 headless) | The factor was a cumulative average, so the tens of seconds spent opening the window and initialising GL stayed in it forever | Measure per interval. It was actually 1.00. The viewer is also capped at 60Hz |
 | 36 | After walking a while the robot looks like it floats over a black void | A MuJoCo plane collides infinitely but is only **drawn up to its size**. Past the default 5 m there is no floor to draw | Raise `floor_size` in `config/mujoco.yaml` (now 25 m) |
 | 37 | Sensor `frame_id`s come out as `rospider/base_footprint/lidar`, unusable by RViz, rf2o and the EKF | That is the name gz assigns; no such frame exists in TF | Add `<gz_frame_id>lidar_frame</gz_frame_id>` to the sensor so it matches the URDF link |
-| 38 | rf2o inflates travelled distance 8× and its velocity spikes to ±2.4 m/s | A 360-beam lidar (1° spacing) cannot resolve the per-frame motion (5cm/s ÷ 10Hz = 5mm); at 6m one degree is 10cm | Raise to 1080 beams and 20m range. Valid beams went 65% → 100% and the error fell to 5% |
+| 38 | rf2o inflates travelled distance 8× and its velocity spikes to ±2.4 m/s | The scan mixes in returns off the robot itself (fixed distance) and invalid beams | Put the real `laser_filters` chain (0.2–15 m plus the angle crop) in front. The error dropped to +1.5% |
 | 39 | The scan keeps reporting a 0.20 m minimum although the config says 0.35 | **Two** gz servers were running; the old one kept publishing the old model | Kill them all first using the `[g]z sim` pattern — plain `pkill -f "gz sim"` also kills the shell running it |
 | 40 | `ekf_node` runs but there is no `/odom` | robot_localization publishes `odometry/filtered` by default | Remap `('odometry/filtered', 'odom')` as the official launch does |
 | 41 | In an empty world rf2o only repeats `Eigensolver couldn't find a solution` | Nothing to match against; a single wall is not enough | Use the Nav2 warehouse world, already installed (`nav2_minimal_tb4_sim/worlds/warehouse.sdf`) |
-| 42 | The lidar sees the robot's own legs (minimum range pinned at 0.20 m) | Beams hit legs and arm inside a 0.24 m radius; those points move with the robot, so matching reads "stationary" | Raise the minimum range to 0.35 m |
+| 42 | The lidar sees the robot's own legs | Beams hit legs and arm within a 0.24 m radius; those points move with the robot, so matching reads "stationary" | Same on the real robot: the official `laser_filters` drops everything below 0.2 m. Use that config as-is |
 | 43 | slam_toolbox prints one line and stops; no `/map`, not even a `/scan` subscription | On Jazzy slam_toolbox is a **lifecycle node**. Started as a plain `Node` it stays `unconfigured` and reports nothing | Check with `ros2 lifecycle get /slam_toolbox`, then launch it as a `LifecycleNode` with configure/activate transitions |
-| 44 | Matching the real lidar (LD19, ~450 points) raised the estimation error from 5% to 29% | Lower angular resolution cannot resolve small motions in scan matching | Keep the real value (450) as default and raise it to 1080 when odometry accuracy matters. SLAM still maps at 450 because it corrects with its own scan matching |
+| 44 | With the LD19's real minimum range (0.02 m) 204 of 450 beams stop at 2–3 cm, and after filtering nothing valid is left | In simulation the lidar sees **its own housing** (about 3 cm radius); the real sensor does not | Set the minimum to 0.05 m. gz treats it as a near clipping plane, so only the housing disappears and the legs stay |
+| 45 | It is tempting to tune sensor values until things work (more beams, etc.) | Values that only work in simulation are wrong the moment they move to the real robot | Find the real specification first. Here, doing that improved the error from 29% to 1.5% — the official filter settings existed for a reason |
 
 ---
 

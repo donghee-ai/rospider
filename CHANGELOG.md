@@ -51,15 +51,17 @@ related: [doc-conventions, index-decisions]
   실시간 계수 0.6, 정지 명령에서 즉시 멈춤. `isaac_sim.sh`로 컨테이너 3개를 한 번에 띄운다
 - MuJoCo에서 WASD 보행 — `mj_teleop.py`. 실시간 계수 1.00, 전진 175 mm/s로 Isaac(180 mm/s)과 일치.
   세 시뮬레이터가 같은 URDF·같은 보행 노드·같은 공식 IK로 돈다
-- 상태 추정 — 공식과 같은 구성(rf2o 라이다 오도메트리 + robot_localization EKF)을 시뮬에 이식.
-  25초 직진에서 EKF 오차 4.8% (실제 1.182 m, 추정 1.239 m). `/odom`과 TF(odom→base_footprint) 발행.
-  IMU 필터는 뺐다 — Gazebo IMU가 자세를 직접 준다
-- SLAM — 공식과 같은 slam_toolbox 구성. 창고 월드에서 26.4×25.2 m 지도 생성(5cm 격자, 점유 4,152칸).
+- 상태 추정 — 공식과 같은 구성(rf2o 라이다 오도메트리 + robot_localization EKF + madgwick IMU 필터)을
+  시뮬에 이식. 25초 직진에서 EKF 오차 1.5% (실제 1.330 m, 추정 1.350 m).
+  `/odom`과 TF(odom→base_footprint) 발행. `imu_calib`만 뺐다 — 시뮬에는 보정할 편향이 없다
+- SLAM — 공식과 같은 slam_toolbox 구성. 창고 월드에서 24.6×24.4 m 지도 생성(5cm 격자, 점유 4,731칸).
   Jazzy의 slam_toolbox는 lifecycle 노드라 공식(Humble) 런치 방식으로는 조용히 멈춘다
 - RViz 설정 (`rviz/sim.rviz`) — 로봇·TF·라이다·오도메트리 궤적·지도·카메라
-- 센서 프레임을 URDF 링크 이름으로 교정(`<gz_frame_id>`), 라이다를 1080빔·0.35~20 m로 조정.
-  360빔·0.2 m에서는 스캔매칭이 아예 성립하지 않았다 (자기 다리 반사 + 해상도 부족).
-  기본값은 실기체 LD19에 맞춘 450빔이다 — 이때 오도메트리 오차는 29%지만 SLAM은 정상 동작한다
+- 센서를 실기체 사양으로 맞춤 — LD19 450빔(0.8°)·10 Hz, IMU 50 Hz, 전처리도 실기체와 같은 체인
+  (`/scan_raw` → laser_filters 0.2~15 m + 각도 크롭 → `/scan`, `imu_corrected` → madgwick → `/imu`).
+  센서 프레임은 `<gz_frame_id>`로 URDF 링크 이름에 맞췄다.
+  라이다 최소 거리만 0.02 대신 0.05 m다 — 시뮬에서는 라이다가 자기 하우징을 보기 때문이다.
+  이 체인을 붙인 뒤 상태 추정 오차가 29% → **1.5%**로 좋아졌다
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed

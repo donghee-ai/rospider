@@ -79,7 +79,7 @@
   <!-- 센서. 실기체와 같은 토픽 이름으로 브리지한다 (config/gz_bridge.yaml) -->
   <gazebo reference="lidar_frame">
     <sensor name="lidar" type="gpu_lidar">
-      <topic>/sim/scan</topic>
+      <topic>/sim/scan_raw</topic>
       <!-- 이게 없으면 frame_id가 `rospider/base_footprint/lidar`로 나온다. TF에 없는
            이름이라 rf2o·EKF·RViz가 전부 못 쓴다. URDF 링크 이름으로 맞춘다 -->
       <gz_frame_id>lidar_frame</gz_frame_id>
@@ -89,8 +89,7 @@
       <lidar>
         <scan>
           <horizontal>
-            <!-- 실기체는 LDROBOT LD19다. 초당 4500점 / 10Hz = 한 바퀴 약 450점(0.8° 간격).
-                 그 값에 맞춘다. 360(1° 간격)으로 내리면 스캔매칭이 아예 안 됐다 -->
+            <!-- 실기체 LD19: 초당 4500점 / 10Hz = 한 바퀴 450점(0.8° 간격) -->
             <samples>450</samples>
             <resolution>1</resolution>
             <min_angle>-3.14159</min_angle>
@@ -98,11 +97,14 @@
           </horizontal>
         </scan>
         <range>
-          <!-- 0.2로 두면 빔이 자기 다리와 팔을 맞는다. 그 점들은 로봇과 같이 움직이므로
-               스캔매칭(rf2o)이 "제자리"라고 오판해 이동 거리를 크게 줄여 잡는다.
-               다리가 뻗는 반경(약 0.24 m) 밖으로 올린다 -->
-          <min>0.35</min>
-          <max>20.0</max>
+          <!-- LD19 사양은 0.02~12 m다. 최대는 그대로 쓰고, 최소만 0.05로 둔다.
+               시뮬에서는 라이다 자신의 하우징(반경 약 3cm)이 자기 빔을 막아
+               450빔 중 204개가 2~3cm에서 끊긴다. 실기체는 자기 하우징을 보지 않는다.
+               gz는 이 값을 근접 평면으로 쓰므로 0.05면 하우징만 사라지고,
+               다리(반경 0.1~0.24 m)는 실기체처럼 그대로 보인다 —
+               그건 실기체와 같이 laser_filters가 0.2 m 기준으로 거른다 -->
+          <min>0.05</min>
+          <max>12.0</max>
           <resolution>0.01</resolution>
         </range>
       </lidar>
@@ -113,7 +115,8 @@
     <sensor name="imu" type="imu">
       <topic>/sim/imu</topic>
       <gz_frame_id>imu_link</gz_frame_id>
-      <update_rate>100</update_rate>
+      <!-- 실기체 ros_robot_controller는 0.02초마다 발행한다 (50Hz) -->
+      <update_rate>50</update_rate>
       <always_on>true</always_on>
     </sensor>
   </gazebo>
