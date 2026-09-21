@@ -13,6 +13,8 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 공식 URDF를 시뮬레이터에 올리기 위한 **우리 쪽 자산**. 공식 저장소
 (`ws/hiwonder_rospider/`)는 고치지 않고, 필요한 것을 여기서 덧붙인다.
 
+세 시뮬레이터(MuJoCo·Gazebo·Isaac Sim) 모두 같은 URDF에서 관절 29개를 낸다.
+
 절차는 [guide/ko/SIMULATION.md](../../../guide/ko/SIMULATION.md)에 있다.
 
 ## 왜 필요한가
@@ -36,6 +38,9 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `config/gz_bridge.yaml` | gz→ROS 토픽 연결. 카메라는 lazy | 동작 확인 |
 | `tools/gz_check.py` | Gazebo 토픽 수신량 점검 | 통과 |
 | `tools/stop_sim.sh` | 남은 시뮬 프로세스 정리 | 동작 확인 |
+| `tools/make_usd.py` | URDF → USD (Isaac Sim 6.1). `file://` 제거, 고정 조인트 유지 | 동작 확인 |
+| `tools/isaac_check.py` | Isaac 최소 점검. Physics 변형 선택, 관절 수·기립 높이 | 통과 |
+| `config/isaac.yaml` | Physics 변형, 드라이브 게인, 물리 dt | 조절값 |
 
 ## 인터페이스
 
@@ -81,6 +86,11 @@ MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_view.py /tmp/rospider.mjcf
 ros2 launch rospider_sim gazebo.launch.py
 python3 src/rospider_sim/tools/gz_check.py 12
 bash src/rospider_sim/tools/stop_sim.sh
+
+# Isaac Sim (rospider-isaac:jazzy 이미지, 호스트에서 docker run)
+/opt/isaac-venv/bin/python src/rospider_sim/tools/make_usd.py \
+    --urdf build/sim/rospider.urdf --out build/sim/rospider.usd
+/opt/isaac-venv/bin/python src/rospider_sim/tools/isaac_check.py build/sim/rospider.usd
 ```
 
 ## 상위

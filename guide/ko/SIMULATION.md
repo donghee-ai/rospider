@@ -256,7 +256,73 @@ bash src/rospider_sim/tools/stop_sim.sh
 
 ## 6. Isaac Sim (4단계)
 
-작성 중. 컨테이너는 `rospider-isaac:jazzy` (우리 Jazzy 이미지 + Isaac Sim 6.1).
+Isaac Sim은 **별도 이미지**를 쓴다. 우리 `rospider-dev:jazzy` 위에 Isaac Sim 6.1만 얹은 것이라
+OS·ROS·워크스페이스는 그대로다. 이미지가 46GB라 평소 작업에는 쓰지 않는다.
+
+**Isaac Sim 6.x는 Python 3.12를 요구한다.** 24.04의 기본 파이썬이 3.12라 배포판을 나눌 이유가
+없다. 5.x까지는 3.11이라 22.04가 필요했다 ([ADR-0005](../../docs/decisions/ADR-0005-jazzy-dev-container.md)).
+
+```bash
+cd ~/rospider/docker
+./run.sh isaac-build     # 30~60분, 디스크 40GB 이상 필요
+```
+
+### URDF → USD
+
+```bash
+# 컨테이너 안이 아니라 호스트에서, 한 번만 도는 작업이라 docker run으로 띄운다
+docker run --rm --gpus all --user root \
+  -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
+  -v ~/rospider/ws:/home/dev/ws rospider-isaac:jazzy \
+  /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/make_usd.py \
+    --urdf /home/dev/ws/build/sim/rospider.urdf \
+    --out  /home/dev/ws/build/sim/rospider.usd
+```
+
+`build/sim/rospider.usd/`가 **폴더**로 생긴다 (18MB). 6.1 변환기는 파일 하나가 아니라
+`payloads/` 아래로 지오메트리·머티리얼·물리를 나눠 담는다.
+
+### 물리 검증
+
+```bash
+docker run --rm --gpus all --user root \
+  -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
+  -v ~/rospider/ws:/home/dev/ws rospider-isaac:jazzy \
+  /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/isaac_check.py \
+    /home/dev/ws/build/sim/rospider.usd
+```
+
+**이렇게 보이면 성공**:
+
+```
+Physics 변형 ['mujoco', 'none', 'physics', 'physx'] 중 'physics' 선택
+articulation 루트: /rospider/Geometry/base_footprint/base_link
+관절 29개
+2.0초 뒤 몸통 높이 0.179 m
+OK
+```
+
+관절 29개는 MuJoCo·Gazebo와 같은 수다. **세 시뮬레이터가 같은 URDF에서 같은 관절 구성을 낸다.**
+
+몸통 높이가 MuJoCo(0.064 m)와 다른 것은 **재는 기준이 다르기 때문**이다. MuJoCo는
+`base_footprint`(발밑 기준)를, Isaac은 articulation 루트인 `base_link`(몸통)를 잰다.
+같은 값으로 비교하려면 기준 링크를 맞춰야 한다.
+
+### 화면으로 보기
+
+```bash
+docker run -d --name rospider-isaac-gui --gpus all --user root \
+  -e PYTHONUNBUFFERED=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y -e DISPLAY=:0 \
+  -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v ~/rospider/ws:/home/dev/ws \
+  rospider-isaac:jazzy /opt/isaac-venv/bin/python \
+  /home/dev/ws/src/rospider_sim/tools/isaac_check.py \
+  /home/dev/ws/build/sim/rospider.usd --gui --hold=900
+```
+
+![Isaac Sim에 올린 ROSpider](../images/04-isaac-usd.png)
+
+GUI 기동은 헤드리스보다 훨씬 느리다. 창이 떠도 머티리얼 로딩에 몇 분이 더 걸린다.
+`docker logs rospider-isaac-gui`로 진행을 본다.
 
 ---
 
@@ -283,6 +349,12 @@ bash src/rospider_sim/tools/stop_sim.sh
 | 15 | gz 쪽은 정상 속도인데 ROS 쪽 `/scan`·`/imu`가 10분의 1로 떨어진다 | `ros_gz_bridge`는 한 노드에서 전부 처리한다. 640×480 포인트클라우드가 그 노드를 막는다 | 카메라 계열 항목에 `lazy: true`를 준다. 구독자가 붙을 때만 흐른다 |
 | 16 | Gazebo 창은 떴는데 로봇이 안 보인다 | 기본 카메라가 멀리 있다. 이 로봇은 가로 약 0.3 m라 점으로 보인다 | 월드에 `<gui>`와 `<camera_pose>`를 넣어 가까이서 시작하게 했다 |
 | 17 | 화면 구석 RTF가 1.81%인데 센서는 정상 속도로 나온다 | GUI의 RTF 표시는 순간값이라 시작 직후나 렌더링이 튈 때 크게 흔들린다 | `/clock`이 실제로 얼마나 진행했는지로 잰다. 측정값은 0.88이었다 |
+| 18 | Isaac Sim이 `Failed to resolve extension dependencies`로 죽는다 (`isaacsim.anim.robot.schema` 없음) | `isaacsim[all]`에는 **확장 캐시가 빠져 있다.** `extscache`가 별도 extra라, 없으면 Kit이 실행할 때 확장을 인터넷에서 받으려다 실패한다 | `isaacsim[all,extscache]`로 설치한다. 압축 5.9GB, 설치 후 약 12GB가 더 붙는다 |
+| 19 | `URDFParseAndImportFile` 명령이 없다 (`URDF 명령: []`) | 6.1에서 명령 방식이 없어지고 `URDFImporter` / `URDFImporterConfig` 클래스로 바뀌었다 | `make_usd.py`가 새 API를 쓴다. 5.x 예제를 그대로 옮기면 안 된다 |
+| 20 | `'NoneType' object has no attribute 'is_homogeneous'` | 관절 뷰를 만든 뒤에 `world.reset()`을 불렀다. 물리 백엔드가 안 붙는다 | `world.scene.add(robot)`를 **reset 전에** 한다 |
+| 21 | 변환은 성공인데 스테이지에 물리 API도 조인트도 없다 | **6.1 변환기는 물리를 `Physics` variantSet으로 분리하고 기본값이 "없음"이다.** 고르지 않으면 껍데기만 열린다 | `physics`(Newton) 변형을 선택한다. `config/isaac.yaml`의 `physics_variant` |
+| 22 | prim을 훑어도 아무것도 안 나온다 | `open_stage`는 비동기다. payload가 붙기 전에 훑으면 비어 보인다 | `stage.Load('/')` 후 `app.update()`를 20번쯤 돌린다 |
+| 23 | GUI에서 로봇이 점으로 보인다 | Gazebo와 같다. 기본 카메라가 멀다 | `set_camera_view(eye=[0.7,0.7,0.45], target=[0,0,0.12])` |
 
 ---
 

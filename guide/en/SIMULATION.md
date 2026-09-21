@@ -257,7 +257,75 @@ Walking means writing a tripod gait from scratch.
 
 ## 6. Isaac Sim (step 4)
 
-In progress. The container is `rospider-isaac:jazzy` (our Jazzy image plus Isaac Sim 6.1).
+Isaac Sim uses a **separate image**: our `rospider-dev:jazzy` with Isaac Sim 6.1 on top, so the OS,
+ROS and workspace stay the same. It is 46GB, so it is not the everyday image.
+
+**Isaac Sim 6.x requires Python 3.12**, which is exactly what 24.04 ships, so there is no reason to
+split distributions. Up to 5.x it was 3.11, which would have forced 22.04
+([ADR-0005](../../docs/decisions/ADR-0005-jazzy-dev-container.md)).
+
+```bash
+cd ~/rospider/docker
+./run.sh isaac-build     # 30-60 min, needs 40GB of free disk
+```
+
+### URDF to USD
+
+```bash
+# run from the host: this is a one-shot job, so use docker run
+docker run --rm --gpus all --user root \
+  -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
+  -v ~/rospider/ws:/home/dev/ws rospider-isaac:jazzy \
+  /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/make_usd.py \
+    --urdf /home/dev/ws/build/sim/rospider.urdf \
+    --out  /home/dev/ws/build/sim/rospider.usd
+```
+
+`build/sim/rospider.usd/` appears as a **directory** (18MB). The 6.1 converter splits geometry,
+materials and physics into `payloads/` rather than writing a single file.
+
+### Physics check
+
+```bash
+docker run --rm --gpus all --user root \
+  -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
+  -v ~/rospider/ws:/home/dev/ws rospider-isaac:jazzy \
+  /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/isaac_check.py \
+    /home/dev/ws/build/sim/rospider.usd
+```
+
+**You are done when** you see:
+
+```
+Physics 변형 ['mujoco', 'none', 'physics', 'physx'] 중 'physics' 선택
+articulation 루트: /rospider/Geometry/base_footprint/base_link
+관절 29개
+2.0초 뒤 몸통 높이 0.179 m
+OK
+```
+
+29 joints is the same count MuJoCo and Gazebo report. **All three simulators derive the same joint
+set from the same URDF.**
+
+The body height differs from MuJoCo's 0.064 m because **the reference link differs**: MuJoCo measures
+`base_footprint` (at the feet), Isaac measures the articulation root `base_link` (the torso).
+Match the reference link before comparing numbers.
+
+### Looking at it
+
+```bash
+docker run -d --name rospider-isaac-gui --gpus all --user root \
+  -e PYTHONUNBUFFERED=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y -e DISPLAY=:0 \
+  -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v ~/rospider/ws:/home/dev/ws \
+  rospider-isaac:jazzy /opt/isaac-venv/bin/python \
+  /home/dev/ws/src/rospider_sim/tools/isaac_check.py \
+  /home/dev/ws/build/sim/rospider.usd --gui --hold=900
+```
+
+![ROSpider in Isaac Sim](../images/04-isaac-usd.png)
+
+The GUI starts far slower than headless: even after the window appears, materials keep loading for
+minutes. Watch `docker logs rospider-isaac-gui`.
 
 ---
 
@@ -284,6 +352,12 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 15 | gz-side rates are fine but ROS-side `/scan` and `/imu` drop tenfold | `ros_gz_bridge` runs everything in one node and the 640×480 point cloud blocks it | Mark the camera entries `lazy: true` so they only flow when subscribed |
 | 16 | The Gazebo window opens but the robot is not visible | The default camera is far away and this robot is only ~0.3 m across | Add `<gui>` with `<camera_pose>` to the world |
 | 17 | The RTF in the corner reads 1.81% while sensors run at full rate | The GUI figure is instantaneous and swings at startup or on render hiccups | Measure how far `/clock` advances. It was 0.88 here |
+| 18 | Isaac Sim dies with `Failed to resolve extension dependencies` (`isaacsim.anim.robot.schema` missing) | `isaacsim[all]` **omits the extension caches**; `extscache` is a separate extra, and without it Kit tries to download extensions at runtime and fails | Install `isaacsim[all,extscache]`. 5.9GB compressed, about 12GB installed |
+| 19 | There is no `URDFParseAndImportFile` command (`URDF 명령: []`) | 6.1 dropped the command API in favour of the `URDFImporter` / `URDFImporterConfig` classes | `make_usd.py` uses the new API. Do not copy 5.x examples verbatim |
+| 20 | `'NoneType' object has no attribute 'is_homogeneous'` | The articulation view was created before `world.reset()`, so no physics backend attached | Call `world.scene.add(robot)` **before** reset |
+| 21 | The conversion succeeds but the stage has no physics APIs and no joints | **The 6.1 converter splits physics into a `Physics` variantSet and defaults to "none"**, so you open an empty shell | Select the `physics` (Newton) variant — `physics_variant` in `config/isaac.yaml` |
+| 22 | Traversing prims returns nothing | `open_stage` is asynchronous; traversing before payloads load shows an empty stage | `stage.Load('/')` then call `app.update()` about 20 times |
+| 23 | The robot is a dot in the GUI | Same as Gazebo: the default camera is far away | `set_camera_view(eye=[0.7,0.7,0.45], target=[0,0,0.12])` |
 
 ---
 

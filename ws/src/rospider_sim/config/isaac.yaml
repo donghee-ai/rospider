@@ -1,5 +1,10 @@
 # Isaac Sim 조절값. MuJoCo 쪽 값(config/mujoco.yaml)과 역할이 같다.
 isaac:
+  # 6.1 변환기는 물리를 variantSet으로 분리하고 기본값을 "없음"으로 둔다.
+  # 고르지 않으면 조인트도 물리 API도 없는 껍데기가 열린다.
+  # 선택지: physics(Newton, 내용 있음) / physx / mujoco / none
+  physics_variant: physics
+
   fix_base: false        # true면 몸통이 공중에 고정된다. 보행·균형 볼 때는 false
 
   # 관절 드라이브. 기본값 그대로 두면 팔이 흐느적거리거나 발진한다.

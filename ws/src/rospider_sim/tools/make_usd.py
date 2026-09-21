@@ -4,14 +4,16 @@
 MuJoCo 때와 같은 문제가 여기서도 나온다.
 
 1. 메시 경로가 ``file://``로 시작한다 — 임포터가 못 읽는다
-2. 고정 조인트를 합쳐 버리면 몸통이 사라진다 — merge_fixed_joints를 끈다
+2. 고정 조인트를 합치면 몸통·센서 링크가 사라진다 — merge_fixed_joints를 끈다
 3. 관절 드라이브 게인이 기본값이면 팔이 흐느적거린다 — config/isaac.yaml에서 준다
 
-Isaac Sim은 Python 3.12를 요구한다(6.x 기준). 우리 컨테이너가 24.04/3.12라 그대로 쓴다.
+API는 Isaac Sim 6.1 기준이다. 5.x까지 쓰던 ``URDFParseAndImportFile`` 명령은 없어졌고
+``URDFImporter`` / ``URDFImporterConfig`` 클래스로 바뀌었다.
 
 사용법 (rospider-isaac 컨테이너 안):
-    /opt/isaac-venv/bin/python make_usd.py --urdf /home/dev/ws/build/sim/rospider.urdf \
-        --out /home/dev/ws/build/sim/rospider.usd
+    /opt/isaac-venv/bin/python make_usd.py \\
+        --urdf /home/dev/ws/build/sim/rospider.urdf \\
+        --out  /home/dev/ws/build/sim/rospider.usd
 """
 import argparse
 import pathlib
@@ -37,43 +39,36 @@ def main():
 
     cfg = yaml.safe_load(args.config.read_text(encoding='utf-8'))['isaac']
 
-    # SimulationApp을 먼저 띄워야 omni 모듈을 import 할 수 있다. 순서를 바꾸면 안 된다.
+    # SimulationApp을 먼저 띄워야 isaacsim 모듈을 import 할 수 있다. 순서를 바꾸면 안 된다.
     from isaacsim import SimulationApp
     app = SimulationApp({'headless': True})
 
     from isaacsim.core.utils.extensions import enable_extension
     enable_extension('isaacsim.asset.importer.urdf')
 
-    import omni.kit.commands
-    import omni.usd
-
-    available = [c for c in omni.kit.commands.get_commands() if 'URDF' in c.upper()]
-    print('URDF 관련 명령:', available)
+    from isaacsim.asset.importer.urdf import URDFImporter, URDFImporterConfig
 
     clean = prepare_urdf(args.urdf, args.out.with_suffix('.clean.urdf'))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
 
-    _, import_config = omni.kit.commands.execute('URDFCreateImportConfig')
-    # 고정 조인트를 합치면 몸통·센서 링크가 사라져 붙잡을 것이 없어진다
-    import_config.merge_fixed_joints = False
-    import_config.fix_base = cfg['fix_base']
-    import_config.make_default_prim = True
-    import_config.import_inertia_tensor = True
-    import_config.self_collision = False
-    import_config.distance_scale = 1.0
-    import_config.default_drive_type = 1          # 1 = position
-    import_config.default_drive_strength = cfg['drive']['stiffness']
-    import_config.default_position_drive_damping = cfg['drive']['damping']
-
-    status, prim_path = omni.kit.commands.execute(
-        'URDFParseAndImportFile',
+    config = URDFImporterConfig(
         urdf_path=str(clean),
-        import_config=import_config,
-        get_articulation_root=True,
+        usd_path=str(args.out),
+        # 고정 조인트를 합치면 몸통·센서 링크가 정적 월드로 빨려 들어간다
+        merge_fixed_joints=False,
+        fix_base=cfg['fix_base'],
+        # 충돌 메시가 시각 메시 그대로라 삼각형이 158만 개다. 볼록 껍질로 단순화한다
+        collision_type='Convex Hull',
+        allow_self_collision=False,
+        joint_drive_type='position',
+        override_joint_stiffness=cfg['drive']['stiffness'],
+        override_joint_damping=cfg['drive']['damping'],
     )
-    print(f'임포트 결과 status={status}, prim={prim_path}')
 
-    omni.usd.get_context().save_as_stage(str(args.out))
-    print(f'USD 저장: {args.out}')
+    importer = URDFImporter(config)
+    result = importer.import_urdf()
+    print(f'임포트 결과: {result}')
+    print(f'USD 저장: {args.out} (존재: {args.out.exists()})')
 
     app.close()
 
