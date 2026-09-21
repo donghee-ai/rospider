@@ -3,7 +3,7 @@ id: guide-setup-ko
 title: 환경 구축 가이드 (한국어)
 type: guide
 status: active
-updated: 2026-09-20
+updated: 2026-09-21
 tags: [setup, docker, ros]
 related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding]
 ---
@@ -295,6 +295,46 @@ ros2 topic list
 `connor-marsh/rospider_enigma`의 `sleep`/`wake` 서비스 방식을 적용할 것.
 
 ---
+
+---
+
+## 10. 원격에서 화면 보기 (SSH 접속 시)
+
+**`ssh -X`는 쓰지 말 것.** Gazebo·RViz는 GPU로 그리는데, X11 포워딩은 GL 명령을 네트워크로
+넘겨서 거의 못 쓸 만큼 느려진다. VNC는 그리기를 서버 PC에서 끝내고 **픽셀만** 보낸다.
+
+### 준비 (서버 PC에서 한 번)
+
+```bash
+sudo apt install -y x11vnc
+x11vnc -storepasswd          # VNC 비밀번호 만들기
+```
+
+### 쓸 때
+
+```bash
+# 서버 PC (SSH 세션에서)
+./tools/remote_view.sh start     # stop / status 도 있다
+```
+
+```bash
+# 내 노트북
+ssh -L 5900:localhost:5900 <사용자>@<서버PC>
+# VNC 뷰어로 localhost:5900 접속
+```
+
+포트를 `-localhost`로 열기 때문에 **밖에서 직접은 못 붙고 SSH 터널로만** 들어온다.
+서버 PC의 실제 화면을 공유하는 방식이라, PC 앞에 사람이 있으면 같은 화면을 본다.
+
+### 용도별로 나눠 쓰기
+
+| 하려는 것 | 쓸 것 | 이유 |
+| --- | --- | --- |
+| Gazebo·RViz 조작 | **VNC** (위 방법) | GPU 렌더링은 서버에서, 화면만 전송 |
+| Isaac Sim | **내장 WebRTC 스트리밍** | X도 VNC도 필요 없다. Isaac이 직접 스트리밍한다 |
+| 토픽·TF·카메라 확인 | **Foxglove + web_video_server** | GPU도 X도 안 쓴다. 평소 작업의 대부분이 여기 해당 |
+| `rqt` 같은 2D 도구 | `ssh -X`도 된다 | 3D가 아니면 X11 포워딩으로 충분 |
+
 
 ## 문제 해결
 

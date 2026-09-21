@@ -3,7 +3,7 @@ id: guide-setup-en
 title: Development Setup Guide (English)
 type: guide
 status: active
-updated: 2026-09-20
+updated: 2026-09-21
 tags: [setup, docker, ros]
 related: [guide-setup-ko, guide-simulation-en, doc-simulation]
 ---
@@ -297,6 +297,46 @@ The stock systemd unit launches every node at boot and keeps the servos powered.
 Apply the `sleep`/`wake` service approach from `connor-marsh/rospider_enigma`.
 
 ---
+
+---
+
+## 10. Viewing the screen remotely (over SSH)
+
+**Do not use `ssh -X`.** Gazebo and RViz render on the GPU, and X11 forwarding pushes GL commands
+over the network, which makes them unusable. VNC renders on the server and ships **pixels only**.
+
+### Setup (once, on the server)
+
+```bash
+sudo apt install -y x11vnc
+x11vnc -storepasswd          # set a VNC password
+```
+
+### Using it
+
+```bash
+# on the server, from your SSH session
+./tools/remote_view.sh start     # also: stop, status
+```
+
+```bash
+# on your laptop
+ssh -L 5900:localhost:5900 <user>@<server>
+# point a VNC viewer at localhost:5900
+```
+
+The port is bound with `-localhost`, so it is **reachable only through the SSH tunnel**.
+It shares the server's real screen, so anyone sitting at that machine sees the same thing.
+
+### Pick the tool for the job
+
+| Goal | Use | Why |
+| --- | --- | --- |
+| Driving Gazebo / RViz | **VNC** (above) | GPU rendering stays on the server; only pixels travel |
+| Isaac Sim | **its built-in WebRTC livestream** | No X, no VNC — Isaac streams directly |
+| Watching topics / TF / camera | **Foxglove + web_video_server** | No GPU, no X. This covers most day-to-day work |
+| 2D tools like `rqt` | `ssh -X` is fine | X11 forwarding is fine when nothing is 3D |
+
 
 ## Troubleshooting
 

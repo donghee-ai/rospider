@@ -3,9 +3,9 @@ id: index-root
 title: rospider
 type: index
 status: active
-updated: 2026-09-18
+updated: 2026-09-21
 tags: [project, entry]
-related: [index-agents, doc-overview, log-changelog, index-docs, index-guide, index-docker, index-packages]
+related: [index-agents, doc-overview, log-changelog, index-docs, index-guide, index-docker, index-packages, index-tools, guide-simulation-ko]
 ---
 
 # rospider
@@ -40,6 +40,9 @@ related: [index-agents, doc-overview, log-changelog, index-docs, index-guide, in
 | [07-references](docs/07-references.md) | 참고 저장소와 문헌 |
 | [08-conventions](docs/08-conventions.md) | 저장소 규칙. 폴더, 기록 체계, ROS 패키지 |
 | [09-doc-schema](docs/09-doc-schema.md) | 문서 스키마와 폴더별 작성 규약 |
+| [10-kit-comparison](docs/10-kit-comparison.md) | 키트 등급별 구성·가격과 기대효과 |
+| [11-controller-comparison](docs/11-controller-comparison.md) | 컨트롤러 비교와 보유 Dev Kit 활용안 |
+| [12-localization-plan](docs/12-localization-plan.md) | 튜토리얼 한국어화·강의 영상 계획 |
 | [decisions/](docs/decisions/) | 결정 기록 (ADR) |
 | [issues/](docs/issues/) | 알려진 이슈 |
 | [history/](docs/history/) | 해결된 이슈 |
@@ -49,8 +52,10 @@ related: [index-agents, doc-overview, log-changelog, index-docs, index-guide, in
 재현 가이드는 한국어와 영문 두 트랙으로 유지한다. 내용은 동일해야 하며,
 한쪽만 고치지 않는다.
 
-- [한국어](guide/ko/SETUP.md)
-- [English](guide/en/SETUP.md)
+- 환경 구축: [한국어](guide/ko/SETUP.md) · [English](guide/en/SETUP.md)
+- 시뮬레이션 올리기: [한국어](guide/ko/SIMULATION.md) · [English](guide/en/SIMULATION.md)
+
+호스트에서 쓰는 스크립트는 [tools/](tools/)에 있다 (원격 화면 등).
 
 ## 빠른 시작
 
