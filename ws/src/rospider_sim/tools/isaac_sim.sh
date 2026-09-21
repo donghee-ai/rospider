@@ -48,8 +48,8 @@ case "${1:-start}" in
     fi
 
     echo "기다리는 중... (Ctrl+C로 나가도 컨테이너는 계속 뜬다)"
-    until docker logs rospider-isaac-gui 2>&1 | grep -q '대기 중'; do
-      docker ps -q -f name=rospider-isaac-gui | grep -q . || { docker logs --tail 20 rospider-isaac-gui; exit 1; }
+    until docker logs rospider-isaac-gui 2>&1 | grep '대기 중' >/dev/null; do
+      [ -n "$(docker ps -q -f name=rospider-isaac-gui)" ] || { docker logs --tail 20 rospider-isaac-gui; exit 1; }
       sleep 5
     done
     docker logs rospider-isaac-gui 2>&1 | grep -E '관절 [0-9]+개|대기 중'
@@ -57,7 +57,10 @@ case "${1:-start}" in
     ;;
 
   drive)
-    docker logs rospider-isaac-gui 2>&1 | grep -q '대기 중' || { echo "Isaac이 아직 준비되지 않았다. $0 start 먼저"; exit 1; }
+    # grep -q를 쓰면 안 된다. 첫 매치에서 바로 끝나 docker logs가 SIGPIPE로 죽고,
+    # pipefail이 그것을 실패로 본다. 매치했는데도 "준비되지 않았다"가 뜬다.
+    docker logs rospider-isaac-gui 2>&1 | grep '대기 중' >/dev/null \
+      || { echo "Isaac이 아직 준비되지 않았다. $0 start 먼저"; exit 1; }
     # 보행 노드는 뒤에서 돌리고 키보드 노드를 앞에 세운다. 나가면 둘 다 함께 끝난다.
     docker compose -f "$REPO/docker/docker-compose.yml" exec -it rospider bash -lc "
       cd /home/dev/ws
