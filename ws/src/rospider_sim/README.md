@@ -3,8 +3,8 @@ id: pkg-sim
 title: rospider_sim
 type: package
 status: active
-updated: 2026-09-20
-tags: [simulation, mujoco, gazebo]
+updated: 2026-09-21
+tags: [simulation, mujoco, gazebo, isaac-sim, teleop]
 related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation]
 ---
 
@@ -45,6 +45,9 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `tools/ik_server.py` | 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 빌려 줌 | 동작 확인 |
 | `tools/calibrate_signs.py` | 공식 IK 각도 ↔ URDF 관절 부호 맞춤 (MuJoCo 정기구학) | 동작 확인 |
 | `config/gait.yaml` | 보행 주기, 보폭, 상한, 기본 자세 | 조절값 |
+| `rospider_sim/teleop_wasd.py` | WASD 키보드 조종. `/cmd_vel` 발행 | 동작 확인 |
+| `tools/isaac_teleop.py` | Isaac Sim에 관절 명령을 넣는 다리. Gazebo의 `gz_ros2_control` 자리 | 동작 확인 |
+| `tools/isaac_sim.sh` | Isaac·IK 컨테이너를 한 번에 띄우고 WASD까지 연결 | 동작 확인 |
 
 ## 인터페이스
 

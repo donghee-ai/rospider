@@ -3,9 +3,9 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-09-20
-tags: [simulation, docker, mujoco, gazebo, urdf]
-related: [guide-setup-en, guide-simulation-ko, doc-simulation, pkg-sim]
+updated: 2026-09-21
+tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
+related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim]
 ---
 
 # Bringing Up the ROSpider Simulation (English)
@@ -381,6 +381,64 @@ docker run -d --name rospider-isaac-gui --gpus all --user root \
 The GUI starts far slower than headless: even after the window appears, materials keep loading for
 minutes. Watch `docker logs rospider-isaac-gui`.
 
+### Driving it with WASD in Isaac Sim
+
+Gazebo has `gz_ros2_control` to consume joint commands; **Isaac Sim has no such thing.**
+`tools/isaac_teleop.py` fills that gap — a thin bridge that takes
+`/leg_controller/joint_trajectory` and applies it to the articulation. The gait node and the
+official IK are the same ones used with Gazebo. **Only the simulator is swapped.**
+
+```
+keyboard (teleop_wasd) ─/cmd_vel→ gait_node ─TCP→ ik_server (ARM64, official IK)
+                                     └─/leg_controller/joint_trajectory→ isaac_teleop.py → Isaac
+```
+
+One script brings up all three containers. Run it **on the host**.
+
+```bash
+cd ~/rospider
+./ws/src/rospider_sim/tools/isaac_sim.sh start   # IK server + Isaac window (takes minutes)
+./ws/src/rospider_sim/tools/isaac_sim.sh drive   # gait node + WASD. Press keys in this terminal
+```
+
+```
+W forward   S back   A turn left   D turn right
+Q strafe left   E strafe right   space stop   +/- speed   Ctrl+C quit
+```
+
+`./ws/src/rospider_sim/tools/isaac_sim.sh stop` shuts it down, `status` shows what is up.
+To see the window from elsewhere: [Viewing the server screen remotely](REMOTE.md).
+
+![ROSpider walking in Isaac Sim](../images/05-isaac-wasd.png)
+
+**This means it worked**: the six legs lift in two alternating groups of three and the camera
+follows the robot. The container log prints one line every two seconds.
+
+```
+  76.0s  높이 0.075 m  이동 0.610 m  명령 990건  실시간계수 0.62
+     (sim time, body height, distance moved, commands received, real-time factor)
+```
+
+Measured (RTX 3090 Ti, default settings):
+
+| Item | Value |
+| --- | ---: |
+| Joints | 29 (same as MuJoCo and Gazebo) |
+| Standing height | 0.075 m (matches the official `INITIAL_HEIGHT` of 70mm) |
+| Real-time factor | 0.57 – 0.65 |
+| Forward (0.2 m/s command) | about 0.18 m/s in simulated time |
+| After a stop command | the distance stops dead (it does not drift) |
+
+**Isaac and Gazebo differ by a factor of ten.** The same gait gives 18.6mm/s in Gazebo and about
+180mm/s in Isaac. Foot-ground contact is handled differently — in Gazebo the feet slip a lot.
+Which one is closer to the real robot **can only be settled by measuring the real robot.**
+The published figure is 30–50mm/s.
+
+**Walking speed follows the real-time factor.** The gait node sends 50Hz on the wall clock, so if
+the simulator runs slower, the gait is effectively faster inside the simulation. That is why we
+render only once every four physics steps (`render_every` in `config/isaac.yaml`). With 1 the
+real-time factor drops to 0.33.
+
 ---
 
 ## Pitfalls
@@ -415,6 +473,11 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 24 | Commanding a higher speed makes it stand still instead | The stride exceeds leg reach, the official IK returns `Unreachable position`, and the node skips the whole cycle | Clamp with `max_step_mm` (default 120mm). Even 0.5 m/s no longer freezes |
 | 25 | Shortening the gait cycle to 1.0 s tipped the robot over (body z = −0.046 m) | Position-controlled joints cannot track the faster trajectory; feet do not land in time | Go back to 1.6 s. Raise the drive gains first if you want it faster |
 | 26 | The feet land 25 mm away from the official coordinates | Not a sign problem (`calibrate_signs.py` confirms +1/+1/+1). The link lengths in the official IK differ from the URDF | Fine for walking. Measure the real robot and fix the URDF if you need precise placement |
+| 27 | The robot is up in Isaac but nothing moves however much you publish to `/leg_controller/joint_trajectory` | Isaac Sim has no ROS controller like `gz_ros2_control`. Nothing is listening | `tools/isaac_teleop.py` is that bridge: it maps joint names to dof indices and applies an `ArticulationAction` |
+| 28 | Unclear whether `rclpy` can be used inside the Isaac container | Isaac 6.1 uses Python 3.12 and so does ROS Jazzy on 24.04. With the venv created `--system-site-packages` it is simply visible | Confirmed working. Containers talk over DDS with `--network host --ipc host` |
+| 29 | The gait runs too fast and the feet slip | The gait node sends 50Hz on the **wall clock**; if Isaac runs at a third of real time, the gait is three times faster inside the simulation | Render once every four physics steps (`render_every`). Real-time factor went from 0.33 to 0.6 |
+| 30 | The robot walks out of view | The camera is pinned at the origin | Move the camera to the body position every two seconds (`look_at` in `isaac_teleop.py`) |
+| 31 | The gait node dies with `publisher's context is invalid` | A node backgrounded inside `docker compose exec` dies with that exec session | Start long-running nodes with `exec -d`. `isaac_sim.sh drive` deliberately stops the gait node when you quit WASD |
 
 ---
 
@@ -430,7 +493,7 @@ Facts confirmed by opening the official URDF.
 | Leg joint effort limits are 1 N·m; the arm is 1000 N·m | Placeholder values. They need tuning |
 | Collision meshes are the visual meshes: 1.58M triangles | Physics is heavy. Simplify if it runs slow |
 | Mesh paths are absolute `file://` URIs, not `package://` | MuJoCo cannot read `file://`. It has to be stripped |
-| The official gait code `kinematics.so` is an aarch64-only binary | The official gait cannot run on a PC. Walking has to be written from scratch |
+| The official gait code `kinematics.so` is an aarch64-only binary | x86 cannot call it directly, but running it in an ARM64 container (qemu) and asking over TCP works — 18,600 solves/s |
 
 ---
 

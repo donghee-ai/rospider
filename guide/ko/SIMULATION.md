@@ -3,9 +3,9 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-09-20
-tags: [simulation, docker, mujoco, gazebo, urdf]
-related: [guide-setup-ko, guide-simulation-en, doc-simulation, pkg-sim]
+updated: 2026-09-21
+tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
+related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, pkg-sim]
 ---
 
 # ROSpider 시뮬레이션 올리기 (한국어)
@@ -377,6 +377,61 @@ docker run -d --name rospider-isaac-gui --gpus all --user root \
 GUI 기동은 헤드리스보다 훨씬 느리다. 창이 떠도 머티리얼 로딩에 몇 분이 더 걸린다.
 `docker logs rospider-isaac-gui`로 진행을 본다.
 
+### Isaac Sim에서 WASD로 몰기
+
+Gazebo에는 `gz_ros2_control`이 있어 관절 명령을 그대로 먹지만 **Isaac Sim에는 그게 없다.**
+그 자리를 `tools/isaac_teleop.py`가 대신한다 — `/leg_controller/joint_trajectory`를 받아
+articulation에 넣는 얇은 다리다. 보행 노드와 공식 IK는 Gazebo 때 쓰던 것을 그대로 쓴다.
+**시뮬레이터만 바꿔 끼운다.**
+
+```
+키보드(teleop_wasd) ─/cmd_vel→ gait_node ─TCP→ ik_server (ARM64, 공식 IK)
+                                     └─/leg_controller/joint_trajectory→ isaac_teleop.py → Isaac
+```
+
+컨테이너 세 개를 한 번에 띄우는 스크립트를 뒀다. **호스트에서** 실행한다.
+
+```bash
+cd ~/rospider
+./ws/src/rospider_sim/tools/isaac_sim.sh start   # IK 서버 + Isaac 창 (몇 분 걸린다)
+./ws/src/rospider_sim/tools/isaac_sim.sh drive   # 보행 노드 + WASD. 이 창에서 키를 누른다
+```
+
+```
+W 앞으로   S 뒤로   A 좌회전   D 우회전
+Q 좌로 게걸음   E 우로 게걸음   스페이스 정지   +/- 속도   Ctrl+C 종료
+```
+
+끝낼 때는 `./ws/src/rospider_sim/tools/isaac_sim.sh stop`, 상태는 `status`로 본다.
+원격에서 화면을 볼 때는 [원격으로 화면 보기](REMOTE.md).
+
+![Isaac Sim에서 걷는 ROSpider](../images/05-isaac-wasd.png)
+
+**이렇게 보이면 성공**: 여섯 다리가 셋씩 번갈아 들리고, 카메라가 로봇을 따라간다.
+컨테이너 로그에 2초마다 한 줄이 찍힌다.
+
+```
+  76.0s  높이 0.075 m  이동 0.610 m  명령 990건  실시간계수 0.62
+```
+
+측정값 (RTX 3090 Ti, 기본 설정):
+
+| 항목 | 값 |
+| --- | ---: |
+| 관절 | 29개 (MuJoCo·Gazebo와 동일) |
+| 서 있는 높이 | 0.075 m (공식 자세 `INITIAL_HEIGHT` 70mm와 맞는다) |
+| 실시간 계수 | 0.57 ~ 0.65 |
+| 전진 (0.2 m/s 명령) | 시뮬 시간 기준 약 0.18 m/s |
+| 정지 명령 후 | 이동값이 그대로 멈춘다 (미끄러져 흐르지 않는다) |
+
+**Gazebo와 속도가 10배 차이 난다.** 같은 보행 명령에 Gazebo는 18.6mm/s, Isaac은 약 180mm/s다.
+발과 바닥의 접촉 처리가 다르다 — Gazebo에서는 발이 많이 미끄러진다. 어느 쪽이 실기체에 가까운지는
+**실기체를 재 봐야 안다.** 실기체 공시값은 30~50mm/s다.
+
+**보행 속도가 실시간 계수에 딸려 간다.** 보행 노드는 벽시계로 50Hz를 쏘는데 시뮬이 그보다 느리게
+돌면, 시뮬 안에서는 그만큼 빠른 걸음이 된다. 그래서 물리 4번에 화면 1번만 그린다
+(`config/isaac.yaml`의 `render_every`). 1로 두면 실시간 계수가 0.33까지 떨어진다.
+
 ---
 
 ## 막힌 곳
@@ -411,6 +466,11 @@ GUI 기동은 헤드리스보다 훨씬 느리다. 창이 떠도 머티리얼 �
 | 24 | 속도를 크게 주면 오히려 제자리에 선다 | 보폭이 다리가 닿는 범위를 넘어 공식 IK가 `Unreachable position`을 낸다. 노드가 그 주기를 통째로 건너뛴다 | `max_step_mm`으로 보폭을 자른다 (기본 120mm). 0.5 m/s 명령에서도 멈추지 않는다 |
 | 25 | 보행 주기를 1.0초로 줄였더니 로봇이 넘어져 몸통 z가 −0.046 m가 됐다 | 위치 제어 관절이 빠른 궤적을 못 따라간다. 발이 제때 안 내려온다 | 주기를 1.6초로 되돌린다. 더 빠르게 하려면 게인부터 올려야 한다 |
 | 26 | 공식 IK 각도를 넣었는데 발끝이 공식 좌표와 25mm 다르다 | 부호 문제가 아니다(`calibrate_signs.py`로 확인, +1/+1/+1이 맞음). 공식 IK의 링크 길이 모델과 URDF 치수가 다르다 | 걷기에는 지장 없다. 정밀 배치가 필요하면 URDF 치수를 실측해 맞춘다 |
+| 27 | Isaac에 로봇은 떴는데 `/leg_controller/joint_trajectory`를 아무리 쏴도 안 움직인다 | Isaac Sim에는 `gz_ros2_control` 같은 ROS 컨트롤러가 없다. 토픽을 받아 줄 것이 아무것도 없다 | `tools/isaac_teleop.py`가 그 다리 역할을 한다. 관절 이름으로 dof 번호를 찾아 `ArticulationAction`으로 넣는다 |
+| 28 | Isaac 컨테이너 안에서 `rclpy`를 쓸 수 있을지 확신이 안 선다 | Isaac 6.1은 Python 3.12를 쓰고 24.04의 ROS Jazzy도 3.12다. venv를 `--system-site-packages`로 만들어 두면 그대로 보인다 | 확인 완료. 컨테이너끼리는 `--network host --ipc host`로 DDS가 통한다 |
+| 29 | 걸음이 실제보다 빠르고 발이 미끄러진다 | 보행 노드는 **벽시계**로 50Hz를 쏘는데 Isaac이 실시간의 3분의 1로 돌면 시뮬 안에서는 3배 빠른 걸음이 된다 | 물리 4번에 화면 1번만 그린다 (`render_every`). 실시간 계수가 0.33 → 0.6으로 올랐다 |
+| 30 | 걷다 보면 로봇이 화면 밖으로 나간다 | 카메라가 원점에 고정돼 있다 | 2초마다 몸통 위치로 카메라를 옮긴다 (`isaac_teleop.py`의 `look_at`) |
+| 31 | 보행 노드가 `publisher's context is invalid`로 죽는다 | `docker compose exec`로 띄운 백그라운드 노드는 그 exec 세션이 끝나면 같이 죽는다 | 계속 돌릴 것은 `exec -d`로 띄운다. `isaac_sim.sh drive`는 WASD를 끄면 보행 노드도 같이 끄도록 해 뒀다 |
 
 ---
 
@@ -426,7 +486,7 @@ GUI 기동은 헤드리스보다 훨씬 느리다. 창이 떠도 머티리얼 �
 | 다리 관절 토크 상한이 1 N·m, 팔은 1000 N·m로 적혀 있다 | 형식적인 값이다. 조절이 필요하다 |
 | 충돌 메시가 시각 메시와 같다. 삼각형 158만 개 | 물리 계산이 무겁다. 느리면 단순화해야 한다 |
 | 메시 경로가 `package://`가 아니라 `file://` 절대경로다 | MuJoCo는 `file://`를 못 읽는다. 벗겨야 한다 |
-| 공식 보행 코드 `kinematics.so`는 aarch64 전용 바이너리다 | PC에서는 공식 보행을 못 돌린다. 걷게 하려면 직접 짜야 한다 |
+| 공식 보행 코드 `kinematics.so`는 aarch64 전용 바이너리다 | x86에서 직접은 못 부르지만 ARM64 컨테이너(qemu)에서 돌려 TCP로 쓰면 된다. 초당 18,600회 나온다 |
 
 ---
 

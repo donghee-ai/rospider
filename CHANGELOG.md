@@ -45,6 +45,11 @@ related: [doc-conventions, index-decisions]
   공식 IK와 URDF 치수가 25mm 어긋나는 것을 `calibrate_signs.py`로 확인
 - Isaac Sim 6.1 브링업 — `Dockerfile.isaac`(우리 Jazzy 이미지 + Isaac 6.1), URDF→USD 변환기,
   물리 점검기. 관절 29개로 MuJoCo·Gazebo와 일치, 2초 뒤 몸통 높이 0.179 m
+- WASD 키보드 조종 (`teleop_wasd`) — 공식 위키의 `teleop_twist_keyboard`(i/j/k/l) 대신 수업용 키 배치
+- Isaac Sim에서 WASD 보행 — `isaac_teleop.py`가 `gz_ros2_control` 자리를 대신해 관절 명령을
+  articulation에 넣는다. 보행 노드·공식 IK는 Gazebo 때 것을 그대로 쓴다. 전진 약 180 mm/s,
+  실시간 계수 0.6, 정지 명령에서 즉시 멈춤. `isaac_sim.sh`로 컨테이너 3개를 한 번에 띄운다
+- 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed
 - 팀 목표를 개념 실증 데모에서 교육자료 제작(따라하기·한국어화·강의 영상)으로 전환 — ADR-0004.

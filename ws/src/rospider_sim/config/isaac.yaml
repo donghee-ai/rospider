@@ -13,9 +13,15 @@ isaac:
     stiffness: 400.0
     damping: 40.0
 
+  # 바닥 마찰. Isaac 기본값 0.5는 Gazebo(1.0)보다 미끄러워 걸음이 밀린다.
+  ground_friction: 1.0
+
   physics:
     dt: 0.005            # s
     settle_seconds: 2.0  # 점검할 때 굴리는 시간
+    # 물리 몇 번에 화면 한 번 그릴지. 1로 두면 실시간의 3분의 1로 느려지고,
+    # 벽시계로 도는 보행 노드와 어긋나 발이 미끄러진다.
+    render_every: 4
 
   # 서 있는 자세는 MuJoCo와 같은 값을 쓴다 (config/mujoco.yaml의 stance).
   # 값이 갈리면 두 시뮬 결과를 비교할 수 없다.
