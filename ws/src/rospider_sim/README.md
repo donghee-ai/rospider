@@ -15,7 +15,7 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 
 세 시뮬레이터(MuJoCo·Gazebo·Isaac Sim) 모두 같은 URDF에서 관절 29개를 낸다.
 
-절차는 [guide/ko/SIMULATION.md](../../../guide/ko/SIMULATION.md)에 있다.
+절차는 [2-우리가한것/실행방법/ko/SIMULATION.md](../../../2-우리가한것/실행방법/ko/SIMULATION.md)에 있다.
 
 ## 왜 필요한가
 
@@ -77,7 +77,7 @@ Gazebo에서 띄웠을 때 실기체와 같은 이름으로 나온다.
 ## 파라미터
 
 `config/mujoco.yaml` 하나다. **좌표·게인·임계값은 코드에 하드코딩하지 않는다**
-(docs/08-conventions.md 5절).
+(규칙.md 5절).
 
 | 이름 | 기본값 | 설명 |
 | --- | --- | --- |

@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-22
 tags: [agent, navigation, knowledge-graph]
-related: [index-root, doc-schema, doc-conventions, index-claude]
+related: [index-root, doc-rules, doc-rules, index-claude]
 ---
 
 # AGENTS.md
@@ -21,14 +21,14 @@ related: [index-root, doc-schema, doc-conventions, index-claude]
 
 | 폴더 | 무엇 | 인용해도 되나 |
 | --- | --- | --- |
-| `docs/` | 확정된 사실·규칙 | 예 |
-| `reproduce/` | 공식 튜토리얼 재현 기록 | 예 |
-| `experiments/` | 우리가 따로 해 본 것 | 예 (환경 차이 명시할 것) |
-| `reference/` | 외부 자료 출처 | 예 |
-| `drafts/` | 확정 전 설계·계획 | **아니오** |
-| `docs/decisions/` | 결정 기록 (저장소에 없음, 로컬 보관) | 로컬에서만 |
+| `3-사실과출처/` | 확정된 사실·규칙 | 예 |
+| `1-따라하기/` | 공식 튜토리얼 재현 기록 | 예 |
+| `2-우리가한것/` | 우리가 따로 해 본 것 | 예 (환경 차이 명시할 것) |
+| `3-사실과출처/` | 외부 자료 출처 | 예 |
+| `4-메모/` | 확정 전 설계·계획 | **아니오** |
+| `결정기록/` | 결정 기록 (저장소에 없음, 로컬 보관) | 로컬에서만 |
 
-**공식 자료 재현과 우리 실험을 섞지 않는다.** 강의 자료는 `reproduce/`만 쓴다.
+**공식 자료 재현과 우리 실험을 섞지 않는다.** 강의 자료는 `1-따라하기/`만 쓴다.
 
 ## 1. 프로젝트 한 문단
 
@@ -36,9 +36,9 @@ Hiwonder ROSpider 헥사포드(18DOF + 6DOF 팔)의 공식 자료를 (1) 전부 
 (2) 한국어화하고 (3) 강의 영상으로 만든다.
 컨트롤러는 미확정이고, Jetson Orin Nano
 Developer Kit 2대를 보유하고 있다. 실기체 도착은 기존에 들은 10월 2주차이며 주문 확정 후
-다시 확인한다. **젠가 적층 데모는 검토했던 안이다** ([adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md)).
+다시 확인한다. **젠가 적층 데모는 검토했던 안이다** ([adr-0004](결정기록/ADR-0004-education-materials-pivot.md)).
 
-**용접은 범위 밖이다.** 초기 논의에 등장하나 [adr-0001](docs/decisions/ADR-0001-pick-and-place-scope.md)로 폐기됐다.
+**용접은 범위 밖이다.** 초기 논의에 등장하나 [adr-0001](결정기록/ADR-0001-pick-and-place-scope.md)로 폐기됐다.
 
 ---
 
@@ -47,12 +47,12 @@ Developer Kit 2대를 보유하고 있다. 실기체 도착은 기존에 들은 
 ```
 AGENTS.md              ← 지금 여기
   └── README.md        전체 인덱스
-        ├── docs/README.md          설계 문서 목차
+        ├── 3-사실과출처/README.md          설계 문서 목차
         │     ├── 01~12-*.md
         │     ├── decisions/README.md   왜 그렇게 정했나
         │     ├── issues/README.md      지금 안 되는 것
         │     └── history/README.md     해결된 것
-        ├── guide/README.md         환경 구축 (ko/en)
+        ├── 2-우리가한것/실행방법/README.md         환경 구축 (ko/en)
         ├── docker/README.md        컨테이너 구성
         └── ws/src/README.md        ROS 패키지 목차
 ```
@@ -66,22 +66,22 @@ AGENTS.md              ← 지금 여기
 
 | 질문 | 읽을 곳 |
 | --- | --- |
-| 이 프로젝트가 뭐야 | [docs/01-overview.md](docs/01-overview.md) |
-| 로봇 사양이 어떻게 돼 | [docs/02-hardware.md](docs/02-hardware.md) |
-| 키트는 뭘 사야 해 | [docs/10-kit-comparison.md](docs/10-kit-comparison.md) |
-| 컨트롤러는 뭘 써야 해 | [docs/11-controller-comparison.md](docs/11-controller-comparison.md) |
-| 튜토리얼 한국어화·강의는 어떻게 해 | [docs/12-localization-plan.md](docs/12-localization-plan.md) |
-| 젠가 태스크(검토했던 안)는 뭐였어 | [docs/03-scenario.md](docs/03-scenario.md) |
-| 제어 구조가 어떻게 돼 | [docs/04-architecture.md](docs/04-architecture.md) |
-| 시뮬레이터 뭘 쓰고 왜 | [docs/05-simulation.md](docs/05-simulation.md) |
-| 일정이 어떻게 돼 | [docs/06-roadmap.md](docs/06-roadmap.md) |
-| 참고 저장소·논문 | [docs/07-references.md](docs/07-references.md) |
-| 폴더·패키지 규칙 | [docs/08-conventions.md](docs/08-conventions.md) |
-| 문서 작성 규칙 | [docs/09-doc-schema.md](docs/09-doc-schema.md) |
-| 왜 X를 안 쓰기로 했어 | [docs/decisions/](docs/decisions/) |
-| X가 안 되는데 | [docs/issues/](docs/issues/), [docs/history/](docs/history/) |
+| 이 프로젝트가 뭐야 | [3-사실과출처/프로젝트개요.md](3-사실과출처/프로젝트개요.md) |
+| 로봇 사양이 어떻게 돼 | [3-사실과출처/하드웨어.md](3-사실과출처/하드웨어.md) |
+| 키트는 뭘 사야 해 | [3-사실과출처/키트비교.md](3-사실과출처/키트비교.md) |
+| 컨트롤러는 뭘 써야 해 | [3-사실과출처/컨트롤러비교.md](3-사실과출처/컨트롤러비교.md) |
+| 튜토리얼 한국어화·강의는 어떻게 해 | [3-사실과출처/교재분석.md](3-사실과출처/교재분석.md) |
+| 젠가 태스크(검토했던 안)는 뭐였어 | [4-메모/03-scenario.md](4-메모/03-scenario.md) |
+| 제어 구조가 어떻게 돼 | [4-메모/04-architecture.md](4-메모/04-architecture.md) |
+| 시뮬레이터 뭘 쓰고 왜 | [4-메모/05-simulation.md](4-메모/05-simulation.md) |
+| 일정이 어떻게 돼 | [4-메모/06-roadmap.md](4-메모/06-roadmap.md) |
+| 참고 저장소·논문 | [3-사실과출처/출처-README.md](3-사실과출처/출처-README.md) |
+| 폴더·패키지 규칙 | [규칙.md](규칙.md) |
+| 문서 작성 규칙 | [규칙.md](규칙.md) |
+| 왜 X를 안 쓰기로 했어 | [결정기록/](결정기록/) |
+| X가 안 되는데 | [5-막힌것/](5-막힌것/), [5-막힌것/](5-막힌것/) |
 | 무엇이 언제 바뀌었어 | [CHANGELOG.md](CHANGELOG.md) |
-| 환경을 어떻게 세팅해 | [guide/ko/SETUP.md](guide/ko/SETUP.md) |
+| 환경을 어떻게 세팅해 | [2-우리가한것/실행방법/ko/SETUP.md](2-우리가한것/실행방법/ko/SETUP.md) |
 | 브랜치·PR 규칙 | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ---
@@ -92,19 +92,19 @@ AGENTS.md              ← 지금 여기
 
 | 사실 | 근거 |
 | --- | --- |
-| 젠가 적층은 확정 목표가 아니다. 검토했던 안 | [adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md) |
-| 용접은 범위 밖 | [adr-0001](docs/decisions/ADR-0001-pick-and-place-scope.md) |
-| "Jetson Nano 8GB"는 존재하지 않음 | [doc-hardware](docs/02-hardware.md) |
-| 판매 구성은 키트 4종 × 컨트롤러 6종. 가격은 키트 기본가 + 컨트롤러 추가금 | [doc-kit-comparison](docs/10-kit-comparison.md) |
-| 포장 목록 이미지상 키트 간 차이는 카메라(단안/뎁스)와 음성 모듈(없음/WonderEcho Pro/6마이크). 팔·LiDAR 공통 여부는 미확인 | [doc-kit-comparison](docs/10-kit-comparison.md) |
-| Orin Nano Dev Kit은 소프트웨어 업데이트로 Super가 된다. 67 TOPS·102GB/s는 8GB 모듈 수치 | [doc-controller-comparison](docs/11-controller-comparison.md) |
-| Hiwonder는 시스템 이미지를 저장장치에 넣어 출하한다. Orin 계열은 128GB SSD | [doc-controller-comparison](docs/11-controller-comparison.md) |
-| 공식 위키는 11장 73절, 컨트롤러별 3판. 목차는 사실상 같다 | [doc-localization-plan](docs/12-localization-plan.md) |
-| 공개 GitHub 저장소 브랜치는 `Jetson_Nano_ROS2` 하나 | [doc-controller-comparison](docs/11-controller-comparison.md) |
-| 버스 서보는 위치 제어만. 전류·토크 피드백 없음 | [doc-hardware](docs/02-hardware.md) |
-| 공식 팔 IK는 소스 비공개. 저장소에는 컴파일된 `.so`만 있음 | [doc-controller-comparison](docs/11-controller-comparison.md) |
-| 공식 다리 보행 IK(`kinematics.so`)는 aarch64 전용이지만 qemu로 x86에서도 호출된다 (초당 18,600회) | [guide-simulation-ko](guide/ko/SIMULATION.md) |
-| 시뮬에서 걷는다. 평지 직진·회전 확인 (18~23 mm/s, 실기체 공시 30~50 mm/s) | [guide-simulation-ko](guide/ko/SIMULATION.md) |
+| 젠가 적층은 확정 목표가 아니다. 검토했던 안 | [adr-0004](결정기록/ADR-0004-education-materials-pivot.md) |
+| 용접은 범위 밖 | [adr-0001](결정기록/ADR-0001-pick-and-place-scope.md) |
+| "Jetson Nano 8GB"는 존재하지 않음 | [doc-hardware](3-사실과출처/하드웨어.md) |
+| 판매 구성은 키트 4종 × 컨트롤러 6종. 가격은 키트 기본가 + 컨트롤러 추가금 | [doc-kit-comparison](3-사실과출처/키트비교.md) |
+| 포장 목록 이미지상 키트 간 차이는 카메라(단안/뎁스)와 음성 모듈(없음/WonderEcho Pro/6마이크). 팔·LiDAR 공통 여부는 미확인 | [doc-kit-comparison](3-사실과출처/키트비교.md) |
+| Orin Nano Dev Kit은 소프트웨어 업데이트로 Super가 된다. 67 TOPS·102GB/s는 8GB 모듈 수치 | [doc-controller-comparison](3-사실과출처/컨트롤러비교.md) |
+| Hiwonder는 시스템 이미지를 저장장치에 넣어 출하한다. Orin 계열은 128GB SSD | [doc-controller-comparison](3-사실과출처/컨트롤러비교.md) |
+| 공식 위키는 11장 73절, 컨트롤러별 3판. 목차는 사실상 같다 | [doc-localization-plan](3-사실과출처/교재분석.md) |
+| 공개 GitHub 저장소 브랜치는 `Jetson_Nano_ROS2` 하나 | [doc-controller-comparison](3-사실과출처/컨트롤러비교.md) |
+| 버스 서보는 위치 제어만. 전류·토크 피드백 없음 | [doc-hardware](3-사실과출처/하드웨어.md) |
+| 공식 팔 IK는 소스 비공개. 저장소에는 컴파일된 `.so`만 있음 | [doc-controller-comparison](3-사실과출처/컨트롤러비교.md) |
+| 공식 다리 보행 IK(`kinematics.so`)는 aarch64 전용이지만 qemu로 x86에서도 호출된다 (초당 18,600회) | [guide-simulation-ko](2-우리가한것/실행방법/ko/SIMULATION.md) |
+| 시뮬에서 걷는다. 평지 직진·회전 확인 (18~23 mm/s, 실기체 공시 30~50 mm/s) | [guide-simulation-ko](2-우리가한것/실행방법/ko/SIMULATION.md) |
 
 **미확인 사항을 확정처럼 답하지 않는다.**
 현재 미확인: URDF 파일 실물 유무, 구매할 Kit 등급·컨트롤러·대수, 팔 페이로드·리치 실측값,
@@ -120,16 +120,16 @@ AGENTS.md              ← 지금 여기
 3. `related`를 **양방향**으로 채운다. A가 B를 참조하면 B에도 A를 추가
 4. **`id`는 절대 바꾸지 않는다.** 파일을 옮겨도 유지
 5. 기능이 추가·제거되면 [CHANGELOG.md](CHANGELOG.md)의 `[Unreleased]`에 한 줄
-6. 설계 판단이면 `docs/decisions/`에 ADR
-7. 한 시간 이상 걸린 문제면 `docs/issues/`에 기록
+6. 설계 판단이면 `결정기록/`에 ADR
+7. 한 시간 이상 걸린 문제면 `5-막힌것/`에 기록
 
-상세 규칙은 [docs/09-doc-schema.md](docs/09-doc-schema.md).
+상세 규칙은 [규칙.md](규칙.md).
 
 ---
 
 ## 6. 코드를 수정할 때
 
-ROS 패키지 구조와 의존 규칙은 [docs/08-conventions.md](docs/08-conventions.md) 5절.
+ROS 패키지 구조와 의존 규칙은 [규칙.md](규칙.md) 5절.
 요약하면:
 
 - 패키지는 `ws/src/rospider_<모듈>/`
@@ -148,5 +148,5 @@ ROS 패키지 구조와 의존 규칙은 [docs/08-conventions.md](docs/08-conven
 - 확인되지 않은 URDF 파일 경로나 패키지 이름을 사실처럼 쓰는 것.
   실제 저장소를 열어보기 전까지는 전부 추정이다
 - 외부 저장소(Hiwonder 공식 소스 등)를 이 저장소에 커밋하는 것
-- `docs/decisions/`의 ADR을 삭제하는 것. 뒤집힌 결정도 `status`만 바꿔 남긴다
-- `guide/ko`와 `guide/en` 중 한쪽만 고치는 것
+- `결정기록/`의 ADR을 삭제하는 것. 뒤집힌 결정도 `status`만 바꿔 남긴다
+- `2-우리가한것/실행방법/ko`와 `2-우리가한것/실행방법/en` 중 한쪽만 고치는 것

@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-20
 tags: [index, ros2, package]
-related: [index-root, doc-conventions, doc-architecture, pkg-sim]
+related: [index-root, doc-rules, doc-architecture, pkg-sim]
 ---
 
 # ws/src/
@@ -74,7 +74,7 @@ rospider_manipulation/
 - 시뮬/실기체 분기는 코드의 `if sim:`이 아니라 launch 인자와 별도 yaml로
 - 노드는 명사, 서비스는 동사로 이름 짓는다
 
-토픽·프레임 명명 규칙은 [../../docs/08-conventions.md](../../docs/08-conventions.md) 5절.
+토픽·프레임 명명 규칙은 [../../규칙.md](../../규칙.md) 5절.
 
 ## 패키지 README 템플릿
 

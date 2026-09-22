@@ -54,7 +54,7 @@ def check(path, config):
     assert speed < MAX_RESIDUAL_SPEED, f'잔여 속도 {speed:.3f}. 아직 흔들린다'
 
     print(f'body {model.nbody}, joint {model.njnt}, actuator {model.nu}, equality {model.neq}')
-    print(f'질량 합계 {float(model.body_mass.sum()):.3f} kg  (실측 3.2 kg — docs/02-hardware.md)')
+    print(f'질량 합계 {float(model.body_mass.sum()):.3f} kg  (실측 3.2 kg — 3-사실과출처/하드웨어.md)')
     print(f'{SETTLE_SECONDS}초 뒤 몸통 높이 {height:.3f} m, 잔여 속도 {speed:.4f}, 접촉 {data.ncon}개')
     print('OK')
 

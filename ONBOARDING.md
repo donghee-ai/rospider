@@ -282,11 +282,11 @@ VSCode로 `~/rospider/ws`를 열어서 평소처럼 코딩하세요. 저장하�
 | 문서 | 언제 |
 | --- | --- |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 브랜치 만들고 PR 올릴 때 |
-| [guide/ko/SETUP.md](guide/ko/SETUP.md) | 설치가 더 자세히 필요할 때 |
-| [docs/01-overview.md](docs/01-overview.md) | 프로젝트 전체 그림 |
-| [docs/03-scenario.md](docs/03-scenario.md) | 젠가 태스크가 왜 어려운지 |
-| [docs/05-simulation.md](docs/05-simulation.md) | 시뮬레이터 관련 문제 |
-| [docs/06-roadmap.md](docs/06-roadmap.md) | 일정과 마일스톤 |
+| [2-우리가한것/실행방법/ko/SETUP.md](2-우리가한것/실행방법/ko/SETUP.md) | 설치가 더 자세히 필요할 때 |
+| [3-사실과출처/프로젝트개요.md](3-사실과출처/프로젝트개요.md) | 프로젝트 전체 그림 |
+| [4-메모/03-scenario.md](4-메모/03-scenario.md) | 젠가 태스크가 왜 어려운지 |
+| [4-메모/05-simulation.md](4-메모/05-simulation.md) | 시뮬레이터 관련 문제 |
+| [4-메모/06-roadmap.md](4-메모/06-roadmap.md) | 일정과 마일스톤 |
 
 외부 자료 중에는 ROS 2 공식 튜토리얼의 **Beginner: CLI Tools** 챕터가 제일 낫습니다.
 2~3시간이면 감이 옵니다.

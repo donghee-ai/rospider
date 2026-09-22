@@ -5,7 +5,7 @@ type: design
 status: active
 updated: 2026-09-18
 tags: [git, pr, workflow]
-related: [index-root, doc-conventions, log-changelog]
+related: [index-root, doc-rules, log-changelog]
 ---
 
 # 협업 규칙
@@ -37,7 +37,7 @@ main ─────●─────────●─────────
 ## 2. 기본 규칙 네 개
 
 1. **`main`에 직접 푸시 금지.** 항상 PR로
-2. 브랜치 이름은 `feature/무엇`, `fix/무엇`, `docs/무엇`
+2. 브랜치 이름은 `feature/무엇`, `fix/무엇`, `3-사실과출처/무엇`
 3. PR은 **한 명 이상 리뷰 후** 머지
 4. `main`은 항상 빌드되는 상태 유지
 
@@ -66,7 +66,7 @@ git checkout -b feature/arm-ik
 | --- | --- | --- |
 | `feature/` | 새 기능 | `feature/block-detector` |
 | `fix/` | 버그 수정 | `fix/gripper-collision` |
-| `docs/` | 문서만 | `docs/setup-guide-en` |
+| `3-사실과출처/` | 문서만 | `3-사실과출처/setup-guide-en` |
 | `chore/` | 설정, 정리 | `chore/dockerfile-slim` |
 
 영어 소문자와 하이픈만 씁니다. 한글, 공백, 대문자는 쓰지 않습니다.
@@ -207,7 +207,7 @@ git checkout main               # 돌아오기
 
 ## 8. 가이드는 양쪽 다 고치기
 
-`guide/ko/SETUP.md`와 `guide/en/SETUP.md`는 **내용이 같아야 합니다.**
+`2-우리가한것/실행방법/ko/SETUP.md`와 `2-우리가한것/실행방법/en/SETUP.md`는 **내용이 같아야 합니다.**
 한쪽만 고치면 금방 갈라집니다.
 
 PR 템플릿에 체크박스가 있으니 반드시 확인하세요.
@@ -256,10 +256,10 @@ git push
 | 무엇 | 어디 |
 | --- | --- |
 | 기능이 들어오고 빠진 사실 | `CHANGELOG.md` |
-| 왜 그렇게 정했는지 | `docs/decisions/` (ADR) |
-| 뭐가 안 되고 어떻게 고쳤는지 | `docs/issues/` → `docs/history/` |
+| 왜 그렇게 정했는지 | `결정기록/` (ADR) |
+| 뭐가 안 되고 어떻게 고쳤는지 | `5-막힌것/` → `5-막힌것/` |
 
-상세 규칙은 [docs/08-conventions.md](docs/08-conventions.md).
+상세 규칙은 [규칙.md](규칙.md).
 
 ---
 

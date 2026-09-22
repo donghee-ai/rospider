@@ -129,7 +129,7 @@ def actuated_joints(root):
 def add_actuators_and_damping(root, cfg):
     """position 액추에이터를 붙이고 조인트 감쇠를 채운다.
 
-    버스 서보는 위치 제어만 된다 (docs/02-hardware.md). 그래서 position이다.
+    버스 서보는 위치 제어만 된다 (3-사실과출처/하드웨어.md). 그래서 position이다.
     """
     joints = {j.get('name'): j for j in root.iter('joint') if j.get('name')}
     actuator = ET.SubElement(root, 'actuator')

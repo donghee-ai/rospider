@@ -11,7 +11,7 @@ related: [index-root, guide-setup-ko, guide-simulation-ko, doc-simulation, adr-0
 # docker/
 
 ROS2 Jazzy (Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo 개발 환경.
-배포판을 Humble에서 옮긴 이유는 [ADR-0005](../docs/decisions/ADR-0005-jazzy-dev-container.md).
+배포판을 Humble에서 옮긴 이유는 [ADR-0005](../결정기록/ADR-0005-jazzy-dev-container.md).
 **Isaac Sim은 포함하지 않는다.** 별도 이미지와 RTX GPU가 필요하다.
 
 ## 파일
@@ -31,7 +31,7 @@ ROS2 Jazzy (Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo 개발 환경.
 ./run.sh down       # 종료
 ```
 
-자세한 절차는 [../guide/ko/SETUP.md](../guide/ko/SETUP.md).
+자세한 절차는 [../2-우리가한것/실행방법/ko/SETUP.md](../2-우리가한것/실행방법/ko/SETUP.md).
 
 ## 설계
 

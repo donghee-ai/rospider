@@ -5,7 +5,7 @@ type: log
 status: active
 updated: 2026-09-20
 tags: [changelog, ledger]
-related: [doc-conventions]
+related: [doc-rules]
 ---
 
 # CHANGELOG
@@ -13,7 +13,7 @@ related: [doc-conventions]
 프로젝트 원장. 무엇이 언제 들어오고 빠졌는지 여기 하나로 본다.
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따른다.
-작성 규칙은 [docs/08-conventions.md](docs/08-conventions.md) 참조.
+작성 규칙은 [규칙.md](규칙.md) 참조.
 
 **PR을 머지할 때 작성자가 `[Unreleased]`에 한 줄 추가한다.**
 뺀 기능은 왜 뺐는지 반드시 적는다.
@@ -28,20 +28,20 @@ related: [doc-conventions]
 - 한국어·영문 재현 가이드
 - 팀원 온보딩 문서, 협업 규칙, PR·이슈 템플릿, CI 위생 검사
 - 저장소 규칙 (폴더 구조, 원장, 이슈 기록, ROS 패키지 명명)
-- 키트 등급 비교 (docs/10) — 변형 24개 가격, 포장 목록 이미지 기반 구성 차이
-- 컨트롤러 비교 (docs/11) — 5종 사양·가격, 보유 Orin Nano Dev Kit 활용안과 리스크
-- 한국어화·강의 계획 (docs/12) — 공식 위키 11장 73절 목차, 난이도·영상 우선순위, 워크플로
+- 키트 등급 비교 (3-사실과출처/10) — 변형 24개 가격, 포장 목록 이미지 기반 구성 차이
+- 컨트롤러 비교 (3-사실과출처/11) — 5종 사양·가격, 보유 Orin Nano Dev Kit 활용안과 리스크
+- 한국어화·강의 계획 (3-사실과출처/12) — 공식 위키 11장 73절 목차, 난이도·영상 우선순위, 워크플로
 - ADR-0004 방향 전환 기록
-- M0 미팅 요약 (docs/13) — 오늘 정할 세 가지(등급·컨트롤러·대수), 권고안 A/B 비용, 물어볼 것 6개.
+- M0 미팅 요약 (3-사실과출처/13) — 오늘 정할 세 가지(등급·컨트롤러·대수), 권고안 A/B 비용, 물어볼 것 6개.
   전문 용어 없이 쓴 한 장짜리
-- 시뮬레이션 가이드 (guide/ko·en/SIMULATION.md) — 컨테이너 빌드부터 RViz까지, 막힌 곳 7건 기록
+- 시뮬레이션 가이드 (2-우리가한것/실행방법/ko·en/SIMULATION.md) — 컨테이너 빌드부터 RViz까지, 막힌 곳 7건 기록
 - `ws/src/rospider_sim` 패키지 — MuJoCo 변환(`make_mjcf.py`), 점검(`mj_check.py`), 뷰어(`mj_view.py`), 조절값 yaml
 - MuJoCo에서 6족이 서는 것 확인 — 몸통 높이 0.064 m, 잔여 속도 0. 서 있는 자세(femur -0.9, tibia 0.7)는
   공식 기본 자세가 발끝 좌표로만 공개돼 있어 직접 찾은 값
 - ADR-0005 개발 컨테이너를 ROS 2 Jazzy로
 - Gazebo Harmonic 브링업 — 래퍼 xacro(ros2_control 24축, 센서 3종), 자체 월드, launch, 브리지.
   컨트롤러 4개 active, 센서 정상 수신(IMU 80 Hz, LiDAR 8 Hz, 카메라 12 Hz), 실시간 계수 0.88
-- 시뮬 점검·정리 도구 (`gz_check.py`, `stop_sim.sh`)와 화면 캡처 4장 (guide/images/)
+- 시뮬 점검·정리 도구 (`gz_check.py`, `stop_sim.sh`)와 화면 캡처 4장 (2-우리가한것/실행방법/images/)
 - 시뮬 보행 — 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 빌려 쓰는 `ik_server.py`와
   삼각보행 `gait_node`. 평지 직진 18.6 mm/s, 보폭 상한으로 큰 명령에서도 멈추지 않음.
   공식 IK와 URDF 치수가 25mm 어긋나는 것을 `calibrate_signs.py`로 확인
@@ -64,26 +64,32 @@ related: [doc-conventions]
   센서 프레임은 `<gz_frame_id>`로 URDF 링크 이름에 맞췄다.
   라이다 최소 거리만 0.02 대신 0.05 m다 — 시뮬에서는 라이다가 자기 하우징을 보기 때문이다.
   이 체인을 붙인 뒤 상태 추정 오차가 29% → **1.5%**로 좋아졌다
-- 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
+- 원격 화면 보기 가이드 (2-우리가한것/실행방법/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed
+- **폴더 구조를 다섯 개로 단순화** — 번호가 붙은 한국어 이름으로 바꿨다.
+  `1-따라하기`(공식 재현) · `2-우리가한것`(실험 + 실행방법) · `3-사실과출처`(사실 + 근거) ·
+  `4-메모`(확정 전) · `5-막힌것`(오래 막힌 문제). 문서 폴더 6개가 5개로 줄고,
+  `docs/`·`reference/`·`drafts/`·`experiments/`·`reproduce/`·`guide/`가 여기로 흡수됐다.
+  규칙 문서 2개는 루트 `규칙.md` 하나로 합쳤다
+- ISSUE-0001 기록 — Fortress에서 gz_ros2_control을 붙이면 시뮬이 멈춘다 (우회 중)
 - **개발 컨테이너를 Ubuntu 22.04 + ROS 2 Humble로 되돌림** — 실기체·공식 위키와 같은 배포판.
   Isaac Sim은 5.1 (22.04의 Python 3.10과 맞는다). Gazebo는 Fortress.
-  24.04/Jazzy 판은 `docker/Dockerfile.jazzy`로 남겨 뒀다 (그 환경의 결과는 experiments/에 기록)
+  24.04/Jazzy 판은 `docker/Dockerfile.jazzy`로 남겨 뒀다 (그 환경의 결과는 2-우리가한것/에 기록)
 - 문서 구조 재편 — 폴더를 역할별로 나눴다.
-  `docs/`(확정된 사실·규칙) · `reproduce/`(공식 튜토리얼 재현) · `experiments/`(우리가 해 본 것) ·
-  `reference/`(외부 자료 출처) · `drafts/`(확정 전). 공식 재현과 우리 실험을 섞지 않는다
+  `3-사실과출처/`(확정된 사실·규칙) · `1-따라하기/`(공식 튜토리얼 재현) · `2-우리가한것/`(우리가 해 본 것) ·
+  `3-사실과출처/`(외부 자료 출처) · `4-메모/`(확정 전). 공식 재현과 우리 실험을 섞지 않는다
 - 번역·재현의 기준 문서를 **Jetson Nano판 위키**로 명시 (Ubuntu 22.04 + ROS 2 Humble, 12장)
-- `sources/`를 `reference/`로 옮기고 추적 대상에 포함. 원문 스냅샷만 `reference/snapshots/`로 제외
-- 확정 전 문서 5개(03·04·05·06·13)를 `drafts/`로 이동. 삭제하지 않는다
-- 결정 기록(`docs/decisions/`)을 저장소에서 제외 — 로컬 보관. 그래프 검사는 `adr-` 참조를 건너뛴다
-- 문서 정리 — 확인한 사실만 모은 `docs/14-findings.md` 신설, 출처는 `reference/` 폴더로 분리.
+- `sources/`를 `3-사실과출처/`로 옮기고 추적 대상에 포함. 원문 스냅샷만 `3-사실과출처/snapshots/`로 제외
+- 확정 전 문서 5개(03·04·05·06·13)를 `4-메모/`로 이동. 삭제하지 않는다
+- 결정 기록(`결정기록/`)을 저장소에서 제외 — 로컬 보관. 그래프 검사는 `adr-` 참조를 건너뛴다
+- 문서 정리 — 확인한 사실만 모은 `3-사실과출처/확인한사실.md` 신설, 출처는 `3-사실과출처/` 폴더로 분리.
   개인·팀·고객사 명칭 제거. 문의 문안 초안 삭제.
   확정되지 않았거나 지난 문서는 상태로 구분 (03·04·13 archived, 06 draft)
 - URDF 질량과 공시 무게 비교를 정정 — "1.66 kg은 실측 3.2 kg의 52%"는 오해를 준다.
   공시 3.2 kg은 상품 페이지의 "Product weight (Ultimate Kit)", 즉 조립 완제품 무게이고,
   URDF에는 배터리·컨트롤러 링크가 아예 없으며 다리 서보 18개(HX-35HM 71g×18=1.278kg)보다
-  다리 전체 질량(0.424kg)이 가볍다. 키트 등급 차이로는 설명되지 않는다 (docs/02)
+  다리 전체 질량(0.424kg)이 가볍다. 키트 등급 차이로는 설명되지 않는다 (3-사실과출처/02)
 - 팀 목표를 개념 실증 데모에서 교육자료 제작(따라하기·한국어화·강의 영상)으로 전환 — ADR-0004.
   젠가 적층은 검토했던 안으로 격하, 시뮬레이션은 송연이팀 담당
 - 개발 컨테이너를 ROS 2 Humble(22.04)에서 **Jazzy(24.04) + Gazebo Harmonic**으로 전환 — ADR-0005.
