@@ -73,6 +73,8 @@ related: [doc-rules]
   `docs/`·`reference/`·`drafts/`·`experiments/`·`reproduce/`·`guide/`가 여기로 흡수됐다.
   규칙 문서 2개는 루트 `규칙.md` 하나로 합쳤다
 - ISSUE-0001 기록 — Fortress에서 gz_ros2_control을 붙이면 시뮬이 멈춘다 (우회 중)
+- Isaac Sim 5.1 이미지 빌드 완료 (`rospider-isaac:humble`, 9.5GB) — 5.1은 Python 3.11을 요구해
+  deadsnakes로 3.11을 따로 넣고 그 인터프리터로 venv를 만든다. ROS는 3.10 그대로 둔다
 - **개발 컨테이너를 Ubuntu 22.04 + ROS 2 Humble로 되돌림** — 실기체·공식 위키와 같은 배포판.
   Isaac Sim은 5.1 (22.04의 Python 3.10과 맞는다). Gazebo는 Fortress.
   24.04/Jazzy 판은 `docker/Dockerfile.jazzy`로 남겨 뒀다 (그 환경의 결과는 2-우리가한것/에 기록)
