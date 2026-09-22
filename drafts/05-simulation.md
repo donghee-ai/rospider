@@ -2,7 +2,7 @@
 id: doc-simulation
 title: 시뮬레이션
 type: design
-status: active
+status: draft
 updated: 2026-09-18
 tags: [gazebo, mujoco, isaac, urdf]
 related: [doc-hardware, adr-0002, guide-setup-ko]
@@ -124,4 +124,4 @@ RTX GPU와 nvidia-container-toolkit이 필요하고 컨테이너 이미지가 �
 
 시뮬에서 **반드시 먼저 측정할 것**: 팔을 최대로 뻗었을 때 몸통이 실제로 얼마나
 기우는가. 이 값이 재검출 루프가 필요한지, 초기 캘리브레이션 한 번으로 끝나는지를
-가른다. [04-architecture](04-architecture.md)의 정렬 전략이 여기에 달려 있다.
+가른다. [04-architecture](../docs/04-architecture.md)의 정렬 전략이 여기에 달려 있다.

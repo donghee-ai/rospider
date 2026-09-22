@@ -2,7 +2,7 @@
 id: doc-scenario
 title: 젠가 시나리오
 type: design
-status: archived
+status: draft
 updated: 2026-09-22
 tags: [jenga, task, metrics]
 related: [doc-overview, doc-architecture, doc-roadmap, adr-0004]

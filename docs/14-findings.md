@@ -5,7 +5,7 @@ type: reference
 status: active
 updated: 2026-09-22
 tags: [findings, urdf, sensor, simulation, purchase]
-related: [doc-hardware, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-simulation, guide-simulation-ko, index-sources]
+related: [doc-hardware, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-simulation, guide-simulation-ko, index-reference]
 ---
 
 # 14. 확인한 사실

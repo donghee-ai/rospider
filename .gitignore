@@ -5,7 +5,7 @@ ws/src/*
 !ws/src/.gitkeep
 !ws/src/README.md
 !ws/src/rospider_sim/
-reference/
+reference/snapshots/
 __pycache__/
 *.pyc
 ws/hiwonder_rospider/

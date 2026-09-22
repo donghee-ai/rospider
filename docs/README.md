@@ -5,15 +5,22 @@ type: index
 status: active
 updated: 2026-09-22
 tags: [index, design]
-related: [index-root, index-issues, index-history, doc-schema, doc-references]
+related: [index-root, index-issues, index-history, doc-schema, doc-references, index-drafts, index-reproduce, index-experiments, index-reference]
 ---
 
 # docs/
 
 프로젝트 설계·조사 문서.
 
-**확인한 사실만 보려면 [14-findings](14-findings.md)**, 출처는 [sources/](../sources/).
-`archived`·`draft` 문서는 확정되지 않았거나 지난 기록이다 — 사실로 인용하지 말 것.
+**여기에는 확정된 것만 둔다.** 확정 전 문서는 [drafts/](../drafts/)에 있다.
+
+| 찾는 것 | 어디 |
+| --- | --- |
+| 확인한 사실 | [14-findings](14-findings.md) |
+| 자료 출처 | [reference/](../reference/) |
+| 공식 튜토리얼 재현 | [reproduce/](../reproduce/) |
+| 우리가 해 본 것 | [experiments/](../experiments/) |
+| 확정 전 설계·계획 | [drafts/](../drafts/) |
 
 ## 문서
 
@@ -21,17 +28,12 @@ related: [index-root, index-issues, index-history, doc-schema, doc-references]
 | --- | --- | --- | --- |
 | `doc-overview` | [01-overview](01-overview.md) | 3대 과제, 범위, 확정·미정 사항 | active |
 | `doc-hardware` | [02-hardware](02-hardware.md) | ROSpider 사양과 제약 | active |
-| `doc-scenario` | [03-scenario](03-scenario.md) | 젠가 태스크, 성공 기준 (검토했던 안) | archived |
-| `doc-architecture` | [04-architecture](04-architecture.md) | 제어 계층, 스킬 인터페이스 | archived |
-| `doc-simulation` | [05-simulation](05-simulation.md) | Gazebo / MuJoCo / Isaac | active |
-| `doc-roadmap` | [06-roadmap](06-roadmap.md) | 9/22 미팅(M0), 마일스톤, 리스크 | draft |
 | `doc-references` | [07-references](07-references.md) | 참고 저장소와 논문 | active |
 | `doc-conventions` | [08-conventions](08-conventions.md) | 폴더·ROS 패키지 규칙 | active |
 | `doc-schema` | [09-doc-schema](09-doc-schema.md) | 문서 스키마와 작성 규약 | active |
 | `doc-kit-comparison` | [10-kit-comparison](10-kit-comparison.md) | 키트 4종 가격·구성, 문의 문안 | active |
 | `doc-controller-comparison` | [11-controller-comparison](11-controller-comparison.md) | 컨트롤러 5종, 보유 Dev Kit 활용안 | active |
 | `doc-localization-plan` | [12-localization-plan](12-localization-plan.md) | 튜토리얼 목차, 한국어화·영상 워크플로 | active |
-| `doc-m0-brief` | [13-m0-brief](13-m0-brief.md) | 미팅용 한 장 요약 | archived |
 | `doc-findings` | [14-findings](14-findings.md) | **확인한 사실만 모은 문서** (출처 포함) | active |
 
 ## 하위 폴더

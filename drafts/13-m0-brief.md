@@ -2,7 +2,7 @@
 id: doc-m0-brief
 title: M0 미팅 요약 (9/22)
 type: design
-status: archived
+status: draft
 updated: 2026-09-22
 tags: [meeting, decision, purchase, research]
 related: [doc-roadmap, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, guide-simulation-ko]
@@ -18,9 +18,9 @@ related: [doc-roadmap, doc-kit-comparison, doc-controller-comparison, doc-locali
 
 | 무엇을 | 어떻게 | 결과 |
 | --- | --- | --- |
-| 키트 4등급 | 상점 상품 데이터 24개 변형 + 포장 목록 이미지 4장 판독 | [10-kit-comparison](10-kit-comparison.md) |
-| 컨트롤러 5종 | 제조사 공식 사양·가격, 위키 컨트롤러판 3종 비교 | [11-controller-comparison](11-controller-comparison.md) |
-| 공식 교재 전체 | 11장 73절을 장별로 분량·이미지·코드·필요 장비까지 셈 | [12-localization-plan](12-localization-plan.md) |
+| 키트 4등급 | 상점 상품 데이터 24개 변형 + 포장 목록 이미지 4장 판독 | [10-kit-comparison](../docs/10-kit-comparison.md) |
+| 컨트롤러 5종 | 제조사 공식 사양·가격, 위키 컨트롤러판 3종 비교 | [11-controller-comparison](../docs/11-controller-comparison.md) |
+| 공식 교재 전체 | 11장 73절을 장별로 분량·이미지·코드·필요 장비까지 셈 | [12-localization-plan](../docs/12-localization-plan.md) |
 | 공식 저장소·URDF | 실물을 내려받아 열어 봄 | 아래 4절 |
 | 시뮬레이터 3종 | 도커로 직접 올려서 걷기·센서·지도까지 돌려 봄 | [SIMULATION.md](../guide/ko/SIMULATION.md) |
 
@@ -114,7 +114,7 @@ B는 **Hiwonder가 시스템 이미지를 따로 주는지**에 달려 있습니
 | **교재 번역·영상화 허락** | **우리 결과물 전체의 전제** |
 | 납기·형식 | 이게 없으면 일정을 못 세웁니다 |
 
-영문 문안은 [11-controller-comparison](11-controller-comparison.md) 4절에 준비돼 있습니다.
+영문 문안은 [11-controller-comparison](../docs/11-controller-comparison.md) 4절에 준비돼 있습니다.
 
 **오늘 결론이 안 나면, "언제까지 정한다"만이라도 정해 주십시오.**
 실기체 도착이 10월 2주차라고 들었는데, 주문이 밀리는 만큼 뒤 일정이 그대로 밀립니다.

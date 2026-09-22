@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-22
 tags: [project, entry]
-related: [index-agents, doc-overview, log-changelog, index-docs, index-guide, index-docker, index-packages, index-tools, guide-simulation-ko, doc-findings, index-sources]
+related: [index-agents, doc-overview, log-changelog, index-docs, index-guide, index-docker, index-packages, index-tools, guide-simulation-ko, doc-findings, index-reference, index-reproduce, index-experiments, index-drafts]
 ---
 
 # rospider
@@ -15,7 +15,7 @@ Hiwonder ROSpider 헥사포드(18DOF + 6DOF 팔)의 공식 자료를 따라하�
 
 내부 검토용 문서. 외부 배포하지 않음.
 
-**확인한 사실만 보려면 [docs/14-findings](docs/14-findings.md), 출처는 [sources/](sources/).**
+**확인한 사실만 보려면 [docs/14-findings](docs/14-findings.md), 출처는 [reference/](reference/).**
 
 > **AI 에이전트는 [AGENTS.md](AGENTS.md)부터 읽으세요.**
 
@@ -23,6 +23,17 @@ Hiwonder ROSpider 헥사포드(18DOF + 6DOF 팔)의 공식 자료를 따라하�
 
 **[ONBOARDING.md](ONBOARDING.md) 부터 읽으세요.** ROS나 도커가 처음이어도
 따라 할 수 있게 써 뒀습니다. 30분~1시간.
+
+## 폴더
+
+| 폴더 | 무엇이 있나 |
+| --- | --- |
+| [docs/](docs/) | **확정된 것** — 사실, 규칙, 조사 결과 |
+| [reproduce/](reproduce/) | 공식 튜토리얼을 그대로 따라한 기록 (번역·영상의 원본) |
+| [experiments/](experiments/) | 공식에 없는데 우리가 해 본 것 |
+| [reference/](reference/) | 외부 자료 출처 — 위키, 상품 페이지, 저장소 |
+| [guide/](guide/) | 실행 절차서 (한국어·영문) |
+| [drafts/](drafts/) | **확정 전** — 사실로 인용하지 말 것 |
 
 ## 문서
 
@@ -35,13 +46,9 @@ Hiwonder ROSpider 헥사포드(18DOF + 6DOF 팔)의 공식 자료를 따라하�
 | [CHANGELOG](CHANGELOG.md) | 원장. 기능 추가·제거 전체 기록 |
 | [01-overview](docs/01-overview.md) | 프로젝트 범위, 확정 사항, 미정 사항 |
 | [02-hardware](docs/02-hardware.md) | ROSpider 스펙, 컨트롤러, 제약 |
-| [03-scenario](docs/03-scenario.md) | 젠가 시나리오 (검토했던 안, archived) |
-| [04-architecture](docs/04-architecture.md) | 제어 계층 (검토했던 안, archived) |
-| [05-simulation](docs/05-simulation.md) | Gazebo / MuJoCo / Isaac Sim 판단과 이식 절차 |
-| [06-roadmap](docs/06-roadmap.md) | 마일스톤, 리스크 (날짜 미확정, draft) |
 | [07-references](docs/07-references.md) | 참고 저장소와 문헌 |
 | **[14-findings](docs/14-findings.md)** | **확인한 사실만 모은 문서** |
-| [sources/](sources/) | 자료 출처 — 위키·상품 페이지·저장소·산출물 |
+| [reference/](reference/) | 자료 출처 — 위키·상품 페이지·저장소·산출물 |
 | [08-conventions](docs/08-conventions.md) | 저장소 규칙. 폴더, 기록 체계, ROS 패키지 |
 | [09-doc-schema](docs/09-doc-schema.md) | 문서 스키마와 폴더별 작성 규약 |
 | [10-kit-comparison](docs/10-kit-comparison.md) | 키트 등급별 구성·가격과 기대효과 |

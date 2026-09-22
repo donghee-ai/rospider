@@ -1,5 +1,5 @@
 ---
-id: index-sources
+id: index-reference
 title: 자료 출처
 type: index
 status: active
@@ -8,7 +8,7 @@ tags: [sources, links, data]
 related: [index-root, doc-findings, doc-references, doc-kit-comparison, doc-controller-comparison, doc-localization-plan]
 ---
 
-# sources/
+# reference/
 
 **어떤 자료를 어디서 가져왔는지.** 확인한 사실은 [docs/14-findings](../docs/14-findings.md)에 있고,
 여기에는 그 근거의 출처만 모은다.

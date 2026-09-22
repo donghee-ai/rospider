@@ -1,11 +1,11 @@
 ---
-id: src-datasets
+id: ref-datasets
 title: 우리가 만든 자료
 type: reference
 status: active
 updated: 2026-09-22
 tags: [artifact, build, source]
-related: [index-sources, doc-findings, guide-simulation-ko, pkg-sim]
+related: [index-reference, doc-findings, guide-simulation-ko, pkg-sim]
 ---
 
 # 우리가 만든 자료

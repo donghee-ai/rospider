@@ -67,8 +67,14 @@ related: [doc-conventions]
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed
+- 문서 구조 재편 — 폴더를 역할별로 나눴다.
+  `docs/`(확정된 사실·규칙) · `reproduce/`(공식 튜토리얼 재현) · `experiments/`(우리가 해 본 것) ·
+  `reference/`(외부 자료 출처) · `drafts/`(확정 전). 공식 재현과 우리 실험을 섞지 않는다
+- 번역·재현의 기준 문서를 **Jetson Nano판 위키**로 명시 (Ubuntu 22.04 + ROS 2 Humble, 12장)
+- `sources/`를 `reference/`로 옮기고 추적 대상에 포함. 원문 스냅샷만 `reference/snapshots/`로 제외
+- 확정 전 문서 5개(03·04·05·06·13)를 `drafts/`로 이동. 삭제하지 않는다
 - 결정 기록(`docs/decisions/`)을 저장소에서 제외 — 로컬 보관. 그래프 검사는 `adr-` 참조를 건너뛴다
-- 문서 정리 — 확인한 사실만 모은 `docs/14-findings.md` 신설, 출처는 `sources/` 폴더로 분리.
+- 문서 정리 — 확인한 사실만 모은 `docs/14-findings.md` 신설, 출처는 `reference/` 폴더로 분리.
   개인·팀·고객사 명칭 제거. 문의 문안 초안 삭제.
   확정되지 않았거나 지난 문서는 상태로 구분 (03·04·13 archived, 06 draft)
 - URDF 질량과 공시 무게 비교를 정정 — "1.66 kg은 실측 3.2 kg의 52%"는 오해를 준다.

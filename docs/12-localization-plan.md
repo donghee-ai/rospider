@@ -5,7 +5,7 @@ type: design
 status: active
 updated: 2026-09-19
 tags: [localization, tutorial, video, education]
-related: [doc-overview, doc-kit-comparison, doc-controller-comparison, doc-roadmap, adr-0004, src-official-wiki]
+related: [doc-overview, doc-kit-comparison, doc-controller-comparison, doc-roadmap, adr-0004, ref-official-wiki]
 ---
 
 # 12. 한국어화·강의 계획

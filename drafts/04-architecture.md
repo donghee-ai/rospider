@@ -2,7 +2,7 @@
 id: doc-architecture
 title: 시스템 구조
 type: design
-status: archived
+status: draft
 updated: 2026-09-22
 tags: [control, arm, openclaw]
 related: [doc-hardware, doc-scenario, adr-0003]

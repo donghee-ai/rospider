@@ -1,11 +1,11 @@
 ---
-id: src-official-wiki
+id: ref-official-wiki
 title: 공식 위키
 type: reference
 status: active
 updated: 2026-09-22
 tags: [wiki, tutorial, source]
-related: [index-sources, doc-localization-plan, doc-findings]
+related: [index-reference, doc-localization-plan, doc-findings]
 ---
 
 # 공식 튜토리얼 위키

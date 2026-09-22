@@ -14,7 +14,7 @@ related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-compariso
 여기서 키트와 컨트롤러가 정해져야 주문이 나가고 실기체 일정이 잡힌다.
 최종 납기는 미확인이라 M4 이후 날짜는 비워 둔다.
 
-이전 계획(젠가 데모 3주 계획)은 [ADR-0004](decisions/ADR-0004-education-materials-pivot.md)로
+이전 계획(젠가 데모 3주 계획)은 [ADR-0004](../docs/decisions/ADR-0004-education-materials-pivot.md)로
 폐기했다. 커밋 `e7ff7ae`에 남아 있다.
 
 ## 마일스톤
@@ -35,9 +35,9 @@ related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-compariso
 
 ### W1 (9/19 ~ 9/22) — 미팅 준비
 
-- [x] 키트 비교 ([10-kit-comparison](10-kit-comparison.md))
-- [x] 컨트롤러 비교 ([11-controller-comparison](11-controller-comparison.md))
-- [x] 튜토리얼 목차·한국어화 계획 ([12-localization-plan](12-localization-plan.md))
+- [x] 키트 비교 ([10-kit-comparison](../docs/10-kit-comparison.md))
+- [x] 컨트롤러 비교 ([11-controller-comparison](../docs/11-controller-comparison.md))
+- [x] 튜토리얼 목차·한국어화 계획 ([12-localization-plan](../docs/12-localization-plan.md))
 - [x] 미팅용 요약 1장 ([13-m0-brief](13-m0-brief.md))
 - [ ] Hiwonder·공급처 문의 문안 확정
 
@@ -58,7 +58,7 @@ related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-compariso
 
 - [ ] 1장 따라하기 → 브링업 (M3)
 - [ ] P1 순서로 검증 → 번역 → 검수 → 영상
-- [ ] 막힌 문제는 [issues/](issues/)에 기록
+- [ ] 막힌 문제는 [issues/](../docs/issues/)에 기록
 
 ## 병렬 트랙
 

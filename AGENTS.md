@@ -3,7 +3,7 @@ id: index-agents
 title: AI 에이전트 진입점
 type: index
 status: active
-updated: 2026-09-19
+updated: 2026-09-22
 tags: [agent, navigation, knowledge-graph]
 related: [index-root, doc-schema, doc-conventions, index-claude]
 ---
@@ -16,6 +16,19 @@ related: [index-root, doc-schema, doc-conventions, index-claude]
 `related` 필드가 엣지다. 모든 폴더에는 진입점 `README.md`가 있다.
 
 ---
+
+## 폴더 (2026-09-22 재편)
+
+| 폴더 | 무엇 | 인용해도 되나 |
+| --- | --- | --- |
+| `docs/` | 확정된 사실·규칙 | 예 |
+| `reproduce/` | 공식 튜토리얼 재현 기록 | 예 |
+| `experiments/` | 우리가 따로 해 본 것 | 예 (환경 차이 명시할 것) |
+| `reference/` | 외부 자료 출처 | 예 |
+| `drafts/` | 확정 전 설계·계획 | **아니오** |
+| `docs/decisions/` | 결정 기록 (저장소에 없음, 로컬 보관) | 로컬에서만 |
+
+**공식 자료 재현과 우리 실험을 섞지 않는다.** 강의 자료는 `reproduce/`만 쓴다.
 
 ## 1. 프로젝트 한 문단
 

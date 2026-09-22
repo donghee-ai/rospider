@@ -1,11 +1,11 @@
 ---
-id: src-repositories
+id: ref-repositories
 title: 저장소
 type: reference
 status: active
 updated: 2026-09-22
 tags: [repo, source, code]
-related: [index-sources, doc-findings, doc-references, pkg-sim]
+related: [index-reference, doc-findings, doc-references, pkg-sim]
 ---
 
 # 저장소

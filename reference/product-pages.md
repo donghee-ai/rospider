@@ -1,11 +1,11 @@
 ---
-id: src-product-pages
+id: ref-product-pages
 title: 상품·부품 페이지
 type: reference
 status: active
 updated: 2026-09-22
 tags: [price, spec, source]
-related: [index-sources, doc-kit-comparison, doc-controller-comparison, doc-hardware, doc-findings]
+related: [index-reference, doc-kit-comparison, doc-controller-comparison, doc-hardware, doc-findings]
 ---
 
 # 상품·부품 페이지

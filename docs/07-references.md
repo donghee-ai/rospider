@@ -5,19 +5,19 @@ type: reference
 status: active
 updated: 2026-09-22
 tags: [repos, papers]
-related: [doc-simulation, doc-architecture, index-sources, src-repositories, src-official-wiki, src-product-pages, src-datasets]
+related: [doc-simulation, doc-architecture, index-reference, ref-repositories, ref-official-wiki, ref-product-pages, ref-datasets]
 ---
 
 # 07. 참고 자료
 
-**출처 목록은 [sources/](../sources/)로 옮겼다.** 여기에는 설계에 참고한 코드·논문만 남긴다.
+**출처 목록은 [reference/](../reference/)로 옮겼다.** 여기에는 설계에 참고한 코드·논문만 남긴다.
 
 | 찾는 것 | 어디 |
 | --- | --- |
-| 공식 위키 주소·장 구성 | [sources/official-wiki](../sources/official-wiki.md) |
-| 가격·사양 출처 | [sources/product-pages](../sources/product-pages.md) |
-| 저장소와 참조 파일 | [sources/repositories](../sources/repositories.md) |
-| 우리가 만든 산출물 | [sources/datasets](../sources/datasets.md) |
+| 공식 위키 주소·장 구성 | [reference/official-wiki](../reference/official-wiki.md) |
+| 가격·사양 출처 | [reference/product-pages](../reference/product-pages.md) |
+| 저장소와 참조 파일 | [reference/repositories](../reference/repositories.md) |
+| 우리가 만든 산출물 | [reference/datasets](../reference/datasets.md) |
 
 ## 핵심
 
