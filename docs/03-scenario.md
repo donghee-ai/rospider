@@ -2,8 +2,8 @@
 id: doc-scenario
 title: 젠가 시나리오
 type: design
-status: active
-updated: 2026-09-19
+status: archived
+updated: 2026-09-22
 tags: [jenga, task, metrics]
 related: [doc-overview, doc-architecture, doc-roadmap, adr-0004]
 ---
@@ -84,7 +84,7 @@ related: [doc-overview, doc-architecture, doc-roadmap, adr-0004]
 
 ## 성공 기준 (우리가 제안)
 
-로보시지가 기준을 주지 않으므로 먼저 제안하고 승인받는다. 이걸 먼저 고정해야
+공급처가 기준을 주지 않으므로 먼저 제안하고 승인받는다. 이걸 먼저 고정해야
 나중에 평가가 흔들리지 않는다.
 
 | 지표 | 정의 | 목표 |
@@ -116,5 +116,5 @@ related: [doc-overview, doc-architecture, doc-roadmap, adr-0004]
 1층을 올리는 받침판에 1~2mm 깊이 홈을 파두면 1층 정렬 오차가 사라져
 3층 성공률이 크게 오른다. 데모 세팅으로 흔히 쓰는 방법이다.
 
-다만 순수 자율 파지 능력을 보여주는 것은 아니므로 **로보시지와 먼저 합의**하고
+다만 순수 자율 파지 능력을 보여주는 것은 아니므로 **공급처와 먼저 합의**하고
 쓸 것. 합의되면 홈 있는 판과 없는 판 양쪽 성적을 다 기록해 두면 좋다.

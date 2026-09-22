@@ -5,7 +5,7 @@ type: design
 status: active
 updated: 2026-09-20
 tags: [rospider, kit, price, purchase]
-related: [doc-hardware, doc-controller-comparison, doc-localization-plan, doc-roadmap, doc-m0-brief, adr-0004]
+related: [doc-hardware, doc-controller-comparison, doc-localization-plan, doc-roadmap, doc-m0-brief, adr-0004, src-product-pages]
 ---
 
 # 10. 키트 등급 비교
@@ -59,18 +59,17 @@ related: [doc-hardware, doc-controller-comparison, doc-localization-plan, doc-ro
 
 ---
 
-## 3. 미확인과 문의
+## 3. 미확인
 
-| 물을 것 | 왜 필요한가 | 누구에게 |
-| --- | --- | --- |
-| 팔·LiDAR·배터리가 전 등급 공통인지 | 아니면 등급 선택이 완전히 달라진다 | Hiwonder |
-| Ultimate에 음성 박스도 들어가는지 | 들어가면 9장 전 절을 덮는다 | Hiwonder |
-| 음성 박스 단품 판매가 | Ultimate + 단품으로 전 절 커버 가능한지 | Hiwonder |
-| "Without Controller" 포함물 (SSD·팬·전원 케이블) | 보유 Dev Kit 활용안의 전제 | Hiwonder |
-| 튜토리얼 번역·영상화 허락 | 우리 산출물 전체의 전제 | Hiwonder |
-| 살 등급·대수·결제 주체 | 발주 | 로보시지 |
+| 확인해야 할 것 | 왜 필요한가 |
+| --- | --- |
+| 팔·LiDAR·배터리가 전 등급 공통인지 | 아니면 등급 선택이 완전히 달라진다 |
+| Ultimate에 음성 박스도 들어가는지 | 들어가면 9장 전 절을 덮는다 |
+| 음성 박스 단품 판매가 | Ultimate + 단품으로 전 절 커버 가능한지 |
+| "Without Controller" 포함물 (SSD·팬·전원 케이블) | 보유 Dev Kit 활용안의 전제 |
+| 튜토리얼 번역·영상화 허락 | 우리 산출물 전체의 전제 |
 
-컨트롤러 관련 문의와 영문 문안은 [11-controller-comparison](11-controller-comparison.md) 4절에 모았다.
+컨트롤러 쪽 미확인 항목은 [11-controller-comparison](11-controller-comparison.md) 참조.
 
 ---
 

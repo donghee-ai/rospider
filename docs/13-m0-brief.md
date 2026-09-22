@@ -2,7 +2,7 @@
 id: doc-m0-brief
 title: M0 미팅 요약 (9/22)
 type: design
-status: active
+status: archived
 updated: 2026-09-22
 tags: [meeting, decision, purchase, research]
 related: [doc-roadmap, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, guide-simulation-ko]
@@ -112,7 +112,7 @@ B는 **Hiwonder가 시스템 이미지를 따로 주는지**에 달려 있습니
 | "컨트롤러 없이" 버전 구성품 | B안의 전제 |
 | 시스템 이미지 단독 제공 여부 | B안의 전제 |
 | **교재 번역·영상화 허락** | **우리 결과물 전체의 전제** |
-| 납기·형식 (포스코이엔씨) | 이게 없으면 일정을 못 세웁니다 |
+| 납기·형식 | 이게 없으면 일정을 못 세웁니다 |
 
 영문 문안은 [11-controller-comparison](11-controller-comparison.md) 4절에 준비돼 있습니다.
 

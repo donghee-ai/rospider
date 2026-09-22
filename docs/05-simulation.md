@@ -24,7 +24,7 @@ find . -name "*.urdf*" -o -name "*.xacro" | head -50
 find . -name "*.stl" -o -name "*.dae" | head -20
 ```
 
-없거나 불완전하면 즉시 로보시지에 요청한다. 함께 받아야 할 것:
+없거나 불완전하면 공급처에 요청한다. 함께 받아야 할 것:
 
 - URDF/xacro 본체
 - 메시 파일 (STL / OBJ / DAE)

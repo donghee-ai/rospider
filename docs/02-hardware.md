@@ -51,7 +51,7 @@ related: [doc-overview, doc-architecture, doc-simulation, doc-kit-comparison, do
 ## 컨트롤러
 
 **미확정** ([adr-0004](decisions/ADR-0004-education-materials-pivot.md)). 후보 비교와 권고는
-[11-controller-comparison](11-controller-comparison.md). 명기팀은 Orin Nano Developer Kit 2대를 보유하고 있다.
+[11-controller-comparison](11-controller-comparison.md). Orin Nano Developer Kit 2대를 보유하고 있다.
 
 초기에 "젯슨 나노 8GB"로 전달됐으나 그런 조합은 존재하지 않는다. Jetson Nano는
 2GB/4GB만 출시됐고, 제품 페이지의 8GB 옵션은 Orin Nano Super 또는 Orin NX다.

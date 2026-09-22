@@ -28,7 +28,7 @@ related: [doc-conventions, index-decisions]
 - 한국어·영문 재현 가이드
 - 팀원 온보딩 문서, 협업 규칙, PR·이슈 템플릿, CI 위생 검사
 - 저장소 규칙 (폴더 구조, 원장, 이슈 기록, ROS 패키지 명명)
-- 키트 등급 비교 (docs/10) — 변형 24개 가격, 포장 목록 이미지 기반 구성 차이, Hiwonder·로보시지 문의 문안
+- 키트 등급 비교 (docs/10) — 변형 24개 가격, 포장 목록 이미지 기반 구성 차이
 - 컨트롤러 비교 (docs/11) — 5종 사양·가격, 보유 Orin Nano Dev Kit 활용안과 리스크
 - 한국어화·강의 계획 (docs/12) — 공식 위키 11장 73절 목차, 난이도·영상 우선순위, 워크플로
 - ADR-0004 방향 전환 기록
@@ -67,6 +67,9 @@ related: [doc-conventions, index-decisions]
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed
+- 문서 정리 — 확인한 사실만 모은 `docs/14-findings.md` 신설, 출처는 `sources/` 폴더로 분리.
+  개인·팀·고객사 명칭 제거. 문의 문안 초안 삭제.
+  확정되지 않았거나 지난 문서는 상태로 구분 (03·04·13 archived, 06 draft)
 - URDF 질량과 공시 무게 비교를 정정 — "1.66 kg은 실측 3.2 kg의 52%"는 오해를 준다.
   공시 3.2 kg은 상품 페이지의 "Product weight (Ultimate Kit)", 즉 조립 완제품 무게이고,
   URDF에는 배터리·컨트롤러 링크가 아예 없으며 다리 서보 18개(HX-35HM 71g×18=1.278kg)보다
@@ -84,7 +87,7 @@ related: [doc-conventions, index-decisions]
   공개 GitHub 브랜치는 `Jetson_Nano_ROS2` 하나, 팔 IK는 `.so` 바이너리만 공개
 - `.gitignore`와 `check_graph.py` 검사 제외에 `ws/hiwonder_rospider/` 추가 — 공식 저장소 클론 위치.
   제외하지 않으면 클론 안의 README가 front matter 오류를 낸다
-- 태스크를 용접에서 픽앤플레이스로 변경 — 로보시지 확인 결과 용접은 범위 밖
+- 태스크를 용접에서 픽앤플레이스로 변경 — 확인 결과 용접은 범위 밖
 - 컨트롤러를 Orin Nano Super 8GB로 확정 — "Jetson Nano 8GB"는 존재하지 않는 조합
 - 접촉 감지 방식 재검토 — 버스 서보가 전류·토크를 피드백하지 않아
   운동량 관측기 기반 추정 불가

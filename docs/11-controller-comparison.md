@@ -5,7 +5,7 @@ type: design
 status: active
 updated: 2026-09-20
 tags: [jetson, raspberry-pi, controller, purchase]
-related: [doc-hardware, doc-kit-comparison, doc-localization-plan, doc-roadmap, doc-m0-brief, adr-0004]
+related: [doc-hardware, doc-kit-comparison, doc-localization-plan, doc-roadmap, doc-m0-brief, adr-0004, src-product-pages]
 ---
 
 # 11. 컨트롤러 비교
@@ -109,38 +109,3 @@ Super 전환은 개발자 키트 블로그가 JetPack 6.1 + `nvpmodel -m 2`로, 
 | NVIDIA 레퍼런스 캐리어가 몸체·확장보드와 안 맞는다 | 장착 불가 | Hiwonder에 문의 |
 
 ---
-
-## 4. Hiwonder 문의 문안 (초안)
-
-```text
-Subject: ROSpider – kit contents, "Without Controller" option, and tutorial usage
-
-Hello Hiwonder team,
-
-We are preparing a Korean-language education program based on ROSpider
-(https://www.hiwonder.com/products/rospider). Could you confirm the following?
-
-1. Do all four kits include the 6DOF arm, the STL-19P D500 LiDAR, the STM32
-   sub-controller and the 11.1V battery? The packing-list images use the same
-   robot render for all kits.
-2. Does the Ultimate Kit include the WonderEcho Pro in addition to the
-   6-microphone array? Is the WonderEcho Pro sold separately, and at what price?
-3. For "Without Controller", what is included (SSD, cooling fan, power cable,
-   mounting parts)?
-4. We own two NVIDIA Jetson Orin Nano Developer Kits (reference carrier board).
-   Can they be mounted and powered in ROSpider as-is? Is the controller in your
-   "With Jetson Orin Nano Super" option an NVIDIA developer kit or a module on
-   your own carrier?
-5. Will you provide the ROSpider system image (Jetson Orin Nano version) to
-   "Without Controller" buyers? Which JetPack / L4T version is it based on, does
-   it support MAXN SUPER, and can it be written to an NVMe SSD on the NVIDIA
-   reference carrier?
-6. We plan to translate the official tutorials into Korean and produce lecture
-   videos for a partner company. Do we need written permission, and are there
-   conditions on redistribution?
-7. Shipping to Korea, lead time, and any education or volume discount.
-
-Thank you.
-```
-
-로보시지에는 등급·대수·결제 주체·도착일·납기를 묻는다 ([10-kit-comparison](10-kit-comparison.md) 3절).

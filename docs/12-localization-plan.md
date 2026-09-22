@@ -5,7 +5,7 @@ type: design
 status: active
 updated: 2026-09-19
 tags: [localization, tutorial, video, education]
-related: [doc-overview, doc-kit-comparison, doc-controller-comparison, doc-roadmap, adr-0004]
+related: [doc-overview, doc-kit-comparison, doc-controller-comparison, doc-roadmap, adr-0004, src-official-wiki]
 ---
 
 # 12. 한국어화·강의 계획
@@ -60,9 +60,9 @@ related: [doc-overview, doc-kit-comparison, doc-controller-comparison, doc-roadm
 
 - **P1**: 다른 장의 전제이거나 이 로봇만의 장면이 있는 장. 1(설치·굽기), 2(육족 보행), 5(SLAM), 8(팔 + 3D 비전)
 - **P2**: 범용 로봇 주제. 3, 6, 7, 11. 11장은 관심도가 높지만 외부 API가 자주 바뀐다
-- **P3**: 외부 문서(4), 한국어 동작 미확인(9), 시뮬레이션(10). 10장은 송연이팀과 겹치는지 먼저 조율한다
+- **P3**: 외부 문서(4), 한국어 동작 미확인(9), 시뮬레이션(10). 10장은 다른 팀과 겹치는지 먼저 조율한다
 
-포스코이엔씨가 원하는 주제 순서를 받으면 이 우선순위를 다시 매긴다.
+고객사가 원하는 주제 순서를 받으면 이 우선순위를 다시 매긴다.
 
 ---
 
@@ -121,7 +121,7 @@ related: [doc-overview, doc-kit-comparison, doc-controller-comparison, doc-roadm
 | 자막 | 한국어 SRT 별도 파일 |
 | 스크립트 | Markdown. 번역 문서의 해당 절을 링크 |
 
-길이, 나레이션 여부, 납품 파일 형식은 포스코이엔씨 요구가 미확인이다.
+길이, 나레이션 여부, 납품 파일 형식은 고객사 요구가 미확인이다.
 
 ---
 
@@ -130,10 +130,10 @@ related: [doc-overview, doc-kit-comparison, doc-controller-comparison, doc-roadm
 | 항목 | 누구에게 |
 | --- | --- |
 | Hiwonder 자료의 번역·재배포·영상화 허락 | Hiwonder ([10-kit-comparison](10-kit-comparison.md) 7절 7번) |
-| 포스코이엔씨가 원하는 형식·주제·납기 | 로보시지 |
+| 고객사가 원하는 형식·주제·납기 | 공급처 |
 | 9장·11장의 한국어 음성 동작 여부 | 실기체 검증 |
 | 4장 외부 문서(Aurora930 Pro 등)를 범위에 넣는지 | 팀 결정 |
-| 10장 시뮬레이션을 송연이팀과 어떻게 나누는지 | 송연이팀 |
+| 10장 시뮬레이션을 다른 팀과 어떻게 나누는지 | 다른 팀 |
 
 ---
 

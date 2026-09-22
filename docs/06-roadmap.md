@@ -2,7 +2,7 @@
 id: doc-roadmap
 title: 로드맵
 type: design
-status: active
+status: draft
 updated: 2026-09-22
 tags: [schedule, milestone, risk]
 related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-m0-brief]
@@ -22,12 +22,12 @@ related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-compariso
 | # | 마일스톤 | 목표일 | 완료 조건 |
 | --- | --- | --- | --- |
 | **M0** | **9/22 줌미팅** | **9/22 17:00** | 키트 등급·컨트롤러·대수 결정, 또는 결정 기한 확정 |
-| M1 | 문의 회신·보유 장비 점검 | 9/26 | Hiwonder·로보시지 회신 수령. 보유 Orin Nano 2대의 모듈 용량·펌웨어 확인 |
+| M1 | 문의 회신·보유 장비 점검 | 9/26 | 문의 회신 수령. 보유 Orin Nano 2대의 모듈 용량·펌웨어 확인 |
 | M2 | 로봇 없이 할 준비 | 10/2 | 원문 스냅샷, 용어집 초안, 1.1·1.2 초벌 번역(미검증), 검증 기록 양식 |
 | M3 | 실기체 브링업 | 도착 + 3일 | 1장 따라하기 완료 (이미지 굽기, 기본 사용, 원격 접속) |
 | M4 | P1 검증·번역 | 미정 | 1·2·5·8장 검증 기록과 한국어 문서 검수 완료 |
 | M5 | P1 영상 | 미정 | 1·2·5·8장 영상과 자막 |
-| M6 | 제공 | 미정 | 포스코이엔씨 제공. 형식·납기 미확인 |
+| M6 | 제공 | 미정 | 고객사 제공. 형식·납기 미확인 |
 
 실기체 도착은 기존에 들은 10월 2주차(10/5~10/11)를 가정한다. 주문이 확정되면 다시 확인한다.
 
@@ -39,7 +39,7 @@ related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-compariso
 - [x] 컨트롤러 비교 ([11-controller-comparison](11-controller-comparison.md))
 - [x] 튜토리얼 목차·한국어화 계획 ([12-localization-plan](12-localization-plan.md))
 - [x] 미팅용 요약 1장 ([13-m0-brief](13-m0-brief.md))
-- [ ] Hiwonder·로보시지 문의 문안 확정
+- [ ] Hiwonder·공급처 문의 문안 확정
 
 ### W2 (9/23 ~ 9/29) — 결정 반영
 
@@ -52,7 +52,7 @@ related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-compariso
 
 - [ ] 1.1 제품 소개, 1.2 하드웨어 소개 초벌 번역 (미검증 표시)
 - [ ] 영상 포맷 시범 1편 (로봇 없이 가능한 1.1 제품 소개)
-- [ ] 10장 시뮬레이션 범위를 송연이팀과 조율
+- [ ] 10장 시뮬레이션 범위 정리
 
 ### W4 이후 — 실기체
 
@@ -64,10 +64,6 @@ related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-compariso
 
 | 트랙 | 담당 | 비고 |
 | --- | --- | --- |
-| 따라하기·검증 | 명기팀 | 실기체 필요. 주 경로 |
-| 번역·용어집 | 명기팀 | 검증 통과 절부터 |
-| 영상 | 명기팀 | 검수 완료 절부터 |
-| 시뮬레이션 | 송연이팀 | 위키 10장과 겹치는지 조율 |
 
 ## 리스크
 

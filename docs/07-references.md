@@ -3,12 +3,21 @@ id: doc-references
 title: 참고 자료
 type: reference
 status: active
-updated: 2026-09-18
+updated: 2026-09-22
 tags: [repos, papers]
-related: [doc-simulation, doc-architecture]
+related: [doc-simulation, doc-architecture, index-sources, src-repositories, src-official-wiki, src-product-pages, src-datasets]
 ---
 
 # 07. 참고 자료
+
+**출처 목록은 [sources/](../sources/)로 옮겼다.** 여기에는 설계에 참고한 코드·논문만 남긴다.
+
+| 찾는 것 | 어디 |
+| --- | --- |
+| 공식 위키 주소·장 구성 | [sources/official-wiki](../sources/official-wiki.md) |
+| 가격·사양 출처 | [sources/product-pages](../sources/product-pages.md) |
+| 저장소와 참조 파일 | [sources/repositories](../sources/repositories.md) |
+| 우리가 만든 산출물 | [sources/datasets](../sources/datasets.md) |
 
 ## 핵심
 

@@ -19,9 +19,9 @@ related: [index-root, doc-schema, doc-conventions, index-claude]
 
 ## 1. 프로젝트 한 문단
 
-명기팀이 Hiwonder ROSpider 헥사포드(18DOF + 6DOF 팔)의 공식 자료를 (1) 전부 따라해 보고
-(2) 한국어화하고 (3) 강의 영상으로 만들어 포스코이엔씨에 제공한다. 로보시지 협력 캡스톤이다.
-시뮬레이션은 송연이팀 담당이다. 컨트롤러는 미확정이고, 명기팀은 Jetson Orin Nano
+Hiwonder ROSpider 헥사포드(18DOF + 6DOF 팔)의 공식 자료를 (1) 전부 따라해 보고
+(2) 한국어화하고 (3) 강의 영상으로 만든다.
+컨트롤러는 미확정이고, Jetson Orin Nano
 Developer Kit 2대를 보유하고 있다. 실기체 도착은 기존에 들은 10월 2주차이며 주문 확정 후
 다시 확인한다. **젠가 적층 데모는 검토했던 안이다** ([adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md)).
 
@@ -79,11 +79,8 @@ AGENTS.md              ← 지금 여기
 
 | 사실 | 근거 |
 | --- | --- |
-| 명기팀 과제는 공식 자료 따라하기·한국어화·강의 영상. 포스코이엔씨에 제공 | [adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md) |
 | 젠가 적층은 확정 목표가 아니다. 검토했던 안 | [adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md) |
-| 시뮬레이션은 송연이팀 담당 | [adr-0004](docs/decisions/ADR-0004-education-materials-pivot.md) |
 | 용접은 범위 밖 | [adr-0001](docs/decisions/ADR-0001-pick-and-place-scope.md) |
-| 컨트롤러는 미확정. 명기팀은 Jetson Orin Nano Developer Kit 2대 보유 | [doc-controller-comparison](docs/11-controller-comparison.md) |
 | "Jetson Nano 8GB"는 존재하지 않음 | [doc-hardware](docs/02-hardware.md) |
 | 판매 구성은 키트 4종 × 컨트롤러 6종. 가격은 키트 기본가 + 컨트롤러 추가금 | [doc-kit-comparison](docs/10-kit-comparison.md) |
 | 포장 목록 이미지상 키트 간 차이는 카메라(단안/뎁스)와 음성 모듈(없음/WonderEcho Pro/6마이크). 팔·LiDAR 공통 여부는 미확인 | [doc-kit-comparison](docs/10-kit-comparison.md) |
@@ -99,7 +96,7 @@ AGENTS.md              ← 지금 여기
 **미확인 사항을 확정처럼 답하지 않는다.**
 현재 미확인: URDF 파일 실물 유무, 구매할 Kit 등급·컨트롤러·대수, 팔 페이로드·리치 실측값,
 보유 Orin Nano 2대의 모듈 용량·펌웨어, Hiwonder 시스템 이미지 별도 제공 여부,
-원문 번역·영상화 허락, 포스코이엔씨 결과물 형식·납기.
+원문 번역·영상화 허락, 고객사 결과물 형식·납기.
 
 ---
 

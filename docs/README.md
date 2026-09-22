@@ -10,7 +10,10 @@ related: [index-root, index-decisions, index-issues, index-history, doc-schema, 
 
 # docs/
 
-프로젝트 설계·조사 문서. 번호 순서대로 읽으면 전체 그림이 잡힌다.
+프로젝트 설계·조사 문서.
+
+**확인한 사실만 보려면 [14-findings](14-findings.md)**, 출처는 [sources/](../sources/).
+`archived`·`draft` 문서는 확정되지 않았거나 지난 기록이다 — 사실로 인용하지 말 것.
 
 ## 문서
 
@@ -18,17 +21,18 @@ related: [index-root, index-decisions, index-issues, index-history, doc-schema, 
 | --- | --- | --- | --- |
 | `doc-overview` | [01-overview](01-overview.md) | 3대 과제, 범위, 확정·미정 사항 | active |
 | `doc-hardware` | [02-hardware](02-hardware.md) | ROSpider 사양과 제약 | active |
-| `doc-scenario` | [03-scenario](03-scenario.md) | 젠가 태스크, 성공 기준 (검토했던 안) | active |
-| `doc-architecture` | [04-architecture](04-architecture.md) | 제어 계층, 스킬 인터페이스 | active |
+| `doc-scenario` | [03-scenario](03-scenario.md) | 젠가 태스크, 성공 기준 (검토했던 안) | archived |
+| `doc-architecture` | [04-architecture](04-architecture.md) | 제어 계층, 스킬 인터페이스 | archived |
 | `doc-simulation` | [05-simulation](05-simulation.md) | Gazebo / MuJoCo / Isaac | active |
-| `doc-roadmap` | [06-roadmap](06-roadmap.md) | 9/22 미팅(M0), 마일스톤, 리스크 | active |
+| `doc-roadmap` | [06-roadmap](06-roadmap.md) | 9/22 미팅(M0), 마일스톤, 리스크 | draft |
 | `doc-references` | [07-references](07-references.md) | 참고 저장소와 논문 | active |
 | `doc-conventions` | [08-conventions](08-conventions.md) | 폴더·ROS 패키지 규칙 | active |
 | `doc-schema` | [09-doc-schema](09-doc-schema.md) | 문서 스키마와 작성 규약 | active |
 | `doc-kit-comparison` | [10-kit-comparison](10-kit-comparison.md) | 키트 4종 가격·구성, 문의 문안 | active |
 | `doc-controller-comparison` | [11-controller-comparison](11-controller-comparison.md) | 컨트롤러 5종, 보유 Dev Kit 활용안 | active |
 | `doc-localization-plan` | [12-localization-plan](12-localization-plan.md) | 튜토리얼 목차, 한국어화·영상 워크플로 | active |
-| `doc-m0-brief` | [13-m0-brief](13-m0-brief.md) | 9/22 미팅용 한 장 요약 (쉬운 말) | active |
+| `doc-m0-brief` | [13-m0-brief](13-m0-brief.md) | 미팅용 한 장 요약 | archived |
+| `doc-findings` | [14-findings](14-findings.md) | **확인한 사실만 모은 문서** (출처 포함) | active |
 
 ## 하위 폴더
 

@@ -12,7 +12,7 @@ related: [doc-hardware, doc-scenario, doc-roadmap, adr-0001, adr-0004, doc-local
 
 ## 목적
 
-명기팀은 Hiwonder ROSpider 공식 자료로 **교육자료**를 만들어 포스코이엔씨에 제공한다.
+Hiwonder ROSpider 공식 자료로 **교육자료**를 만든다.
 과제는 세 가지다 ([ADR-0004](decisions/ADR-0004-education-materials-pivot.md)).
 
 | # | 과제 | 끝나는 모습 |
@@ -34,7 +34,7 @@ related: [doc-hardware, doc-scenario, doc-roadmap, adr-0001, adr-0004, doc-local
 ### 하지 않는 것
 
 - **용접** — [ADR-0001](decisions/ADR-0001-pick-and-place-scope.md)
-- **시뮬레이션 개발** — 송연이팀 담당
+- 공식 자료 범위를 벗어난 시뮬레이션 개발
 - 공식 자료에 없는 새 기능 개발
 
 ### 검토했던 안
@@ -49,7 +49,7 @@ related: [doc-hardware, doc-scenario, doc-roadmap, adr-0001, adr-0004, doc-local
 | --- | --- |
 | 플랫폼 | Hiwonder ROSpider (헥사포드 18DOF + 팔 6DOF, 그리퍼 포함) |
 | 원문 | [ROSpider 위키](https://docs.hiwonder.com/projects/ROSpider/en/jetson-orin-nano-version/) 11장 73절 |
-| 제공 대상 | 포스코이엔씨 |
+| 제공 대상 | 고객사 |
 | 보유 장비 | Jetson Orin Nano Developer Kit 2대 |
 | 라이센스 | 기존 기재는 "내부용, 전면 허용". 외부 제공하는 교육자료에도 해당하는지 미확인. 원문 번역·영상화 허락도 미확인 |
 
@@ -59,16 +59,14 @@ related: [doc-hardware, doc-scenario, doc-roadmap, adr-0001, adr-0004, doc-local
 | --- | --- | --- |
 | 키트 등급 | 9/22 미팅 | 권고 Ultimate ([10](10-kit-comparison.md)) |
 | 컨트롤러 | 9/22 미팅 | 권고 Without Controller + 보유 Dev Kit ([11](11-controller-comparison.md)) |
-| 로봇 대수·도착일 | 로보시지 | 기존에 들은 도착일은 10월 2주차 |
-| 결과물 형식·납기 | 포스코이엔씨 / 로보시지 | 미확인 |
+| 로봇 대수·도착일 | 공급처 | 기존에 들은 도착일은 10월 2주차 |
+| 결과물 형식·납기 | 미확인 |
 | 원문 번역·영상화 허락 | Hiwonder | 문의 문안은 [10](10-kit-comparison.md) 7절 |
 
 ## 역할
 
 | 팀 | 담당 |
 | --- | --- |
-| 명기팀 | 따라하기, 한국어화, 강의 영상 |
-| 송연이팀 | 시뮬레이션 |
 
 ## 산출물
 

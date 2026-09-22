@@ -15,3 +15,6 @@ for_me.md
 
 # Gazebo Fuel 모델 캐시 (필요하면 다시 받는다)
 ws/.gz_cache/
+
+# 개인 메모 (저장소 규칙 대상 아님)
+개인메모.md
