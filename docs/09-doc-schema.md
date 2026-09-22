@@ -3,7 +3,7 @@ id: doc-schema
 title: 문서 스키마와 작성 규약
 type: design
 status: active
-updated: 2026-09-18
+updated: 2026-09-22
 tags: [convention, documentation, knowledge-graph]
 related: [doc-conventions, index-root]
 ---
@@ -88,6 +88,9 @@ related: [doc-scenario, adr-0003, issue-0007]
 | `issue-` | 이슈 | `issue-0007` |
 | `guide-` | 가이드 | `guide-setup-ko` |
 | `pkg-` | ROS 패키지 | `pkg-manipulation` |
+| `rep-` | 공식 재현 기록 | `rep-1-1` (원문 절 번호) |
+| `exp-` | 우리 실험 | `exp-0001` |
+| `ref-` | 외부 자료 출처 | `ref-official-wiki` |
 | `log-` | 원장 | `log-changelog` |
 
 **ID는 한 번 정하면 바꾸지 않는다.** 파일명을 바꾸거나 폴더를 옮겨도

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # ROSpider dev container helper.
 # Usage: ./run.sh {build|shell|up|down|build-ws|clean|isaac-build|isaac}
+#
+# 기본 환경은 Ubuntu 22.04 + ROS 2 Humble (실기체와 같다).
+# Isaac Sim은 5.1 (22.04의 Python 3.10과 맞는다).
 
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -3,7 +3,7 @@ id: guide-setup-en
 title: Development Setup Guide (English)
 type: guide
 status: active
-updated: 2026-09-21
+updated: 2026-09-22
 tags: [setup, docker, ros]
 related: [guide-setup-ko, guide-simulation-en, doc-simulation]
 ---
@@ -108,7 +108,7 @@ chmod +x run.sh
 Inside the container:
 
 ```bash
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/humble/setup.bash
 ros2 --help
 ```
 

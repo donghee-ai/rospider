@@ -20,30 +20,38 @@ related: [doc-schema, doc-contributing, index-packages]
 ```
 rospider/
 ├── README.md              인덱스
-├── ONBOARDING.md          팀원 온보딩
-├── CONTRIBUTING.md        협업 규칙 (브랜치·PR·태그)
+├── AGENTS.md              에이전트 진입점
 ├── CHANGELOG.md           원장 — 기능 추가·제거 전체 기록
 │
-├── docs/
-│   ├── 01~08-*.md         설계 문서
-│   ├── decisions/         결정 기록 (왜 그렇게 했나) — 저장소에 올리지 않는다
+├── docs/                  확정된 것만 (사실·규칙·조사 결과)
+│   ├── decisions/         결정 기록 — 저장소에 올리지 않는다 (로컬 보관)
 │   ├── issues/            알려진 이슈 (미해결)
 │   └── history/           해결된 이슈
 │
-├── .github/               PR·이슈 템플릿, CI
-├── docker/                개발 컨테이너
+├── reproduce/             공식 튜토리얼 재현 — 장·절 단위. 번역·영상의 원본
+├── experiments/           공식에 없는데 우리가 해 본 것
+├── reference/             외부 자료 출처 (snapshots/는 커밋 안 함)
+├── drafts/                확정 전 — 사실로 인용 금지
+├── guide/                 실행 절차서 (ko/en 쌍)
 │
-└── ws/src/                ROS2 패키지 (기능별 모듈)
-    ├── rospider_interfaces/
-    ├── rospider_description/
-    ├── rospider_gazebo/
-    ├── rospider_moveit_config/
-    ├── rospider_perception/
-    ├── rospider_manipulation/
-    ├── rospider_navigation/
-    ├── rospider_task/
-    └── rospider_bringup/
+├── .github/               PR·이슈 템플릿, CI
+├── docker/                개발 컨테이너 (22.04 Humble 기본, Isaac 5.1 별도)
+└── ws/src/                ROS2 패키지
 ```
+
+### 무엇을 어디에 두나
+
+| 내용 | 위치 |
+| --- | --- |
+| 공식 문서를 따라한 기록 | `reproduce/` |
+| 우리가 따로 해 본 것 | `experiments/` |
+| 확인된 사실 | `docs/14-findings.md` |
+| 출처·링크 | `reference/` |
+| 아직 정해지지 않은 것 | `drafts/` |
+| 실행 절차 (복붙용) | `guide/` |
+
+**공식 재현과 우리 실험을 한 파일에 섞지 않는다.** 강의 자료는 `reproduce/`만 쓴다.
+
 
 ### 어디에 둘까
 

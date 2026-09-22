@@ -67,6 +67,9 @@ related: [doc-conventions]
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed
+- **개발 컨테이너를 Ubuntu 22.04 + ROS 2 Humble로 되돌림** — 실기체·공식 위키와 같은 배포판.
+  Isaac Sim은 5.1 (22.04의 Python 3.10과 맞는다). Gazebo는 Fortress.
+  24.04/Jazzy 판은 `docker/Dockerfile.jazzy`로 남겨 뒀다 (그 환경의 결과는 experiments/에 기록)
 - 문서 구조 재편 — 폴더를 역할별로 나눴다.
   `docs/`(확정된 사실·규칙) · `reproduce/`(공식 튜토리얼 재현) · `experiments/`(우리가 해 본 것) ·
   `reference/`(외부 자료 출처) · `drafts/`(확정 전). 공식 재현과 우리 실험을 섞지 않는다

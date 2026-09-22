@@ -6,7 +6,7 @@ services:
       args:
         UID: "${HOST_UID:-1000}"
         GID: "${HOST_GID:-1000}"
-    image: rospider-dev:jazzy
+    image: rospider-dev:humble
     container_name: rospider-dev
     stdin_open: true
     tty: true
@@ -19,6 +19,7 @@ services:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+      - IGN_GAZEBO_RESOURCE_PATH=/home/dev/ws/src
       - GZ_SIM_RESOURCE_PATH=/home/dev/ws/src
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
     volumes:
@@ -51,7 +52,7 @@ services:
       args:
         UID: "${HOST_UID:-1000}"
         GID: "${HOST_GID:-1000}"
-    image: rospider-isaac:jazzy
+    image: rospider-isaac:humble
     container_name: rospider-isaac
     stdin_open: true
     tty: true
