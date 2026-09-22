@@ -51,6 +51,10 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `config/slam.yaml` | slam_toolbox. 공식 slam.yaml 값 그대로 | 동작 확인 |
 | `config/lidar_filters.yaml` | 라이다 필터. 공식 값 + 드라이버가 하던 각도 크롭 | 동작 확인 |
 | `tools/make_sim_urdf.py` | 충돌 형상을 발끝 구로 단순화. **이게 없으면 시뮬이 사실상 멈춘다** | 동작 확인 |
+| `rospider_sim/arm_ik.py` | 팔 5축 역기구학 (URDF 기준 해석해). 시뮬 실측 오차 4.5 mm | 동작 확인 |
+| `rospider_sim/arm_pick.py` | 집어 옮기기 동작. IK·그리퍼 명령 | 동작(파지 미완) |
+| `tools/calibrate_arm.py` | 공식 팔 IK 부호를 실측으로 맞춰 보는 도구 | 동작 확인 |
+| `worlds/rospider_room.sdf` | 8×8 m 방 + 기둥 + 작업대 + 젠가 블록 3개 | 동작 확인 |
 | `launch/slam.launch.py` | slam_toolbox (lifecycle 전이 포함). `/map` 발행 | 동작 확인 |
 | `rospider_sim/teleop_wasd.py` | WASD 키보드 조종. `/cmd_vel` 발행 | 동작 확인 |
 | `tools/isaac_teleop.py` | Isaac Sim에 관절 명령을 넣는 다리. Gazebo의 `gz_ros2_control` 자리 | 동작 확인 |

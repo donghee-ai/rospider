@@ -7,8 +7,10 @@
 (5-막힌것/이슈-0001 참고).
 
 무엇으로 바꾸나:
-  - 발끝(end_*) : 작은 구. 실제로 바닥에 닿는 곳은 여기뿐이다
-  - 그 밖 링크   : 충돌 제거. 몸통끼리 부딪히는 상황은 이 시뮬 범위 밖이다
+  - 발끝(end_*)   : 작은 구. 실제로 바닥에 닿는 곳은 여기뿐이다
+  - 그리퍼 손가락 : **원본 그대로 둔다.** 물건을 잡으려면 충돌이 있어야 한다.
+                    지웠더니 팔이 블록을 통과했다 (자세는 맞는데 안 잡힘)
+  - 그 밖 링크    : 충돌 제거. 몸통끼리 부딪히는 상황은 이 시뮬 범위 밖이다
 
 정확도를 버리고 속도를 얻는 맞바꿈이다. 험지·자기충돌을 볼 때는 되돌려야 한다.
 
@@ -24,6 +26,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('xacro_file')
     parser.add_argument('--foot-radius', type=float, default=0.012, help='발끝 구 반지름(m)')
+    parser.add_argument('--keep', default='l_link,r_link,l_in_link,l_out_link,r_in_link,r_out_link',
+                        help='충돌을 그대로 둘 링크 (쉼표 구분). 기본은 그리퍼 손가락')
     parser.add_argument('--keep-all', action='store_true', help='충돌을 그대로 둔다(느리다)')
     # launch의 Command()는 stderr가 한 줄만 있어도 실패로 본다. 기본은 조용히 간다
     parser.add_argument('--verbose', action='store_true', help='무엇을 바꿨는지 stderr로 알린다')
@@ -36,9 +40,13 @@ def main():
         return 0
 
     root = ET.fromstring(urdf)
-    feet = replaced = 0
+    keep = {n.strip() for n in args.keep.split(',') if n.strip()}
+    feet = replaced = kept = 0
     for link in root.iter('link'):
         name = link.get('name') or ''
+        if name in keep:
+            kept += len(link.findall('collision'))
+            continue
         for collision in list(link.findall('collision')):
             link.remove(collision)
             replaced += 1
@@ -51,7 +59,7 @@ def main():
             feet += 1
 
     if args.verbose:
-        print(f'충돌 {replaced}개 제거, 발끝 구 {feet}개 추가', file=sys.stderr)
+        print(f'충돌 {replaced}개 제거, 발끝 구 {feet}개 추가, 손가락 {kept}개 유지', file=sys.stderr)
     sys.stdout.write(ET.tostring(root, encoding='unicode'))
     return 0
 

@@ -9,7 +9,12 @@ x86 그대로 둔 채 TCP로 물어본다. 계산량이 가벼워서 에뮬레�
 프로토콜은 JSON 한 줄씩이다.
     요청  {"legs": [[x,y,z], ... 6개 ...]}      좌표는 mm, 몸체 중심 기준
     응답  {"angles": [[coxa,femur,tibia], ...]}  라디안, 공식 부호 규칙
+    요청  {"arm": [x, y, z], "pitch": -90}       **팔**. 좌표는 m, 팔 베이스 기준
+    응답  {"joints": [j1..j5], "rpy": [r,p,y]}   라디안. 해가 없으면 {"joints": null}
     요청  {"ping": 1}  →  응답 {"pong": 1}
+
+팔 역기구학도 같은 방식이다 (`inverse_kinematics.so`, aarch64 · CPython 3.10).
+팔 폴더를 `/arm`으로 함께 마운트하면 켜진다.
 
 띄우기 (호스트에서):
     docker run --rm -i --platform linux/arm64 --network host \\
@@ -21,8 +26,10 @@ x86 그대로 둔 채 TCP로 물어본다. 계산량이 가벼워서 에뮬레�
 """
 import argparse
 import json
+import pathlib
 import socket
 import sys
+import threading
 
 # 공식 build_in_pose.py의 DEFAULT_POSE. 발끝 좌표(mm), 몸체 중심 기준.
 # 다리 번호는 공식 규칙을 따른다. 1번이 머리 기준 좌상단이고 반시계로 1~6이다.
@@ -45,6 +52,71 @@ def load_kinematics(path):
     return kinematics
 
 
+def _stub_geometry_msgs():
+    """`geometry_msgs.msg`의 최소 대체물을 만든다.
+
+    공식 `arm_kinematics/transform.py`가 `Pose`·`Quaternion`을 import한다. ARM64 컨테이너에는
+    ROS가 없다 — ROS를 넣으면 qemu 위에서 수 GB를 끌어와야 한다. 실제로 쓰는 건 필드 몇 개뿐이라
+    같은 모양의 빈 클래스면 충분하다.
+    """
+    import types
+
+    class _Vec:
+        def __init__(self, x=0.0, y=0.0, z=0.0, w=1.0):
+            self.x, self.y, self.z, self.w = x, y, z, w
+
+    msg = types.ModuleType('geometry_msgs.msg')
+    msg.Pose = type('Pose', (), {'__init__': lambda self: (setattr(self, 'position', _Vec()),
+                                                           setattr(self, 'orientation', _Vec()))[0]})
+    msg.Point = msg.Vector3 = msg.Quaternion = _Vec
+    pkg = types.ModuleType('geometry_msgs')
+    pkg.msg = msg
+    sys.modules.setdefault('geometry_msgs', pkg)
+    sys.modules.setdefault('geometry_msgs.msg', msg)
+
+
+def load_arm(path):
+    """공식 팔 역기구학을 읽어 온다. 없으면 None (다리만 쓰는 경우).
+
+    돌려주는 것은 함수 묶음이다: get_ik / set_link / get_link.
+    공식 IK는 **자기 링크 길이 모델**로 푼다. URDF 치수와 다르면 결과가 크게 어긋나므로
+    set_link로 맞춰 줄 수 있게 열어 둔다.
+    """
+    if not path:
+        return None
+    try:
+        import geometry_msgs.msg  # noqa: F401
+    except ImportError:
+        _stub_geometry_msgs()
+    parent = str(pathlib.Path(path).resolve().parent)
+    sys.path.insert(0, parent)     # `import arm_kinematics.transform`이 되도록
+    sys.path.insert(0, path)
+    from arm_kinematics.inverse_kinematics import get_ik, set_link, get_link  # noqa: E402
+    from arm_kinematics.forward_kinematics import ForwardKinematics  # noqa: E402
+    return {'get_ik': get_ik, 'set_link': set_link, 'get_link': get_link,
+            'fk': ForwardKinematics(debug=False)}
+
+
+def solve_arm(arm, position, pitch, pitch_range):
+    get_ik = arm['get_ik']
+    """팔 끝 목표(m)를 관절 5개 각도로 바꾼다. 해가 없으면 None.
+
+    공식 `get_ik(position, pitch, pitch_range)`는 가능한 해를 여러 개 돌려준다.
+    첫 번째(공식이 정렬해 둔 우선순위)를 쓴다.
+    """
+    try:
+        solutions = get_ik(list(position), pitch, list(pitch_range))
+    except Exception:
+        return None
+    if not solutions:
+        return None
+    angles, rpy = solutions[0][0], solutions[0][1]
+    # 공식 get_ik는 해를 한 겹 더 싸서 준다: [[j1..j5]]. 벗겨서 돌려준다
+    while isinstance(angles, (list, tuple)) and len(angles) == 1 and isinstance(angles[0], (list, tuple)):
+        angles = angles[0]
+    return {'joints': list(angles), 'rpy': list(rpy), 'count': len(solutions)}
+
+
 def solve(kin, legs):
     """발끝 좌표 6개를 관절 각도 6묶음으로 바꾼다. 못 닿으면 None."""
     out = []
@@ -56,41 +128,72 @@ def solve(kin, legs):
     return out
 
 
-def serve(kin, host, port):
+def serve(kin, arm, host, port):
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server.bind((host, port))
-    server.listen(1)
+    # 연결을 여러 개 받는다. 다리(보행 노드)와 팔(파지 노드)이 동시에 물어보기 때문이다.
+    # listen(1) + 한 번에 하나였을 때는 두 번째 클라이언트가 연결 거부로 튕겼다.
+    server.listen(8)
     print(f'IK 서버 대기 {host}:{port}', flush=True)
 
     while True:
         conn, _ = server.accept()
-        with conn, conn.makefile('rw') as stream:
-            for line in stream:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    request = json.loads(line)
-                    if 'ping' in request:
-                        reply = {'pong': 1}
+        threading.Thread(target=handle, args=(conn, kin, arm), daemon=True).start()
+
+
+def handle(conn, kin, arm):
+    """한 클라이언트를 끝까지 상대한다. JSON 한 줄 요청 → 한 줄 응답."""
+    with conn, conn.makefile('rw') as stream:
+        for line in stream:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                request = json.loads(line)
+                if 'ping' in request:
+                    reply = {'pong': 1}
+                elif 'fk' in request:
+                    # 공식 모델이 이 각도에서 손끝을 어디로 보는가
+                    pos, quat = arm['fk'].get_fk(list(request['fk']))
+                    # 대체 geometry_msgs를 쓰므로 Pose/Quaternion 모양으로 온다. 풀어서 담는다
+                    def _xyz(v):
+                        return [v.x, v.y, v.z] if hasattr(v, 'x') else list(v)
+                    reply = {'position': _xyz(pos),
+                             'quaternion': (_xyz(quat) + [getattr(quat, 'w', 1.0)])
+                             if hasattr(quat, 'x') else list(quat)}
+                elif 'get_links' in request:
+                    reply = {'links': list(arm['get_link']())} if arm else {'error': '팔 없음'}
+                elif 'set_links' in request:
+                    arm['set_link'](*request['set_links'])
+                    reply = {'links': list(arm['get_link']())}
+                elif 'arm' in request:
+                    if arm is None:
+                        reply = {'error': '팔 역기구학이 안 올라왔다 (--arm 필요)'}
                     else:
-                        reply = {'angles': solve(kin, request['legs'])}
-                except Exception as exc:                      # 죽지 않고 알려 준다
-                    reply = {'error': f'{type(exc).__name__}: {exc}'}
-                stream.write(json.dumps(reply) + '\n')
-                stream.flush()
+                        reply = solve_arm(arm, request['arm'],
+                                          request.get('pitch', -90),
+                                          request.get('pitch_range', [-180, 180])) \
+                                or {'joints': None}
+                else:
+                    reply = {'angles': solve(kin, request['legs'])}
+            except Exception as exc:                      # 죽지 않고 알려 준다
+                reply = {'error': f'{type(exc).__name__}: {exc}'}
+            stream.write(json.dumps(reply) + '\n')
+            stream.flush()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--kinematics', required=True, help='kinematics.so가 있는 폴더')
+    parser.add_argument('--arm', help='arm_kinematics 폴더 (팔 IK를 쓸 때)')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=5599)
     parser.add_argument('--stance', action='store_true', help='기본 자세 각도만 찍고 끝낸다')
     args = parser.parse_args()
 
     kin = load_kinematics(args.kinematics)
+    arm = load_arm(args.arm)
 
     if args.stance:
         print(json.dumps({
@@ -99,7 +202,7 @@ def main():
         }))
         return
 
-    serve(kin, args.host, args.port)
+    serve(kin, arm, args.host, args.port)
 
 
 if __name__ == '__main__':

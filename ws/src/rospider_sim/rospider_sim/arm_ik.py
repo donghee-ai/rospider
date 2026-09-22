@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""ROSpider 팔(5축) 역기구학. **URDF 치수로 직접 푼다.**
+
+왜 공식 `inverse_kinematics.so`를 안 쓰나: 공식 모델과 URDF는 **영점 자세부터 다르다.**
+관절을 전부 0으로 두면 URDF는 팔이 위를 보고(팔 기준 z +0.256), 공식 모델은 앞을 본다
+(x +0.16, z +0.028). 부호 8조합을 실측으로 돌려 봐도 평균 오차가 134 mm 밑으로 안 내려갔다
+(`tools/calibrate_arm.py`). 링크 길이는 맞으므로 기준각·부호 규칙이 다른 것이다.
+
+URDF 기하는 단순하다 — 회전축이 전부 축 정렬이고 링크가 z축을 따라 이어진다.
+
+    joint1  yaw   (z축)      어깨 회전
+    joint2  pitch (-y축)     ┐
+    joint3  pitch (-y축)     ├ 평면 3링크
+    joint4  pitch (-y축)     ┘
+    joint5  yaw   (z축)      손목 회전 (파지 방향)
+
+그래서 평면 2링크 해석해 + 손목 보정으로 닫힌 해가 나온다. 수치해가 필요 없다.
+
+좌표는 **어깨(joint2) 기준 m**이다. 어깨는 base_footprint 기준 (0.065, 0, 0.2416)에 있다.
+"""
+import math
+
+# URDF에서 읽은 값 (xacro 전개 결과)
+SHOULDER_IN_BASE = (0.065, 0.0, 0.2416)   # base_footprint 기준 어깨 위치
+L1 = 0.08000      # joint2 → joint3
+L2 = 0.08056      # joint3 → joint4
+L3 = 0.05305      # joint4 → gripper_link (0.04955 + 0.0035)
+LIMIT = 2.09      # joint2~4 가동 범위 (rad)
+
+
+def forward(joints):
+    """관절 5개 → 어깨 기준 손끝 위치(m)와 손끝 피치(rad).
+
+    피치는 +z에서 +x 쪽으로 잰 각이다. 아래를 향하면 π.
+    """
+    j1, j2, j3, j4 = joints[0], joints[1], joints[2], joints[3]
+    # 회전축이 -y다. +x 쪽으로 도는 방향을 양으로 보려면 부호를 뒤집는다
+    a1, a2, a3 = -j2, -j2 - j3, -j2 - j3 - j4
+    r = L1 * math.sin(a1) + L2 * math.sin(a2) + L3 * math.sin(a3)
+    z = L1 * math.cos(a1) + L2 * math.cos(a2) + L3 * math.cos(a3)
+    return (r * math.cos(j1), r * math.sin(j1), z), a3
+
+
+def inverse(target, tip_pitch=math.pi, wrist=0.0):
+    """어깨 기준 목표(m) → 관절 5개. 닿지 않으면 None.
+
+    tip_pitch: 손끝이 향하는 각. π면 똑바로 아래(집는 자세), π/2면 정면.
+    wrist: joint5 (손목 회전)
+    """
+    x, y, z = target
+    j1 = math.atan2(y, x)
+    r = math.hypot(x, y)
+
+    # 손목 중심 = 손끝에서 마지막 링크만큼 뒤로
+    wr = r - L3 * math.sin(tip_pitch)
+    wz = z - L3 * math.cos(tip_pitch)
+
+    d2 = wr * wr + wz * wz
+    d = math.sqrt(d2)
+    if d > L1 + L2 or d < abs(L1 - L2) or d < 1e-9:
+        return None                       # 닿지 않는다
+
+    # 평면 2링크 해석해 (팔꿈치는 위로 굽히는 해를 쓴다)
+    cos_elbow = (d2 - L1 * L1 - L2 * L2) / (2 * L1 * L2)
+    cos_elbow = max(-1.0, min(1.0, cos_elbow))
+    elbow = math.acos(cos_elbow)          # a2 - a1
+    base = math.atan2(wr, wz) - math.atan2(L2 * math.sin(elbow), L1 + L2 * math.cos(elbow))
+
+    a1 = base
+    a2 = base + elbow
+    a3 = tip_pitch
+
+    j2, j3, j4 = -a1, -(a2 - a1), -(a3 - a2)
+    if any(abs(v) > LIMIT for v in (j2, j3, j4)):
+        return None                       # 가동 범위 밖
+    return [j1, j2, j3, j4, wrist]
+
+
+def solve(target, preferred_pitch=math.pi, wrist=0.0, span=1.2, step=0.05):
+    """닿는 자세를 찾는다. 원하는 손끝 각도부터 시작해 조금씩 눕혀 가며 본다.
+
+    똑바로 아래로 집으려면 손목이 많이 꺾여야 하는데, joint4 가동범위가 ±2.09라
+    팔을 뻗은 자세에서는 π(수직)를 못 맞추는 경우가 있다. 그럴 때 조금 눕히면 잡힌다.
+    평행 그리퍼라 30° 정도 기울어도 블록은 잡힌다.
+
+    돌려주는 값: (관절 5개, 실제로 쓴 손끝 각도). 못 닿으면 (None, None).
+    """
+    tried = [preferred_pitch]
+    offset = step
+    while offset <= span:
+        tried += [preferred_pitch - offset, preferred_pitch + offset]
+        offset += step
+    for pitch in tried:
+        joints = inverse(target, pitch, wrist)
+        if joints is not None:
+            return joints, pitch
+    return None, None
+
+
+def to_shoulder(point_in_base):
+    """base_footprint 기준 좌표 → 어깨 기준."""
+    return tuple(p - s for p, s in zip(point_in_base, SHOULDER_IN_BASE))
+
+
+def demo():
+    """IK → FK 왕복이 맞는지 본다. 수치가 틀리면 여기서 걸린다."""
+    checked = 0
+    for x in (0.08, 0.12, 0.15):
+        for z in (-0.05, 0.0, 0.05):
+            for pitch in (math.pi, math.pi * 0.75):
+                joints = inverse((x, 0.0, z), pitch)
+                if joints is None:
+                    continue
+                got, got_pitch = forward(joints)
+                error = math.dist(got, (x, 0.0, z))
+                assert error < 1e-6, f'{(x, z, pitch)} → 오차 {error:.6f} m'
+                assert abs(got_pitch - pitch) < 1e-6
+                checked += 1
+    assert checked >= 8, f'검사한 자세가 {checked}개뿐이다'
+    # 닿지 않는 곳은 None
+    assert inverse((0.5, 0.0, 0.0)) is None
+
+    # 손끝 각도를 눕혀서라도 찾아내는지
+    joints, pitch = solve((0.105, 0.0, 0.061))
+    assert joints is not None, '탐색해도 해를 못 찾았다'
+    assert abs(pitch - math.pi) < 1.2
+    got, _ = forward(joints)
+    assert math.dist(got, (0.105, 0.0, 0.061)) < 1e-6
+    print(f'IK↔FK 왕복 {checked}개 자세 통과, 탐색 해 손끝각 {math.degrees(pitch):.0f}°')
+
+
+if __name__ == '__main__':
+    demo()

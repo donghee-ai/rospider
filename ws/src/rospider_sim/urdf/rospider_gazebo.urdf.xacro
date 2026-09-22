@@ -36,9 +36,14 @@
     <xacro:pos_joint name="tibla_${leg}_joint" initial="${stance['tibia']}"/>
   </xacro:macro>
 
-  <!-- 그리퍼 손가락은 URDF의 <mimic>으로 r_joint를 따라간다. 상태만 읽는다 -->
+  <!-- 그리퍼 손가락.
+       URDF에는 <mimic>으로 r_joint를 따라가게 돼 있지만, Fortress의 gz_ros2_control은
+       mimic을 걸어 주지 않는다. 실제로 r_joint만 움직이고 반대쪽 손가락은 힘없이 끌려다녔다
+       (블록을 못 잡는 원인이었다). 그래서 여섯 관절을 전부 직접 구동한다.
+       부호는 URDF의 mimic 배율을 그대로 쓴다 (r_out만 +1, 나머지 -1). -->
   <xacro:macro name="mimic_joint" params="name">
     <joint name="${name}">
+      <command_interface name="position"/>
       <state_interface name="position"/>
       <state_interface name="velocity"/>
     </joint>
@@ -69,6 +74,24 @@
     <xacro:mimic_joint name="r_in_joint"/>
     <xacro:mimic_joint name="r_out_joint"/>
   </ros2_control>
+
+
+  <!-- 손가락 패드 마찰. 기본값으로는 블록이 손가락 사이에서 미끄러져 빠진다.
+       위치 제어 그리퍼라 쥐는 힘을 못 주므로 마찰로 버틴다. -->
+  <xacro:macro name="grip_friction" params="name">
+    <gazebo reference="${name}">
+      <mu1>2.0</mu1>
+      <mu2>2.0</mu2>
+      <kp>1e6</kp>
+      <kd>1.0</kd>
+    </gazebo>
+  </xacro:macro>
+  <xacro:grip_friction name="r_out_link"/>
+  <xacro:grip_friction name="l_out_link"/>
+  <xacro:grip_friction name="r_in_link"/>
+  <xacro:grip_friction name="l_in_link"/>
+  <xacro:grip_friction name="r_link"/>
+  <xacro:grip_friction name="l_link"/>
 
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">

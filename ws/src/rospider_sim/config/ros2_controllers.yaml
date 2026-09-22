@@ -50,6 +50,7 @@ arm_controller:
 
 gripper_controller:
   ros__parameters:
-    joints: [r_joint]
+    # 손가락 6개를 함께 명령한다. mimic이 안 걸리기 때문이다 (urdf 주석 참고)
+    joints: [r_joint, l_joint, l_in_joint, l_out_joint, r_in_joint, r_out_joint]
     command_interfaces: [position]
     state_interfaces: [position, velocity]
