@@ -3,7 +3,7 @@ id: doc-conventions
 title: 저장소 규칙
 type: design
 status: active
-updated: 2026-09-18
+updated: 2026-09-22
 tags: [convention, ros, structure]
 related: [doc-schema, doc-contributing, index-packages]
 ---
@@ -26,7 +26,7 @@ rospider/
 │
 ├── docs/
 │   ├── 01~08-*.md         설계 문서
-│   ├── decisions/         결정 기록 (왜 그렇게 했나)
+│   ├── decisions/         결정 기록 (왜 그렇게 했나) — 저장소에 올리지 않는다
 │   ├── issues/            알려진 이슈 (미해결)
 │   └── history/           해결된 이슈
 │
@@ -91,6 +91,10 @@ CHANGELOG에는 **결과만** 적는다. 이유가 길면 `docs/decisions/`로 �
 ---
 
 ## 3. 결정 기록 — docs/decisions/
+
+**이 폴더는 저장소에 올리지 않는다** (`.gitignore`). 로컬에만 둔다.
+다른 문서에서 `related`로 참조하는 것은 그대로 두며, 그래프 검사는 `adr-` 참조의
+존재 검사를 건너뛴다.
 
 "왜 Gazebo부터 했나", "왜 VeriGraph를 보류했나" 같은 것.
 **나중에 누가 뒤집으려 할 때 근거가 된다.**

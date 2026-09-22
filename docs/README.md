@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-22
 tags: [index, design]
-related: [index-root, index-decisions, index-issues, index-history, doc-schema, doc-references]
+related: [index-root, index-issues, index-history, doc-schema, doc-references]
 ---
 
 # docs/
@@ -38,7 +38,7 @@ related: [index-root, index-decisions, index-issues, index-history, doc-schema, 
 
 | 폴더 | 무엇 |
 | --- | --- |
-| [decisions/](decisions/) | 왜 그렇게 정했나 (ADR) |
+| [decisions/](decisions/) | 왜 그렇게 정했나 (ADR) |  ← 저장소에 올리지 않음 (로컬 보관)
 | [issues/](issues/) | 지금 안 되는 것 |
 | [history/](history/) | 해결된 것 |
 

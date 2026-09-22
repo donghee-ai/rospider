@@ -3,7 +3,7 @@
 import sys, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SKIP_DIRS = {'.git', 'for_me.md', '개인메모.md', 'ws/src/rf2o_laser_odometry', 'ws/build', 'ws/install', 'ws/log', 'ws/hiwonder_rospider', 'reference', 'node_modules'}
+SKIP_DIRS = {'.git', 'for_me.md', '개인메모.md', 'docs/decisions', 'ws/src/rf2o_laser_odometry', 'ws/build', 'ws/install', 'ws/log', 'ws/hiwonder_rospider', 'reference', 'node_modules'}
 REQUIRED = ['id', 'title', 'type', 'status', 'updated']
 TYPES = {'index','design','decision','issue','postmortem','guide','reference','log','package'}
 STATUS = {'draft','active','blocked','resolved','superseded','archived'}
@@ -60,6 +60,9 @@ for p in sorted(ROOT.rglob('*.md')):
 
 for rel, fm in docs.items():
     for r in fm.get('related', []) or []:
+        # ADR은 저장소에 올리지 않는다(로컬 보관). 참조는 허용하고 존재 검사는 건너뛴다
+        if r.startswith('adr-'):
+            continue
         if r not in ids:
             errors.append(f"{rel}: related '{r}' 를 찾을 수 없음")
 

@@ -5,7 +5,7 @@ type: log
 status: active
 updated: 2026-09-20
 tags: [changelog, ledger]
-related: [doc-conventions, index-decisions]
+related: [doc-conventions]
 ---
 
 # CHANGELOG
@@ -67,6 +67,7 @@ related: [doc-conventions, index-decisions]
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed
+- 결정 기록(`docs/decisions/`)을 저장소에서 제외 — 로컬 보관. 그래프 검사는 `adr-` 참조를 건너뛴다
 - 문서 정리 — 확인한 사실만 모은 `docs/14-findings.md` 신설, 출처는 `sources/` 폴더로 분리.
   개인·팀·고객사 명칭 제거. 문의 문안 초안 삭제.
   확정되지 않았거나 지난 문서는 상태로 구분 (03·04·13 archived, 06 draft)
