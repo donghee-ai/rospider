@@ -50,6 +50,7 @@ MuJoCo는 메시 경로의 `file://` 접두를 읽지 못하고, URDF에는 액�
 | `rviz/sim.rviz` | 로봇·TF·라이다·오도메트리·지도·카메라 | 동작 확인 |
 | `config/slam.yaml` | slam_toolbox. 공식 slam.yaml 값 그대로 | 동작 확인 |
 | `config/lidar_filters.yaml` | 라이다 필터. 공식 값 + 드라이버가 하던 각도 크롭 | 동작 확인 |
+| `tools/make_sim_urdf.py` | 충돌 형상을 발끝 구로 단순화. **이게 없으면 시뮬이 사실상 멈춘다** | 동작 확인 |
 | `launch/slam.launch.py` | slam_toolbox (lifecycle 전이 포함). `/map` 발행 | 동작 확인 |
 | `rospider_sim/teleop_wasd.py` | WASD 키보드 조종. `/cmd_vel` 발행 | 동작 확인 |
 | `tools/isaac_teleop.py` | Isaac Sim에 관절 명령을 넣는 다리. Gazebo의 `gz_ros2_control` 자리 | 동작 확인 |

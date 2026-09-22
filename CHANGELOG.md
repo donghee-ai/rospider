@@ -72,7 +72,12 @@ related: [doc-rules]
   `4-메모`(확정 전) · `5-막힌것`(오래 막힌 문제). 문서 폴더 6개가 5개로 줄고,
   `docs/`·`reference/`·`drafts/`·`experiments/`·`reproduce/`·`guide/`가 여기로 흡수됐다.
   규칙 문서 2개는 루트 `규칙.md` 하나로 합쳤다
-- ISSUE-0001 기록 — Fortress에서 gz_ros2_control을 붙이면 시뮬이 멈춘다 (우회 중)
+- 이슈-0001 해결 — Fortress에서 시뮬이 멈추던 원인은 충돌 형상이었다(원본 메시 158만 삼각형).
+  gdb로 스택을 떠 보니 교착이 아니라 DART의 LCP 솔버가 갈리는 중이었다.
+  `tools/make_sim_urdf.py`가 충돌을 발끝 구 6개로 바꾼다 — 실시간 계수 0.003 → **0.99**
+- Gazebo Fortress(22.04/Humble) 이식 완료 — 월드 플러그인 이름, `<physics type>`, 렌더 엔진,
+  센서 프레임 태그, 브리지(YAML 대신 인자 2개 노드)를 Fortress 기준으로 바꿨다.
+  보행 확인: 20초에 1.25 m (62 mm/s, 공시 30~50 mm/s)
 - Isaac Sim 5.1 이미지 빌드 완료 (`rospider-isaac:humble`, 9.5GB) — 5.1은 Python 3.11을 요구해
   deadsnakes로 3.11을 따로 넣고 그 인터프리터로 venv를 만든다. ROS는 3.10 그대로 둔다
 - **개발 컨테이너를 Ubuntu 22.04 + ROS 2 Humble로 되돌림** — 실기체·공식 위키와 같은 배포판.

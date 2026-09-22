@@ -682,6 +682,11 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 43 | slam_toolbox prints one line and stops; no `/map`, not even a `/scan` subscription | On Jazzy slam_toolbox is a **lifecycle node**. Started as a plain `Node` it stays `unconfigured` and reports nothing | Check with `ros2 lifecycle get /slam_toolbox`, then launch it as a `LifecycleNode` with configure/activate transitions |
 | 44 | With the LD19's real minimum range (0.02 m) 204 of 450 beams stop at 2–3 cm, and after filtering nothing valid is left | In simulation the lidar sees **its own housing** (about 3 cm radius); the real sensor does not | Set the minimum to 0.05 m. gz treats it as a near clipping plane, so only the housing disappears and the legs stay |
 | 45 | It is tempting to tune sensor values until things work (more beams, etc.) | Values that only work in simulation are wrong the moment they move to the real robot | Find the real specification first. Here, doing that improved the error from 29% to 1.5% — the official filter settings existed for a reason |
+| 46 | After moving to 22.04/Humble the sim freezes the moment the robot spawns (CPU 100%) | **It is not frozen — the physics solver is grinding.** Collision shapes are the original meshes (1.58M triangles), so contact resolution explodes | `tools/make_sim_urdf.py` replaces collisions with foot spheres. Real-time factor 0.003 → 0.99 |
+| 47 | On Fortress even the bare world does not advance sim time | `<physics type="ignored">` is a Harmonic value | Use `type="ode"` |
+| 48 | Fortress sensors die with `Couldn't open X display` | An SSH session has an empty `DISPLAY`, and Fortress sensor rendering needs X | Set `DISPLAY=${DISPLAY:-:0}` in compose |
+| 49 | The server stalls after an EGL dri2 failure | `<render_engine>ogre2</render_engine>`; even the stock Fortress worlds use `ogre` | Switch to `ogre` |
+| 50 | Adding the collision simplifier breaks launch with `executed command showed stderr output` | `Command()` treats a single stderr line as failure (same trap as #11) | Put progress messages behind `--verbose`; stay silent by default |
 
 ---
 

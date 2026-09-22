@@ -671,6 +671,11 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 43 | slam_toolbox가 로그 한 줄 찍고 멈춘다. `/map`도 없고 `/scan` 구독도 안 한다 | Jazzy의 slam_toolbox는 **lifecycle 노드**다. `Node`로 띄우면 `unconfigured`에 머문다. 오류도 안 낸다 | `ros2 lifecycle get /slam_toolbox`로 확인하고, `LifecycleNode` + configure·activate 전이로 띄운다 |
 | 44 | 라이다 최소 거리를 LD19 사양(0.02 m)으로 두니 450빔 중 204개가 2~3 cm에서 끊기고, 필터를 지나면 유효 빔이 0이 된다 | 시뮬에서는 라이다가 **자기 하우징**(반경 약 3 cm)을 본다. 실기체는 자기 하우징을 보지 않는다 | 최소 거리를 0.05 m로 둔다. gz는 이 값을 근접 평면으로 쓰므로 하우징만 사라지고 다리는 그대로 보인다 |
 | 45 | 센서 값을 "잘 되게" 조정하고 싶어진다 (빔 수를 올리는 등) | 시뮬에서만 잘 되는 값은 실기체로 옮길 때 그대로 틀린다 | 실기체 사양을 먼저 찾아 맞춘다. 여기서는 그렇게 했더니 오차가 29% → 1.5%로 **좋아졌다** — 공식 필터 설정에 이유가 있었다 |
+| 46 | 22.04/Humble로 옮기니 로봇을 띄우는 순간 시뮬이 멈춘다 (CPU 100%) | **멈춘 게 아니라 물리 솔버가 갈리는 것이다.** 충돌 형상이 원본 메시(삼각형 158만)라 접촉 계산이 폭발한다 | `tools/make_sim_urdf.py`가 충돌을 발끝 구로 바꾼다. 실시간 계수 0.003 → 0.99 |
+| 47 | Fortress에서 월드만 띄워도 시뮬 시간이 안 간다 | `<physics type="ignored">`는 Harmonic 값이다 | `type="ode"`로 바꾼다 |
+| 48 | Fortress 센서가 `Couldn't open X display`로 죽는다 | SSH 세션은 `DISPLAY`가 비어 있다. Fortress 센서 렌더링은 X가 필요하다 | compose에 `DISPLAY=${DISPLAY:-:0}` |
+| 49 | EGL dri2 생성 실패 뒤 서버가 멈춘다 | `<render_engine>ogre2</render_engine>`. Fortress 기본 월드도 `ogre`를 쓴다 | `ogre`로 바꾼다 |
+| 50 | 충돌 단순화 스크립트를 붙였더니 launch가 `executed command showed stderr output`으로 죽는다 | `Command()`는 stderr가 한 줄만 있어도 실패로 본다 (11번과 같은 함정) | 진행 메시지를 `--verbose`로 돌리고 기본은 조용히 간다 |
 
 ---
 
