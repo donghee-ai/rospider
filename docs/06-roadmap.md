@@ -3,9 +3,9 @@ id: doc-roadmap
 title: 로드맵
 type: design
 status: active
-updated: 2026-09-19
+updated: 2026-09-22
 tags: [schedule, milestone, risk]
-related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-comparison, doc-controller-comparison, doc-localization-plan]
+related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-m0-brief]
 ---
 
 # 06. 로드맵
@@ -38,7 +38,7 @@ related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-compariso
 - [x] 키트 비교 ([10-kit-comparison](10-kit-comparison.md))
 - [x] 컨트롤러 비교 ([11-controller-comparison](11-controller-comparison.md))
 - [x] 튜토리얼 목차·한국어화 계획 ([12-localization-plan](12-localization-plan.md))
-- [ ] 미팅용 요약 1장 (권고안 A/B, 비용표, 미확인 목록)
+- [x] 미팅용 요약 1장 ([13-m0-brief](13-m0-brief.md))
 - [ ] Hiwonder·로보시지 문의 문안 확정
 
 ### W2 (9/23 ~ 9/29) — 결정 반영

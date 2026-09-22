@@ -5,7 +5,7 @@ type: design
 status: active
 updated: 2026-09-20
 tags: [jetson, raspberry-pi, controller, purchase]
-related: [doc-hardware, doc-kit-comparison, doc-localization-plan, doc-roadmap, adr-0004]
+related: [doc-hardware, doc-kit-comparison, doc-localization-plan, doc-roadmap, doc-m0-brief, adr-0004]
 ---
 
 # 11. 컨트롤러 비교

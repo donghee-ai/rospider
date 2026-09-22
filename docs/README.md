@@ -3,7 +3,7 @@ id: index-docs
 title: 설계 문서
 type: index
 status: active
-updated: 2026-09-19
+updated: 2026-09-22
 tags: [index, design]
 related: [index-root, index-decisions, index-issues, index-history, doc-schema, doc-references]
 ---
@@ -28,6 +28,7 @@ related: [index-root, index-decisions, index-issues, index-history, doc-schema, 
 | `doc-kit-comparison` | [10-kit-comparison](10-kit-comparison.md) | 키트 4종 가격·구성, 문의 문안 | active |
 | `doc-controller-comparison` | [11-controller-comparison](11-controller-comparison.md) | 컨트롤러 5종, 보유 Dev Kit 활용안 | active |
 | `doc-localization-plan` | [12-localization-plan](12-localization-plan.md) | 튜토리얼 목차, 한국어화·영상 워크플로 | active |
+| `doc-m0-brief` | [13-m0-brief](13-m0-brief.md) | 9/22 미팅용 한 장 요약 (쉬운 말) | active |
 
 ## 하위 폴더
 

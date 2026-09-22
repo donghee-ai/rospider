@@ -5,7 +5,7 @@ type: design
 status: active
 updated: 2026-09-20
 tags: [rospider, kit, price, purchase]
-related: [doc-hardware, doc-controller-comparison, doc-localization-plan, doc-roadmap, adr-0004]
+related: [doc-hardware, doc-controller-comparison, doc-localization-plan, doc-roadmap, doc-m0-brief, adr-0004]
 ---
 
 # 10. 키트 등급 비교
