@@ -693,7 +693,7 @@ Facts confirmed by opening the official URDF.
 | --- | --- |
 | There is **not a single** `<gazebo>` tag, sensor, or leg `ros2_control` block | Spawning it in Gazebo gives you a model that does nothing. A wrapper is required |
 | The official `ros2_control` is `mock_components` for 5 arm joints + 1 gripper joint only | We have to define the 18 leg joints ourselves |
-| Total mass is 1.66 kg (52% of the measured 3.2 kg) | Do not trust physics results as-is |
+| Total mass is 1.662 kg; the published figure is 3.2 kg ("Product weight, Ultimate Kit") | Not directly comparable. The URDF has **no battery and no controller link**, and the whole leg mass (0.424 kg) is lighter than the 18 leg servos alone (HX-35HM, 71 g × 18 = 1.278 kg). Do not present physics results as real performance |
 | Leg joint effort limits are 1 N·m; the arm is 1000 N·m | Placeholder values. They need tuning |
 | Collision meshes are the visual meshes: 1.58M triangles | Physics is heavy. Simplify if it runs slow |
 | Mesh paths are absolute `file://` URIs, not `package://` | MuJoCo cannot read `file://`. It has to be stripped |

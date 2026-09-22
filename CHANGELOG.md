@@ -67,6 +67,10 @@ related: [doc-conventions, index-decisions]
 - 원격 화면 보기 가이드 (guide/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Changed
+- URDF 질량과 공시 무게 비교를 정정 — "1.66 kg은 실측 3.2 kg의 52%"는 오해를 준다.
+  공시 3.2 kg은 상품 페이지의 "Product weight (Ultimate Kit)", 즉 조립 완제품 무게이고,
+  URDF에는 배터리·컨트롤러 링크가 아예 없으며 다리 서보 18개(HX-35HM 71g×18=1.278kg)보다
+  다리 전체 질량(0.424kg)이 가볍다. 키트 등급 차이로는 설명되지 않는다 (docs/02)
 - 팀 목표를 개념 실증 데모에서 교육자료 제작(따라하기·한국어화·강의 영상)으로 전환 — ADR-0004.
   젠가 적층은 검토했던 안으로 격하, 시뮬레이션은 송연이팀 담당
 - 개발 컨테이너를 ROS 2 Humble(22.04)에서 **Jazzy(24.04) + Gazebo Harmonic**으로 전환 — ADR-0005.

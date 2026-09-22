@@ -3,7 +3,7 @@ id: doc-hardware
 title: 하드웨어
 type: design
 status: active
-updated: 2026-09-21
+updated: 2026-09-22
 tags: [rospider, jetson, servo]
 related: [doc-overview, doc-architecture, doc-simulation, doc-kit-comparison, doc-controller-comparison]
 ---
@@ -19,8 +19,8 @@ related: [doc-overview, doc-architecture, doc-simulation, doc-kit-comparison, do
 | --- | --- |
 | 몸체 자유도 | 18DOF (6다리 × 3관절) + 카메라 팬 관절 |
 | 팔 | 6DOF (그리퍼 포함) |
-| 서보 | HX-12H, HTS-20H, HX-35H 시리얼 버스 서보 |
-| 무게 | 3.2kg (Ultimate Kit) |
+| 서보 | 다리 18축 HX-35HM (개당 71g, 35kg·cm), 팔 HTS-20H (개당 58g) 계열 |
+| 무게 | 3.2kg (상품 페이지 "Product weight 3.2 KG (Ultimate Kit)" — 조립 완제품 기준) |
 | 서브컨트롤러 | STM32F407VET6 |
 | 뎁스카메라 | Aurora930 Pro (구조광) |
 | LiDAR | STL-19P D500 (2D TOF) |
@@ -29,6 +29,24 @@ related: [doc-overview, doc-architecture, doc-simulation, doc-kit-comparison, do
 | OS | Ubuntu 22.04.5 + ROS2 Humble |
 | 저장장치 | 128GB SSD (Orin 계열) |
 | 알고리즘 스택 | YOLO26, OpenCV, MoveIt2, MediaPipe |
+
+### URDF 질량과 공시 무게는 그대로 비교할 수 없다
+
+공식 URDF의 질량 합계는 **1.662 kg**이고 공시는 3.2 kg이다. 이 차이를 "URDF가 52%"라고
+말하면 오해다. 링크 47개를 열어 보고 확인한 사실은 이렇다.
+
+| 확인 | 값 |
+| --- | --- |
+| **배터리 링크** | **없음** |
+| **컨트롤러(Jetson) 링크** | **없음** |
+| 다리 서보 18개 실제 무게 | HX-35HM 71g × 18 = **1.278 kg** |
+| URDF의 다리 전체 질량 (구조 포함, 18축) | 0.424 kg — 서보 무게의 **33%** |
+| 카메라·라이다·IMU 링크 | 있음 (15.4g / 38.6g / 9.0g) |
+
+즉 차이의 주된 원인은 **빠진 부품(배터리·컨트롤러)과 서보 질량의 과소 모델링**이다.
+키트 등급(카메라·마이크) 차이는 수십 g 수준이라 설명이 되지 않는다.
+
+배터리·컨트롤러의 실제 무게는 **미확인**이다. 실기체가 오면 부품별로 달아 본다.
 
 ## 컨트롤러
 

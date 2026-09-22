@@ -161,7 +161,7 @@ python3 src/rospider_sim/tools/mj_check.py /tmp/rospider.mjcf
 
 ```
 body 52, joint 30, actuator 24, equality 5
-질량 합계 1.662 kg  (실측 3.2 kg — docs/02-hardware.md)
+질량 합계 1.662 kg  (공시 3.2 kg — docs/02-hardware.md)
 2.0초 뒤 몸통 높이 0.064 m, 잔여 속도 0.0001, 접촉 54개
 OK
 ```
@@ -682,7 +682,7 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | --- | --- |
 | `<gazebo>` 태그, 센서, 다리용 `ros2_control`이 **하나도 없다** | Gazebo에 그냥 띄우면 모델만 뜨고 아무것도 안 움직인다. 래퍼가 필요하다 |
 | 공식 `ros2_control`은 팔 5축 + 그리퍼 1축짜리 `mock_components`뿐이다 | 다리 18축은 우리가 정의해야 한다 |
-| 질량 합계가 1.66 kg이다 (실측 3.2 kg의 52%) | 물리 결과를 그대로 믿으면 안 된다 |
+| 질량 합계가 1.662 kg이다. 공시는 3.2 kg("Product weight, Ultimate Kit") | 그대로 비교할 수 없다. URDF에는 **배터리·컨트롤러 링크가 없고**, 다리 서보 18개(HX-35HM 71 g × 18 = 1.278 kg)보다 다리 전체 질량(0.424 kg)이 가볍다. 물리 결과를 실제 성능으로 말하면 안 된다 |
 | 다리 관절 토크 상한이 1 N·m, 팔은 1000 N·m로 적혀 있다 | 형식적인 값이다. 조절이 필요하다 |
 | 충돌 메시가 시각 메시와 같다. 삼각형 158만 개 | 물리 계산이 무겁다. 느리면 단순화해야 한다 |
 | 메시 경로가 `package://`가 아니라 `file://` 절대경로다 | MuJoCo는 `file://`를 못 읽는다. 벗겨야 한다 |
