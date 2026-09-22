@@ -1,0 +1,150 @@
+<?xml version="1.0"?>
+<!--
+  8×8 m 방 + 기둥 4개 + 작업대 1개.
+
+  왜 직접 만드나:
+  - 빈 월드는 라이다가 볼 것이 없어 스캔매칭(rf2o)이 성립하지 않는다
+  - Fuel에서 받는 창고 월드는 인터넷과 캐시에 의존한다. Fortress에서 다운로드가 실패했다
+  - 전부 단순 도형이라 물리가 가볍다 (충돌 메시 문제와 같은 맥락)
+
+  작업대(table)는 젠가 블록을 올려 둘 자리다. 로봇 몸통 높이가 약 0.18 m라
+  상판을 0.22 m로 낮게 뒀다. 원점에서 1.5 m 앞에 둔다 — 더 가까우면 스폰 직후
+  다리가 걸려 로봇이 못 걷는다 (0.6 m에서 6 mm/s로 떨어졌다).
+-->
+<sdf version="1.6">
+  <world name="rospider">
+    <physics name="250hz" type="ode">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-contact-system" name="ignition::gazebo::systems::Contact"/>
+    <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu"/>
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
+      <!-- ogre2는 이 컨테이너에서 EGL 생성에 실패하고 서버가 멈춘다. 기본 월드도 ogre를 쓴다 -->
+      <render_engine>ogre</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.3 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="c"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry></collision>
+        <visual name="v">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material><ambient>0.75 0.75 0.75 1</ambient><diffuse>0.75 0.75 0.75 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="wall_n">
+      <static>true</static>
+      <pose>4.0 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.1 8.0 1.0</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.1 8.0 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_s">
+      <static>true</static>
+      <pose>-4.0 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.1 8.0 1.0</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.1 8.0 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_e">
+      <static>true</static>
+      <pose>0 4.0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>8.0 0.1 1.0</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>8.0 0.1 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_w">
+      <static>true</static>
+      <pose>0 -4.0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>8.0 0.1 1.0</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>8.0 0.1 1.0</size></box></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient><diffuse>0.6 0.6 0.65 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_0">
+      <static>true</static>
+      <pose>2.0 1.5 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.25 0.25 0.8</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.25 0.25 0.8</size></box></geometry>
+          <material><ambient>0.45 0.5 0.55 1</ambient><diffuse>0.45 0.5 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_1">
+      <static>true</static>
+      <pose>-1.5 2.2 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.25 0.25 0.8</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.25 0.25 0.8</size></box></geometry>
+          <material><ambient>0.45 0.5 0.55 1</ambient><diffuse>0.45 0.5 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_2">
+      <static>true</static>
+      <pose>-2.5 -1.0 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.25 0.25 0.8</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.25 0.25 0.8</size></box></geometry>
+          <material><ambient>0.45 0.5 0.55 1</ambient><diffuse>0.45 0.5 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_3">
+      <static>true</static>
+      <pose>1.2 -2.4 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.25 0.25 0.8</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.25 0.25 0.8</size></box></geometry>
+          <material><ambient>0.45 0.5 0.55 1</ambient><diffuse>0.45 0.5 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="table">
+      <static>true</static>
+      <pose>1.5 0.0 0.11 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.5 0.5 0.22</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.5 0.5 0.22</size></box></geometry>
+          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

@@ -8,10 +8,15 @@ EKF가 내는 odom→base_footprint TF 위에서 지도를 맞춘다.
 
 파라미터는 공식 `slam/config/slam.yaml` 그대로이고 `use_sim_time`만 켰다.
 
-**공식 런치를 그대로 옮기면 안 된다.** Jazzy의 slam_toolbox는 lifecycle 노드라
-`Node`로 띄우면 `unconfigured` 상태로 가만히 있는다 — 토픽도 지도도 안 만든다.
-로그도 안 나와서 멈춘 것처럼 보인다. 그래서 `LifecycleNode`로 띄우고
-configure → activate 전이를 직접 쏜다 (slam_toolbox 자체 런치 파일과 같은 방식).
+**배포판마다 띄우는 방법이 다르다.**
+
+| 배포판 | slam_toolbox | 띄우는 법 |
+| --- | --- | --- |
+| Humble (22.04, 실기체) | 일반 노드 | `Node`로 그냥 띄운다 |
+| Jazzy (24.04) | **lifecycle 노드** | `LifecycleNode` + configure·activate 전이 |
+
+Jazzy에서 `Node`로 띄우면 `unconfigured`로 가만히 있는다 — 토픽도 지도도 오류도 없다.
+`lifecycle:=true`로 고른다. 기본값은 Humble 기준이다.
 
     ros2 launch rospider_sim slam.launch.py
 
@@ -23,7 +28,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, EmitEvent, RegisterEventHandler
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.events import matches_action
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import LifecycleNode, Node
@@ -36,20 +41,29 @@ def generate_launch_description():
     share = get_package_share_directory('rospider_sim')
     use_sim_time = LaunchConfiguration('use_sim_time')
     rviz = LaunchConfiguration('rviz')
+    lifecycle = LaunchConfiguration('lifecycle')
 
+    params = [os.path.join(share, 'config', 'slam.yaml'), {'use_sim_time': use_sim_time}]
+
+    # Humble: 일반 노드
+    slam_plain = Node(
+        package='slam_toolbox', executable='sync_slam_toolbox_node', name='slam_toolbox',
+        output='screen', parameters=params,
+        condition=UnlessCondition(lifecycle),
+    )
+
+    # Jazzy: lifecycle 노드 + 전이
     slam = LifecycleNode(
-        package='slam_toolbox',
-        executable='sync_slam_toolbox_node',
-        name='slam_toolbox',
-        namespace='',
-        output='screen',
-        parameters=[os.path.join(share, 'config', 'slam.yaml'),
-                    {'use_sim_time': use_sim_time, 'use_lifecycle_manager': False}],
+        package='slam_toolbox', executable='sync_slam_toolbox_node', name='slam_toolbox',
+        namespace='', output='screen',
+        parameters=params + [{'use_lifecycle_manager': False}],
+        condition=IfCondition(lifecycle),
     )
 
     configure = EmitEvent(event=ChangeState(
         lifecycle_node_matcher=matches_action(slam),
-        transition_id=Transition.TRANSITION_CONFIGURE))
+        transition_id=Transition.TRANSITION_CONFIGURE),
+        condition=IfCondition(lifecycle))
 
     activate = RegisterEventHandler(OnStateTransition(
         target_lifecycle_node=slam, start_state='configuring', goal_state='inactive',
@@ -66,8 +80,11 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
+        DeclareLaunchArgument('lifecycle', default_value='false',
+                              description='Jazzy면 true. Humble은 false (기본)'),
         DeclareLaunchArgument('rviz', default_value='false',
                               description='RViz도 함께 띄울지. 이미 떠 있으면 false'),
+        slam_plain,
         slam,
         configure,
         activate,
