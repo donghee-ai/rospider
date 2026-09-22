@@ -1,4 +1,4 @@
-"""ROSpider를 Gazebo(Harmonic)에 띄운다.
+"""ROSpider를 Gazebo(Fortress)에 띄운다.
 
     ros2 launch rospider_sim gazebo.launch.py
 
@@ -8,8 +8,11 @@
     verbosity:=4         Gazebo 로그 자세히 (플러그인 문제 볼 때)
     z:=0.20              스폰 높이 (m)
 
-다리 보행은 여기 없다. 공식 보행 코드가 aarch64 전용 바이너리라 PC에서 못 돈다.
-서 있는 자세로 스폰해 센서와 팔을 검증하는 것까지가 이 launch의 범위다.
+보행은 별도다 (`gait_node` + ARM64 IK 서버). 여기서는 스폰·센서·컨트롤러까지 올린다.
+
+**Fortress 기준이다.** Harmonic과 다른 점:
+- 월드 플러그인 이름이 `ignition-gazebo-*` (worlds/*.sdf)
+- 브리지가 YAML 설정 파일을 못 읽는다. 토픽을 인자로 나열한다 (아래 BRIDGE_*)
 """
 import os
 
@@ -28,7 +31,6 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description():
     pkg = get_package_share_directory('rospider_sim')
     xacro_file = os.path.join(pkg, 'urdf', 'rospider_gazebo.urdf.xacro')
-    bridge_config = os.path.join(pkg, 'config', 'gz_bridge.yaml')
     default_world = os.path.join(pkg, 'worlds', 'rospider_empty.sdf')
 
     world = LaunchConfiguration('world')
@@ -66,11 +68,34 @@ def generate_launch_description():
         arguments=['-topic', 'robot_description', '-name', 'rospider', '-z', spawn_z],
     )
 
-    bridge = Node(
-        package='ros_gz_bridge',
-        executable='parameter_bridge',
-        output='screen',
-        parameters=[{'config_file': bridge_config, 'use_sim_time': True}],
+    # 브리지를 둘로 나눈다. 한 노드에 몰면 640x480 포인트클라우드가 그 노드를 막아
+    # 라이다·IMU가 10분의 1 속도로 떨어진다 (Harmonic의 lazy 옵션이 Fortress엔 없다).
+    sensor_bridge = Node(
+        package='ros_gz_bridge', executable='parameter_bridge', name='sensor_bridge',
+        output='screen', parameters=[{'use_sim_time': True}],
+        arguments=[
+            '/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock',
+            '/scan_raw@sensor_msgs/msg/LaserScan[ignition.msgs.LaserScan',
+            '/imu_corrected@sensor_msgs/msg/Imu[ignition.msgs.IMU',
+        ],
+    )
+
+    camera_bridge = Node(
+        package='ros_gz_bridge', executable='parameter_bridge', name='camera_bridge',
+        output='screen', parameters=[{'use_sim_time': True}],
+        arguments=[
+            '/depth_cam/image@sensor_msgs/msg/Image[ignition.msgs.Image',
+            '/depth_cam/camera_info@sensor_msgs/msg/CameraInfo[ignition.msgs.CameraInfo',
+            '/depth_cam/depth_image@sensor_msgs/msg/Image[ignition.msgs.Image',
+            '/depth_cam/points@sensor_msgs/msg/PointCloud2[ignition.msgs.PointCloudPacked',
+        ],
+        # 실기체와 같은 이름으로 맞춘다
+        remappings=[
+            ('/depth_cam/image', '/depth_cam/rgb/image_raw'),
+            ('/depth_cam/camera_info', '/depth_cam/rgb/camera_info'),
+            ('/depth_cam/depth_image', '/depth_cam/depth/image_raw'),
+            ('/depth_cam/points', '/depth_cam/depth/points'),
+        ],
     )
 
     # 컨트롤러는 로봇이 스폰된 뒤에 올린다
@@ -85,17 +110,20 @@ def generate_launch_description():
                  spawner('leg_controller'),
                  spawner('arm_controller'),
                  spawner('gripper_controller')],
-    ))
+    ), condition=IfCondition(LaunchConfiguration('controllers')))
 
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value=default_world),
         DeclareLaunchArgument('gui', default_value='true'),
         DeclareLaunchArgument('z', default_value='0.20'),
         DeclareLaunchArgument('verbosity', default_value='1'),
+        DeclareLaunchArgument('controllers', default_value='true',
+                              description='ros2_control 컨트롤러를 올릴지. 문제 가를 때 false'),
         gz_sim,
         gz_sim_headless,
         rsp,
-        bridge,
+        sensor_bridge,
+        camera_bridge,
         spawn,
         after_spawn,
     ])

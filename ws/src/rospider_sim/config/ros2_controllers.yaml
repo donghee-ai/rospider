@@ -2,7 +2,10 @@
 # 이름은 실기체와 같게 맞춘다 (servo_controller.yaml의 leg/arm/gripper_controller).
 controller_manager:
   ros__parameters:
-    update_rate: 200  # Hz
+    # 시뮬 물리 주기와 같게 둔다. Humble의 gz_ros2_control은 이 값이 물리 주기보다
+    # 느리면 경고를 내고, 그 상태에서 서버가 한 발도 못 나가는 일이 있었다.
+    update_rate: 250  # Hz — 물리 주기(0.004s)와 같게
+    use_sim_time: true
 
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster

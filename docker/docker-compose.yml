@@ -14,7 +14,9 @@ services:
     ipc: host
     privileged: true
     environment:
-      - DISPLAY=${DISPLAY}
+      # SSH 세션에는 DISPLAY가 비어 있다. 비어 있으면 Fortress 센서 렌더링이
+      # "Couldn't open X display"로 죽는다 (Harmonic은 EGL로 넘어갔다).
+      - DISPLAY=${DISPLAY:-:0}
       - QT_X11_NO_MITSHM=1
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
@@ -60,7 +62,9 @@ services:
     ipc: host
     privileged: true
     environment:
-      - DISPLAY=${DISPLAY}
+      # SSH 세션에는 DISPLAY가 비어 있다. 비어 있으면 Fortress 센서 렌더링이
+      # "Couldn't open X display"로 죽는다 (Harmonic은 EGL로 넘어갔다).
+      - DISPLAY=${DISPLAY:-:0}
       - QT_X11_NO_MITSHM=1
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
