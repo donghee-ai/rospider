@@ -2,7 +2,7 @@ name: checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
   hygiene:
@@ -78,3 +78,16 @@ jobs:
           python-version: '3.11'
       - name: front matter, id, related, 폴더 README
         run: python3 .github/scripts/check_graph.py
+
+  python-style:
+    name: Python 규칙 (탭·80자)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 탭 들여쓰기, 80칸 (규칙.md 3부)
+        run: |
+          python3 .github/scripts/check_style.py --selftest
+          python3 .github/scripts/check_style.py
