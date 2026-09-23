@@ -101,6 +101,16 @@ def generate_launch_description():
         ],
     )
 
+    # 파지 보조 토픽 (ROS → gz). 블록마다 붙이기·풀기 두 개
+    grasp_topics = []
+    for block in ('jenga_0', 'jenga_1', 'jenga_2'):
+        for action in ('attach', 'detach'):
+            grasp_topics.append(f'/rospider/{block}/{action}@std_msgs/msg/Empty]ignition.msgs.Empty')
+    grasp_bridge = Node(
+        package='ros_gz_bridge', executable='parameter_bridge', name='grasp_bridge',
+        output='screen', arguments=grasp_topics,
+    )
+
     # 컨트롤러는 로봇이 스폰된 뒤에 올린다
     def spawner(name):
         return Node(package='controller_manager', executable='spawner',
@@ -127,6 +137,7 @@ def generate_launch_description():
         rsp,
         sensor_bridge,
         camera_bridge,
+        grasp_bridge,
         spawn,
         after_spawn,
     ])

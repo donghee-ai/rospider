@@ -69,7 +69,10 @@ related: [doc-rules]
 ### Added
 - 팔 역기구학 `arm_ik.py` — URDF 치수로 직접 푼 해석해. 시뮬 TF 실측 오차 **4.5 mm**.
   공식 `inverse_kinematics.so`는 URDF와 영점 자세가 달라(부호 조합 전수 시험에도 134 mm) 쓰지 않는다
-- 집어 옮기기 노드 `arm_pick.py` — 접근·하강·파지·이동·놓기 9단계. 동작은 완주하나 아직 안 잡힌다
+- 집어 옮기기 노드 `arm_pick.py` — 접근·하강·파지·이동·놓기 9단계. **3층 쌓기 성공**
+  (높이 0.1 mm 이내, xy 층당 약 15 mm 쏠림). 파지는 DetachableJoint로 보조한다 —
+  위치 제어 시뮬 그리퍼는 쥐는 힘을 못 줘서 블록이 빠진다. 공구 길이를 IK 안에 넣어
+  배치 오차를 55 mm → 13 mm로 줄였다
 - `tools/calibrate_arm.py` — 공식 팔 IK 부호를 시뮬 TF로 실측 비교하는 도구
 - `tools/ik_server.py`에 팔 IK·FK 지원 추가 (ROS 없는 ARM64 컨테이너용 `geometry_msgs` 대체물 포함),
   연결을 여러 개 받도록 스레드 처리

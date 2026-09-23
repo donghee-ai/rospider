@@ -20,6 +20,7 @@ import rclpy
 from builtin_interfaces.msg import Duration
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from std_msgs.msg import Empty
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 ARM_JOINTS = ['joint1', 'joint2', 'joint3', 'joint4', 'joint5']
@@ -38,10 +39,13 @@ class ArmPick(Node):
             ('target', [1.42, 0.0, 0.2275]),     # 집을 것 (월드)
             ('place', [1.42, 0.12, 0.2275]),     # 놓을 곳 (월드)
             ('approach_height', 0.03),           # 목표 위에서 접근하는 높이
+            ('place_clearance', 0.003),          # 놓을 때 이만큼 띄워서 푼다. 딱 맞추면 아래 블록을 누른다
             # IK가 맞추는 건 손바닥(gripper_link)이다. 손가락 패드는 그보다 82 mm 아래에서
             # 닫힌다 (TF 실측: 손바닥 z 0.2723, 닫힌 패드 z 0.190). 그만큼 올려 잡는다.
             ('tool_offset', 0.082),
-            ('grip_open', 0.7),                  # r_joint 열림 (제한 -0.66 ~ 0.75)
+            # 열림값. +0.7이면 패드 간격 68 mm로 너무 벌어져 옆 블록을 친다 (바닥 블록이 23 mm 밀렸다).
+            # 0.0이면 약 41 mm — 25 mm 블록에 충분하다
+            ('grip_open', 0.0),
             # 닫힘값. 패드 간격이 +0.7에서 68 mm, -0.5에서 22 mm다 (TF 실측).
             # 젠가 블록 폭이 25 mm다. 위치 제어라 쥐는 힘을 못 주므로 더 깊이 명령해
             # 계속 밀어붙이게 한다 (-0.62). 마찰은 xacro에서 올렸다.
@@ -51,10 +55,14 @@ class ArmPick(Node):
             # /odom이 없거나 믿기 어려울 때 로봇 위치를 직접 준다. 빈 값이면 /odom을 쓴다
             ('robot_xy', [0.0, 0.0]),
             ('use_odom', True),
+            # 파지 보조: 잡는 순간 손목과 이 모델을 고정한다 (DetachableJoint). 빈 값이면 안 쓴다
+            ('grasp_model', 'jenga_1'),
+            ('all_models', ['jenga_0', 'jenga_1', 'jenga_2']),
         ])
         p = self.get_parameter
         self._approach = p('approach_height').value
         self._tool = p('tool_offset').value
+        self._clearance = p('place_clearance').value
         self._open = p('grip_open').value
         self._close = p('grip_close').value
         self._pitch = p('tip_pitch').value
@@ -62,6 +70,12 @@ class ArmPick(Node):
 
         self._arm_pub = self.create_publisher(JointTrajectory, '/arm_controller/joint_trajectory', 10)
         self._grip_pub = self.create_publisher(JointTrajectory, '/gripper_controller/joint_trajectory', 10)
+        self._grasp_model = p('grasp_model').value
+        self._assist = {}
+        for model in p('all_models').value:
+            self._assist[model] = (
+                self.create_publisher(Empty, f'/rospider/{model}/attach', 10),
+                self.create_publisher(Empty, f'/rospider/{model}/detach', 10))
         self._robot_xy = None
         self._fixed_xy = list(p('robot_xy').value)
         if p('use_odom').value:
@@ -77,10 +91,9 @@ class ArmPick(Node):
                 world[2] - SHOULDER_IN_BASE[2])
 
     def move_arm(self, target_world, robot_xy):
-        # 손끝이 아래를 볼 때 손바닥은 목표보다 공구 길이만큼 위에 있어야 한다
-        palm = (target_world[0], target_world[1], target_world[2] + self._tool)
-        local = self.to_arm_frame(palm, robot_xy)
-        joints, pitch = solve(local, self._pitch)
+        # 손가락 패드를 목표에 보낸다. 공구 길이는 IK 안에서 마지막 링크에 붙인다
+        local = self.to_arm_frame(target_world, robot_xy)
+        joints, pitch = solve(local, self._pitch, tool=self._tool)
         if not joints:
             self.get_logger().warn(
                 f'해 없음: 월드 {[round(v,3) for v in target_world]} → 팔 기준 {[round(v,3) for v in local]}')
@@ -107,6 +120,21 @@ class ArmPick(Node):
         message.points = [point]
         self._grip_pub.publish(message)
 
+    def attach(self, on):
+        if not self._grasp_model or self._grasp_model not in self._assist:
+            return
+        pub = self._assist[self._grasp_model][0 if on else 1]
+        for _ in range(3):              # 브리지가 늦게 붙어도 받도록 몇 번 보낸다
+            pub.publish(Empty())
+            self.wait(0.1)
+
+    def release_all(self):
+        """플러그인은 붙은 채로 시작한다. 시작할 때 전부 푼다."""
+        for _, detach in self._assist.values():
+            for _ in range(3):
+                detach.publish(Empty())
+                self.wait(0.1)
+
     def wait(self, seconds):
         end = time.time() + seconds
         while time.time() < end:
@@ -115,21 +143,25 @@ class ArmPick(Node):
     def run(self, target, place):
         # 로봇 위치를 알아야 팔 기준 좌표를 만든다. /odom이 없으면 원점으로 본다
         self.wait(2.0)
+        self.release_all()
         robot_xy = self._robot_xy or self._fixed_xy
         self.get_logger().info(f'로봇 위치 {[round(v,3) for v in robot_xy]}')
 
         above = [target[0], target[1], target[2] + self._approach]
+        place = [place[0], place[1], place[2] + self._clearance]
         above_place = [place[0], place[1], place[2] + self._approach]
 
         steps = [
             ('블록 위로', lambda: self.move_arm(above, robot_xy)),
             ('그리퍼 열기', lambda: self.grip(self._open) or True),
             ('내려가기', lambda: self.move_arm(target, robot_xy)),
-            ('잡기', lambda: self.grip(self._close) or True),
+            # 먼저 손가락을 닫아 블록을 가운데로 모은 뒤에 고정한다.
+            # 동시에 하면 치우친 채로 붙어 놓을 때 수 cm 어긋난다 (48 mm 실측)
+            ('잡기', lambda: (self.grip(self._close), self.wait(1.5), self.attach(True)) and True),
             ('들어올리기', lambda: self.move_arm(above, robot_xy)),
             ('옮길 곳 위로', lambda: self.move_arm(above_place, robot_xy)),
             ('내려놓기', lambda: self.move_arm(place, robot_xy)),
-            ('놓기', lambda: self.grip(self._open) or True),
+            ('놓기', lambda: (self.attach(False), self.grip(self._open)) and True),
             ('물러나기', lambda: self.move_arm(above_place, robot_xy)),
         ]
         for name, action in steps:

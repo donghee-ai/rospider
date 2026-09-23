@@ -93,6 +93,31 @@
   <xacro:grip_friction name="r_link"/>
   <xacro:grip_friction name="l_link"/>
 
+
+  <!-- 파지 보조 (DetachableJoint).
+       위치 제어 그리퍼는 쥐는 힘을 명령할 수 없어서, 손가락을 정확히 블록에 둘러도
+       시뮬에서는 미끄러져 빠진다 (실험-0004). "잡았다"는 순간에 손목과 블록 사이에
+       고정 관절을 만들어 주고, 놓을 때 푼다. 교육용 시뮬에서 널리 쓰는 방법이다.
+
+       - 부모 링크는 link5다. gripper_link는 고정 관절이라 SDF로 바뀔 때 link5에 합쳐진다
+       - 플러그인은 로드 직후 붙은 상태로 시작한다. 파지 노드가 시작할 때 전부 풀어 준다 -->
+  <xacro:macro name="graspable" params="model">
+    <gazebo>
+      <plugin filename="ignition-gazebo-detachable-joint-system"
+              name="ignition::gazebo::systems::DetachableJoint">
+        <parent_link>link5</parent_link>
+        <child_model>${model}</child_model>
+        <child_link>link</child_link>
+        <attach_topic>/rospider/${model}/attach</attach_topic>
+        <detach_topic>/rospider/${model}/detach</detach_topic>
+        <suppress_child_warning>true</suppress_child_warning>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+  <xacro:graspable model="jenga_0"/>
+  <xacro:graspable model="jenga_1"/>
+  <xacro:graspable model="jenga_2"/>
+
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
       <parameters>$(arg controllers)</parameters>
