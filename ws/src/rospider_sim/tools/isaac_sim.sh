@@ -18,12 +18,15 @@ REPO="$(cd "$(dirname "$0")/../../../.." && pwd)"     # .../rospider
 WS="$REPO/ws"
 KIN="$WS/hiwonder_rospider/src/driver/kinematics/kinematics"
 BRIDGE=/home/dev/ws/src/rospider_sim/tools/isaac_teleop.py
+USD=/home/dev/ws/build/sim51/rospider.usd
+# Isaac 5.1이 가져온 3.11용 Humble ROS 라이브러리. 시스템 ROS(3.10)를 source하면 섞여서 깨진다
+ISAAC_ROS=/opt/isaac-venv/lib/python3.11/site-packages/isaacsim/exts/isaacsim.ros2.bridge/humble
 GAIT=/home/dev/ws/src/rospider_sim/config/gait.yaml
 
 case "${1:-start}" in
   start)
     [ -d "$KIN" ] || { echo "공식 kinematics가 없다: $KIN"; exit 1; }
-    [ -e "$WS/build/sim/rospider.usd" ] || { echo "USD가 없다. 먼저 make_usd.py를 돌릴 것"; exit 1; }
+    [ -e "$WS/build/sim51/rospider.usd" ] || { echo "USD가 없다. 먼저 make_usd.py를 돌릴 것 (build/sim51/)"; exit 1; }
 
     if [ -z "$(docker ps -q -f name=rospider-ik)" ]; then
       docker rm -f rospider-ik >/dev/null 2>&1 || true
@@ -37,13 +40,17 @@ case "${1:-start}" in
       docker rm -f rospider-isaac-gui >/dev/null 2>&1 || true
       # --user root: USD 폴더를 만든 것이 root라서 그대로 맞춘다
       # --network host --ipc host: 다른 컨테이너의 ROS 노드와 DDS로 통해야 한다
+      # --entrypoint /bin/bash: 베이스 이미지(osrf/ros)의 entrypoint가 시스템 ROS를 source한다.
+      #   그러면 PYTHONPATH에 3.10용 rclpy가 먼저 잡혀 Isaac(3.11)이 그걸 import하다 죽는다
       docker run -d --name rospider-isaac-gui --gpus all --user root \
+        --entrypoint /bin/bash \
         --network host --ipc host \
         -e PYTHONUNBUFFERED=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
         -e DISPLAY="${DISPLAY:-:0}" -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
-        -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" \
+        -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" -e ROS_DISTRO=humble \
+        -e LD_LIBRARY_PATH="$ISAAC_ROS/lib" \
         -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v "$WS:/home/dev/ws" \
-        rospider-isaac:jazzy bash -lc "/opt/isaac-venv/bin/python $BRIDGE" >/dev/null
+        rospider-isaac:humble -c "/opt/isaac-venv/bin/python $BRIDGE $USD --world /home/dev/ws/src/rospider_sim/worlds/rospider_room.sdf" >/dev/null
       echo "Isaac Sim 시작. 창이 뜨는 데 몇 분 걸린다"
     fi
 

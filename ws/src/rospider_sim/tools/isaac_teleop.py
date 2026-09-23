@@ -22,6 +22,7 @@ Isaac 없이 이름 대응만 확인하려면:
     python3 isaac_teleop.py --selftest
 """
 import argparse
+import math
 import pathlib
 import sys
 
@@ -29,6 +30,31 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+
+
+def add_world_from_sdf(world, sdf_path):
+    """Gazebo 월드(SDF)의 상자를 Isaac에 옮긴다. MuJoCo(make_mjcf.py --world)와 같은 방식이다."""
+    import numpy as np
+    import xml.etree.ElementTree as ET
+    from isaacsim.core.api.objects import DynamicCuboid, FixedCuboid
+    count = 0
+    for model in ET.parse(sdf_path).getroot().iter('model'):
+        name = model.get('name')
+        size = model.find('.//collision/geometry/box/size')
+        if name == 'ground_plane' or size is None:
+            continue
+        pose = [float(v) for v in (model.findtext('pose') or '0 0 0 0 0 0').split()]
+        scale = np.array([float(v) for v in size.text.split()])
+        rgba = [float(v) for v in (model.findtext('.//visual/material/diffuse') or '0.6 0.6 0.6 1').split()]
+        static = (model.findtext('static') or 'false').strip() == 'true'
+        kind = FixedCuboid if static else DynamicCuboid
+        extra = {} if static else {'mass': float(model.findtext('.//inertial/mass') or 0.016)}
+        world.scene.add(kind(prim_path=f'/World/room/{name}', name=name,
+                             position=np.array(pose[:3]), scale=scale,
+                             color=np.array(rgba[:3]), **extra))
+        count += 1
+    print(f'월드: {sdf_path.name}에서 상자 {count}개', flush=True)
+    return count
 
 
 def build_targets(dof_names, stance):
@@ -69,6 +95,9 @@ def main(argv=None):
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--seconds', type=float, default=0.0, help='0이면 Ctrl+C까지 계속')
     parser.add_argument('--selftest', action='store_true')
+    parser.add_argument('--no-sensors', action='store_true', help='IMU·라이다를 달지 않는다')
+    parser.add_argument('--world', type=pathlib.Path,
+                        help='Gazebo 월드(SDF)의 상자들을 함께 넣는다. 세 시뮬이 같은 방을 쓴다')
     args = parser.parse_args(argv)
 
     if args.selftest:
@@ -97,10 +126,17 @@ def main(argv=None):
     omni.usd.get_context().open_stage(str(stage_file))
     stage = omni.usd.get_context().get_stage()
 
-    # 물리는 variantSet으로 분리돼 있고 기본값이 "없음"이다. 고르지 않으면 껍데기만 열린다.
+    # 물리는 variantSet으로 분리돼 있을 수 있다. 고르지 않으면 껍데기만 열린다.
+    # 6.1은 mujoco/none/physics/physx, 5.1은 버전에 따라 다르다 — 설정값이 있으면 그걸,
+    # 없으면 physx 계열을 고른다
     vset = stage.GetDefaultPrim().GetVariantSets().GetVariantSet('Physics')
     if vset.IsValid():
-        vset.SetVariantSelection(cfg['physics_variant'])
+        names = vset.GetVariantNames()
+        want = cfg['physics_variant']
+        pick = want if want in names else next((n for n in names if 'physx' in n.lower()), None)
+        if pick:
+            vset.SetVariantSelection(pick)
+        print(f'Physics 변형 {names} 중 {pick!r}', flush=True)
     stage.Load(Sdf.Path('/'))
     for _ in range(20):
         app.update()
@@ -113,9 +149,40 @@ def main(argv=None):
                 physics_material=PhysicsMaterial(
                     prim_path='/World/ground_material',
                     static_friction=friction, dynamic_friction=friction, restitution=0.0))
+    if args.world:
+        add_world_from_sdf(world, args.world)
     robot = SingleArticulation(prim_path=find_articulation_root(stage), name='rospider')
     world.scene.add(robot)          # reset 전에 등록해야 물리 백엔드가 붙는다
+
+    # 센서 — Gazebo·MuJoCo와 같은 사양이다 (실기체 LD19 450점, IMU 50 Hz)
+    sensors = {}
+    if not args.no_sensors:
+        def find_prim(name):
+            for prim in stage.Traverse():
+                if prim.GetName() == name:
+                    return prim.GetPath().pathString
+            return None
+        imu_prim = find_prim('imu_link')
+        lidar_prim = find_prim('lidar_frame')
+        if imu_prim:
+            from isaacsim.sensors.physics import IMUSensor
+            sensors['imu'] = IMUSensor(prim_path=f'{imu_prim}/imu', name='imu', frequency=50)
+        if lidar_prim:
+            from isaacsim.sensors.physx import RotatingLidarPhysX
+            # 회전 없이 한 번에 360°를 쏜다 (rotation_frequency=0). 0.8° 간격 = 450빔
+            lidar = RotatingLidarPhysX(prim_path=f'{lidar_prim}/lidar', name='lidar',
+                                       rotation_frequency=0, fov=(360.0, 1.0),
+                                       resolution=(0.8, 1.0), valid_range=(0.05, 12.0))
+            lidar.add_linear_depth_data_to_frame()
+            # 방위각도 받는다. PhysX 라이다의 0°·회전 방향이 LaserScan 규칙(정면 0°, 반시계)과
+            # 다르다 — 가정해서 -π부터 채웠더니 추정이 90° 돌아갔다
+            lidar.add_azimuth_data_to_frame()
+            sensors['lidar'] = lidar
+        print(f'센서: IMU {"O" if imu_prim else "X"}, 라이다 {"O" if lidar_prim else "X"}', flush=True)
+
     world.reset()
+    for sensor in sensors.values():
+        sensor.initialize()
 
     dof_names = list(robot.dof_names)
     target = np.array(build_targets(dof_names, stance))
@@ -134,6 +201,12 @@ def main(argv=None):
 
         look_at(robot.get_world_pose()[0])
 
+    # ROS 2: Isaac 5.x의 venv는 Python 3.11이고 시스템 ROS(Humble)는 3.10이라 시스템 rclpy를
+    # 못 쓴다. Isaac이 가져온 **3.11용 Humble rclpy**를 쓴다 — 브리지 확장을 켜면 경로가 잡힌다.
+    # (공유 라이브러리 경로 LD_LIBRARY_PATH는 프로세스 시작 전에 잡아 둬야 한다. isaac_sim.sh 참고)
+    from isaacsim.core.utils.extensions import enable_extension
+    enable_extension('isaacsim.ros2.bridge')
+    app.update()
     import rclpy
     from rclpy.node import Node
     from trajectory_msgs.msg import JointTrajectory
@@ -154,6 +227,79 @@ def main(argv=None):
 
     rclpy.init()
     node = Node('rospider_isaac_bridge')
+    from builtin_interfaces.msg import Time as TimeMsg
+    from rosgraph_msgs.msg import Clock
+    from sensor_msgs.msg import Imu, JointState, LaserScan
+    clock_pub = node.create_publisher(Clock, '/clock', 10)
+    joint_pub = node.create_publisher(JointState, '/joint_states', 10)
+    imu_pub = node.create_publisher(Imu, '/imu_corrected', 10)
+    scan_pub = node.create_publisher(LaserScan, '/scan_raw', 10)
+    last = {'imu': -1.0, 'scan': -1.0, 'clock': -1.0, 'joint': -1.0}
+
+    def publish_sensors(sim_time):
+        # 모든 메시지를 **시뮬 시각**으로 찍고 /clock도 낸다. 상태 추정 노드들이
+        # use_sim_time으로 돌기 때문이다 (MuJoCo와 같다)
+        stamp = TimeMsg(sec=int(sim_time), nanosec=int((sim_time % 1.0) * 1e9))
+        if sim_time - last['clock'] >= 0.005:
+            last['clock'] = sim_time
+            clock_pub.publish(Clock(clock=stamp))
+        if sim_time - last['joint'] >= 0.02:
+            last['joint'] = sim_time
+            js = JointState()
+            js.header.stamp = stamp
+            js.name = list(dof_names)
+            js.position = [float(v) for v in robot.get_joint_positions()]
+            joint_pub.publish(js)
+        if 'imu' in sensors and sim_time - last['imu'] >= 0.02:
+            last['imu'] = sim_time
+            f = sensors['imu'].get_current_frame()
+            msg = Imu()
+            msg.header.stamp = stamp
+            msg.header.frame_id = 'imu_link'
+            q = f['orientation']                      # Isaac은 (w, x, y, z)
+            msg.orientation.w, msg.orientation.x, msg.orientation.y, msg.orientation.z = map(float, q)
+            msg.angular_velocity.x, msg.angular_velocity.y, msg.angular_velocity.z = map(float, f['ang_vel'])
+            msg.linear_acceleration.x, msg.linear_acceleration.y, msg.linear_acceleration.z = map(float, f['lin_acc'])
+            imu_pub.publish(msg)
+        if 'lidar' in sensors and sim_time - last['scan'] >= 0.1:
+            last['scan'] = sim_time
+            frame = sensors['lidar'].get_current_frame()
+            if not state.get('frame_logged'):
+                state['frame_logged'] = True
+                print('라이다 프레임 키:', {k: (getattr(v, 'shape', None) or type(v).__name__)
+                                          for k, v in frame.items()}, flush=True)
+            depth = frame.get('linear_depth')
+            if depth is None or len(depth) == 0:
+                return
+            depth = np.asarray(depth, dtype=float)
+            # (수평 450, 수직 2)로 온다 — 수직 시야 1°라 줄이 둘이다. 한 줄만 쓴다.
+            # 예전엔 펼쳐서 900개로 보냈다
+            ranges = depth[:, 0] if depth.ndim == 2 else depth.reshape(-1)
+            azimuth = np.asarray(frame.get('azimuth', []), dtype=float).reshape(-1)
+            if len(azimuth) == len(ranges) and len(ranges) > 1:
+                # 도 단위면 라디안으로. 정면 0°, 반시계로 정렬해 LaserScan 규칙에 맞춘다
+                if np.nanmax(np.abs(azimuth)) > 2 * math.pi + 0.1:
+                    azimuth = np.radians(azimuth)
+                azimuth = (azimuth + math.pi) % (2 * math.pi) - math.pi
+                order = np.argsort(azimuth)
+                ranges = ranges[order]
+                if not state.get('azimuth_logged'):
+                    state['azimuth_logged'] = True
+                    print(f'라이다 방위각 범위 {math.degrees(azimuth.min()):.1f}° ~ '
+                          f'{math.degrees(azimuth.max()):.1f}° ({len(azimuth)}빔)', flush=True)
+            # 안 맞은 빔을 최대 거리(12 m)로 채워 준다. 그대로 두면 스캔매칭이 12 m에 벽이
+            # 있다고 본다. 실기체 드라이버처럼 무한대로 바꾼다
+            ranges = np.where(ranges >= 11.99, np.inf, ranges)
+            msg = LaserScan()
+            msg.header.stamp = stamp
+            msg.header.frame_id = 'lidar_frame'
+            n = len(ranges)
+            msg.angle_min, msg.angle_increment = -math.pi, 2 * math.pi / n
+            msg.angle_max = msg.angle_min + msg.angle_increment * (n - 1)
+            msg.scan_time = 0.1
+            msg.range_min, msg.range_max = 0.05, 12.0
+            msg.ranges = [float(r) if 0.05 <= r < 12.0 else float('inf') for r in ranges]
+            scan_pub.publish(msg)
     node.create_subscription(JointTrajectory, args.topic, on_trajectory, 10)
     print(f'{args.topic} 대기 중. gait_node를 띄우고 WASD를 누를 것', flush=True)
 
@@ -171,6 +317,10 @@ def main(argv=None):
                     if index is not None:
                         target[index] = value
             controller.apply_action(ArticulationAction(joint_positions=target))
+            if sensors:
+                # 스텝 수 × dt로 세면 안 된다. 화면을 그리는 스텝은 물리를 여러 번 진행해서
+                # 시계가 실제보다 느리게 간다 → 보행이 느려지고 rf2o가 속도를 9배로 잡았다
+                publish_sensors(world.current_time)
             # 물리 매 스텝마다 그리면 실시간의 3분의 1로 느려진다. 보행 노드는 벽시계로
             # 50Hz를 쏘므로 시뮬이 느리면 시뮬 안에서는 그만큼 빨리 걷는 셈이 돼 발이 미끄러진다.
             world.step(render=(not args.headless) and step % render_every == 0)

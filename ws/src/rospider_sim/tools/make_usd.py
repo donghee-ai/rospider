@@ -7,8 +7,12 @@ MuJoCo 때와 같은 문제가 여기서도 나온다.
 2. 고정 조인트를 합치면 몸통·센서 링크가 사라진다 — merge_fixed_joints를 끈다
 3. 관절 드라이브 게인이 기본값이면 팔이 흐느적거린다 — config/isaac.yaml에서 준다
 
-API는 Isaac Sim 6.1 기준이다. 5.x까지 쓰던 ``URDFParseAndImportFile`` 명령은 없어졌고
-``URDFImporter`` / ``URDFImporterConfig`` 클래스로 바뀌었다.
+**Isaac Sim 5.x와 6.x를 둘 다 지원한다.** 둘의 임포터 API가 다르다.
+
+    5.x  omni.kit.commands  URDFCreateImportConfig → URDFParseAndImportFile   (파일 하나)
+    6.x  URDFImporter / URDFImporterConfig 클래스                            (폴더, 물리 variantSet)
+
+있는 쪽을 골라 쓴다. 지금 기본 환경(22.04)은 5.1이다.
 
 사용법 (rospider-isaac 컨테이너 안):
     /opt/isaac-venv/bin/python make_usd.py \\
@@ -46,27 +50,44 @@ def main():
     from isaacsim.core.utils.extensions import enable_extension
     enable_extension('isaacsim.asset.importer.urdf')
 
-    from isaacsim.asset.importer.urdf import URDFImporter, URDFImporterConfig
-
     clean = prepare_urdf(args.urdf, args.out.with_suffix('.clean.urdf'))
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
-    config = URDFImporterConfig(
-        urdf_path=str(clean),
-        usd_path=str(args.out),
-        # 고정 조인트를 합치면 몸통·센서 링크가 정적 월드로 빨려 들어간다
-        merge_fixed_joints=False,
-        fix_base=cfg['fix_base'],
-        # 충돌 메시가 시각 메시 그대로라 삼각형이 158만 개다. 볼록 껍질로 단순화한다
-        collision_type='Convex Hull',
-        allow_self_collision=False,
-        joint_drive_type='position',
-        override_joint_stiffness=cfg['drive']['stiffness'],
-        override_joint_damping=cfg['drive']['damping'],
-    )
+    try:
+        from isaacsim.asset.importer.urdf import URDFImporter, URDFImporterConfig   # 6.x
+    except ImportError:
+        URDFImporter = None
 
-    importer = URDFImporter(config)
-    result = importer.import_urdf()
+    if URDFImporter is not None:
+        config = URDFImporterConfig(
+            urdf_path=str(clean), usd_path=str(args.out),
+            # 고정 조인트를 합치면 몸통·센서 링크가 정적 월드로 빨려 들어간다
+            merge_fixed_joints=False, fix_base=cfg['fix_base'],
+            # 충돌 메시가 시각 메시 그대로라 삼각형이 158만 개다. 볼록 껍질로 단순화한다
+            collision_type='Convex Hull', allow_self_collision=False,
+            joint_drive_type='position',
+            override_joint_stiffness=cfg['drive']['stiffness'],
+            override_joint_damping=cfg['drive']['damping'],
+        )
+        result = URDFImporter(config).import_urdf()
+    else:
+        import omni.kit.commands                                                  # 5.x
+        _, config = omni.kit.commands.execute('URDFCreateImportConfig')
+        config.merge_fixed_joints = False
+        config.fix_base = cfg['fix_base']
+        config.convex_decomp = False           # 볼록 껍질 하나 (분해는 느리다)
+        config.import_inertia_tensor = True
+        config.self_collision = False
+        config.distance_scale = 1.0
+        config.make_default_prim = True
+        config.create_physics_scene = True
+        # 정수 1을 넣으면 TypeError다. 열거형을 줘야 한다
+        from isaacsim.asset.importer.urdf._urdf import UrdfJointTargetType
+        config.default_drive_type = UrdfJointTargetType.JOINT_DRIVE_POSITION
+        config.default_drive_strength = cfg['drive']['stiffness']
+        config.default_position_drive_damping = cfg['drive']['damping']
+        result = omni.kit.commands.execute('URDFParseAndImportFile', urdf_path=str(clean),
+                                           import_config=config, dest_path=str(args.out))
     print(f'임포트 결과: {result}')
     print(f'USD 저장: {args.out} (존재: {args.out.exists()})')
 

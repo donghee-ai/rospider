@@ -67,6 +67,8 @@ related: [doc-rules]
 - 원격 화면 보기 가이드 (2-우리가한것/실행방법/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Added
+- Isaac Sim 5.1 이식 — 5.x 임포터 API 지원, Isaac 내장 3.11용 rclpy로 ROS 연결, 방 월드·IMU·라이다
+  450빔·`/clock`·`/joint_states` 발행. 걷기 O. 상태 추정은 방향이 어긋나 미완
 - MuJoCo 센서 — IMU(50 Hz), 라이다 450빔(10 Hz, `mj_multiRay`), Gazebo와 같은 토픽 이름.
   `make_mjcf.py --world`로 Gazebo 방 월드를 그대로 읽어 넣는다. 같은 상태 추정 런치로 EKF 오차 +5.1%
 - 자율주행 — SLAM 지도(`maps/room`) + Nav2(공식 설정, DWB). 1.13 m를 가서 목표 10 cm 안 도착,
