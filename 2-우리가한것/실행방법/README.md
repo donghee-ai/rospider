@@ -3,9 +3,9 @@ id: index-howto
 title: 환경 구축 가이드
 type: index
 status: active
-updated: 2026-09-20
+updated: 2026-09-23
 tags: [index, guide, setup]
-related: [index-root, guide-setup-ko, guide-setup-en, guide-simulation-ko, guide-simulation-en, guide-remote-ko, guide-remote-en, doc-simulation, index-howto-ko, index-howto-en]
+related: [index-root, guide-setup-ko, guide-setup-en, guide-simulation-ko, guide-simulation-en, guide-remote-ko, guide-remote-en, doc-simulation, index-howto-ko, index-howto-en, guide-commands-ko, guide-commands-en]
 ---
 
 # 2-우리가한것/실행방법/
@@ -16,6 +16,8 @@ related: [index-root, guide-setup-ko, guide-setup-en, guide-simulation-ko, guide
 
 | id | 문서 | 언어 | 상태 |
 | --- | --- | --- | --- |
+| `guide-commands-ko` | [ko/COMMANDS.md](ko/COMMANDS.md) | 한국어 | active — **여기부터** |
+| `guide-commands-en` | [en/COMMANDS.md](en/COMMANDS.md) | English | active |
 | `guide-setup-ko` | [ko/SETUP.md](ko/SETUP.md) | 한국어 | active |
 | `guide-setup-en` | [en/SETUP.md](en/SETUP.md) | English | active |
 | `guide-simulation-ko` | [ko/SIMULATION.md](ko/SIMULATION.md) | 한국어 | draft |

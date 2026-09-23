@@ -1,0 +1,204 @@
+---
+id: guide-commands-en
+title: Commands per simulator
+type: guide
+status: active
+updated: 2026-09-23
+tags: [commands, gazebo, mujoco, isaac, cheatsheet]
+related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006]
+---
+
+# Commands per simulator
+
+> 한국어판: [ko/COMMANDS.md](../ko/COMMANDS.md). Keep both documents in sync.
+
+**Only commands actually run on Ubuntu 22.04 + ROS 2 Humble.** Measured results are in the experiment records.
+
+| Tag | Meaning |
+| --- | --- |
+| `[host]` | the server shell you SSH into (`~/project_2026/rospider`) |
+| `[container]` | a shell inside `docker compose ... exec rospider bash` (`/home/dev/ws`) |
+
+---
+
+## 0. Common setup (once)
+
+```bash
+# [host] build the image (22.04 + Humble + Fortress)
+cd ~/project_2026/rospider/docker && ./run.sh build
+
+# [host] start the container and enter it
+./run.sh shell
+
+# [container] build the packages
+cd /home/dev/ws
+colcon build --packages-select rospider_description rf2o_laser_odometry rospider_sim
+source install/setup.bash
+```
+
+**Official leg IK server used for walking** — an ARM64 binary, so it runs separately.
+
+```bash
+# [host]
+cd ~/project_2026/rospider
+docker run -d --name rospider-ik --platform linux/arm64 --network host \
+  -v $PWD/ws/hiwonder_rospider/src/driver/kinematics/kinematics:/k:ro \
+  -v $PWD/ws/src/rospider_sim/tools:/tools:ro \
+  python:3.10-slim python /tools/ik_server.py --kinematics /k
+```
+
+If it already exists: `docker start rospider-ik`. Check with `docker logs rospider-ik` → `IK 서버 대기` (listening).
+
+---
+
+## 1. Gazebo (Fortress)
+
+### Launch
+
+```bash
+# [container] room world (walls, pillars, worktable, three Jenga blocks)
+ros2 launch rospider_sim gazebo.launch.py \
+  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
+# headless: append gui:=false
+```
+
+**Success**: four controllers `active` in `ros2 control list_controllers`.
+
+### Check sensors
+
+```bash
+ros2 topic hz /scan_raw        # raw lidar  → about 10 Hz
+ros2 topic hz /imu_corrected   # raw IMU     → about 50 Hz
+ros2 topic hz /depth_cam/rgb/image_raw   # camera → about 15 Hz
+```
+
+### Walking + WASD
+
+```bash
+# [container] window 1 — gait node
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
+
+# [container] window 2 — keyboard (press W/A/S/D here)
+ros2 run rospider_sim teleop_wasd
+```
+
+### State estimation (lidar filter → rf2o + IMU filter → EKF)
+
+```bash
+ros2 launch rospider_sim localization.launch.py       # without RViz: rviz:=false
+ros2 topic hz /odom                                   # → about 30 Hz
+```
+
+### Build a map with SLAM
+
+```bash
+ros2 launch rospider_sim slam.launch.py               # Humble default (lifecycle:=false)
+# after driving around, save
+ros2 run nav2_map_server map_saver_cli -f src/rospider_sim/maps/room \
+  --ros-args -p use_sim_time:=true
+```
+
+### Autonomous navigation (Nav2)
+
+**Stop SLAM first** (AMCL provides map→odom).
+
+```bash
+ros2 launch rospider_sim navigation.launch.py         # default map: maps/room.yaml
+
+# initial pose, with the robot at the origin facing forward
+ros2 topic pub -1 /initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
+  '{header: {frame_id: map}, pose: {pose: {orientation: {w: 1.0}}}}'
+
+# goal
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+  "{pose: {header: {frame_id: map}, pose: {position: {x: 0.8, y: 0.0}, orientation: {w: 1.0}}}}"
+```
+
+**Success**: `SUCCEEDED`. About 140 s for 0.8 m straight.
+
+### Pick and stack blocks with the arm
+
+```bash
+# move the robot in front of the table (sim teleport)
+ign service -s /world/rospider/set_pose --reqtype ignition.msgs.Pose \
+  --reptype ignition.msgs.Boolean --timeout 3000 \
+  --req 'name: "rospider", position: {x: 1.28, y: 0.0, z: 0.12}'
+
+# left block onto the middle block (layer 2)
+ros2 run rospider_sim arm_pick --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
+  -p grasp_model:=jenga_0 -p target:="[1.42, -0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2425]"
+
+# right block on top (layer 3)
+ros2 run rospider_sim arm_pick --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
+  -p grasp_model:=jenga_2 -p target:="[1.42, 0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2575]"
+```
+
+**Success**: log ends with `완료` (done), block heights 0.2425 / 0.2575.
+
+### Clean up
+
+```bash
+bash src/rospider_sim/tools/stop_sim.sh
+```
+
+---
+
+## 2. MuJoCo
+
+### Build the model
+
+```bash
+# [container] URDF → MJCF. --world copies the Gazebo room
+xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
+python3 src/rospider_sim/tools/make_mjcf.py --urdf /tmp/rospider.urdf \
+  --out /tmp/rospider_room.mjcf --world src/rospider_sim/worlds/rospider_room.sdf
+python3 src/rospider_sim/tools/mj_check.py /tmp/rospider_room.mjcf     # → OK
+```
+
+### Launch (publishes sensors, clock and joint states to ROS)
+
+```bash
+# with a window
+MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_teleop.py /tmp/rospider_room.mjcf
+# headless
+python3 src/rospider_sim/tools/mj_teleop.py /tmp/rospider_room.mjcf --headless
+
+# for TF (Gazebo launch starts this; MuJoCo needs it separately)
+ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf \
+  --ros-args -p use_sim_time:=true
+```
+
+### Walking + WASD · state estimation
+
+**Same commands as Gazebo** — the topic names match.
+
+```bash
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml \
+  -p use_sim_time:=true
+ros2 run rospider_sim teleop_wasd
+ros2 launch rospider_sim localization.launch.py rviz:=false
+```
+
+**Do not run Gazebo and MuJoCo together.** `/clock` and the sensor topics collide.
+
+---
+
+## 3. Isaac Sim 5.1
+
+```bash
+# [host] build the image (once, 30–60 min)
+cd ~/project_2026/rospider/docker && ./run.sh isaac-build
+```
+
+**Current state**: the image works (Python 3.11 venv + Isaac 5.1.0.0), but **robot control is not yet ported to 22.04.**
+On 24.04 both Isaac and ROS used Python 3.12, so `isaac_teleop.py` imported rclpy directly;
+now it is Isaac 3.11 vs ROS 3.10. It has to move to Isaac's ROS 2 bridge extension.
+
+---
+
+## If stuck
+
+| Symptom | Look at |
+| --- | --- |
+| The sim seems frozen at 100% CPU | [5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — collision meshes |
+| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (50 entries) |
