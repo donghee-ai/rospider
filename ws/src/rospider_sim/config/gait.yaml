@@ -1,5 +1,5 @@
 # 삼각보행 조절값. 역기구학은 공식 kinematics.so가 하고, 여기서는 궤적만 정한다.
-/**:
+gait_node:  # 최상위 키 = 노드 이름 (RobosEasy 규칙)
   ros__parameters:
     ik_host: "127.0.0.1"
     ik_port: 5599
