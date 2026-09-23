@@ -9,9 +9,14 @@
 
   젠가 블록 3개(75×25×15 mm, 16 g)가 작업대 위에 있다. 실제 젠가 치수 그대로다.
 
-  작업대(table)는 젠가 블록을 올려 둘 자리다. 로봇 몸통 높이가 약 0.18 m라
-  상판을 0.22 m로 낮게 뒀다. 원점에서 1.5 m 앞에 둔다 — 더 가까우면 스폰 직후
-  다리가 걸려 로봇이 못 걷는다 (0.6 m에서 6 mm/s로 떨어졌다).
+  작업대는 젠가 블록을 올려 둘 자리다. **상판(윗면 0.245 m, 두께 15 mm)과 다리
+  4개**로 아래가 비어 있다 — 로봇 앞다리 뿌리 윗면(바닥 위 0.219 m, 충돌 메시로 잼)이
+  상판 밑(0.230 m)으로 들어간다. 상판 밑이 0.205 m였을 땐 앞다리가 상판에 끼어
+  실시간 계수가 0.025로 떨어졌다. 라이다(윗면 0.249 m)와 팔 기둥은 못 들어가므로 로봇은 상판 앞
+  모서리(x 1.25)에서 12 cm 앞(x 1.13)에 선다. 블록은 모서리 안쪽 4 cm(x 1.29).
+  예전엔 꽉 찬 상자였고, 로봇을 x 1.28로 옮겨 **작업대 안에 파묻힌 채** 쌓기를
+  시험했다 (충돌이 발끝뿐이라 몰랐다). 원점에서 1.5 m 앞에 둔다 — 더 가까우면
+  스폰 직후 다리가 걸려 로봇이 못 걷는다 (0.6 m에서 6 mm/s로 떨어졌다).
 -->
 <sdf version="1.6">
   <world name="rospider">
@@ -137,19 +142,65 @@
         </visual>
       </link>
     </model>
-    <model name="table">
+    <!-- 작업대: 상판 + 다리 4개 (아래가 빈 책상). 앞다리가 상판 밑으로 들어온다.
+         모델마다 상자 하나라 MuJoCo·Isaac 가져오기도 그대로 쓴다 -->
+    <model name="table_top">
       <static>true</static>
-      <pose>1.5 0.0 0.11 0 0 0</pose>
+      <pose>1.5 0.0 0.2375 0 0 0</pose>
       <link name="link">
-        <collision name="c"><geometry><box><size>0.5 0.5 0.22</size></box></geometry></collision>
+        <collision name="c"><geometry><box><size>0.5 0.6 0.015</size></box></geometry></collision>
         <visual name="v">
-          <geometry><box><size>0.5 0.5 0.22</size></box></geometry>
+          <geometry><box><size>0.5 0.6 0.015</size></box></geometry>
+          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="table_leg_0">
+      <static>true</static>
+      <pose>1.265 -0.285 0.115 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.03 0.03 0.23</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.03 0.03 0.23</size></box></geometry>
+          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="table_leg_1">
+      <static>true</static>
+      <pose>1.265 0.285 0.115 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.03 0.03 0.23</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.03 0.03 0.23</size></box></geometry>
+          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="table_leg_2">
+      <static>true</static>
+      <pose>1.735 -0.285 0.115 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.03 0.03 0.23</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.03 0.03 0.23</size></box></geometry>
+          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="table_leg_3">
+      <static>true</static>
+      <pose>1.735 0.285 0.115 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.03 0.03 0.23</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.03 0.03 0.23</size></box></geometry>
           <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
         </visual>
       </link>
     </model>
     <model name="jenga_0">
-      <pose>1.42 -0.08 0.2275 0 0 0</pose>
+      <pose>1.29 -0.08 0.2525 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.016</mass>
@@ -166,7 +217,7 @@
       </link>
     </model>
     <model name="jenga_1">
-      <pose>1.42 0.0 0.2275 0 0 0</pose>
+      <pose>1.29 0.0 0.2525 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.016</mass>
@@ -183,7 +234,7 @@
       </link>
     </model>
     <model name="jenga_2">
-      <pose>1.42 0.08 0.2275 0 0 0</pose>
+      <pose>1.29 0.08 0.2525 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.016</mass>
