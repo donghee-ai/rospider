@@ -3,7 +3,7 @@ id: ref-official-wiki
 title: 공식 위키
 type: reference
 status: active
-updated: 2026-09-22
+updated: 2026-09-23
 tags: [wiki, tutorial, source]
 related: [index-sources, index-follow, doc-localization-plan, doc-facts]
 ---
@@ -64,7 +64,7 @@ https://wiki.hiwonder.com/projects/ROSpider/en/jetson-nano-version/
 | 1.9 | Image Burning |
 
 1장 첫 절 주소:
-https://wiki.hiwonder.com/projects/ROSpider/en/jetson-nano-version/3-사실과출처/1_ROSpider_User_Manual.html
+https://wiki.hiwonder.com/projects/ROSpider/en/jetson-nano-version/docs/1_ROSpider_User_Manual.html
 
 ## 분량 (Orin판 집계)
 
