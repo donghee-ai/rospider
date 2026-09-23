@@ -73,9 +73,13 @@ RUN if id -u ${UID} >/dev/null 2>&1; then userdel -r "$(id -un ${UID})" 2>/dev/n
 USER ${USERNAME}
 WORKDIR /home/${USERNAME}/ws
 
+# RobosEasy 팀 표준 alias (cw·cb·cbs·sb·rt …). 대화형 셸에서만 쓰인다
+COPY --chown=${USERNAME} roboseasy_bashrc.sh /home/${USERNAME}/.roboseasy_bashrc.sh
+
 RUN echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc \
  && echo "[ -f /home/${USERNAME}/ws/install/setup.bash ] && source /home/${USERNAME}/ws/install/setup.bash" >> ~/.bashrc \
  && echo "export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp" >> ~/.bashrc \
- && echo "export IGN_GAZEBO_RESOURCE_PATH=/home/${USERNAME}/ws/src:\$IGN_GAZEBO_RESOURCE_PATH" >> ~/.bashrc
+ && echo "export IGN_GAZEBO_RESOURCE_PATH=/home/${USERNAME}/ws/src:\$IGN_GAZEBO_RESOURCE_PATH" >> ~/.bashrc \
+ && echo "source ~/.roboseasy_bashrc.sh" >> ~/.bashrc
 
 CMD ["/bin/bash"]
