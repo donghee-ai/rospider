@@ -99,6 +99,12 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- **RobosEasy 코드 컨벤션 적용** ([출처](3-사실과출처/출처-roboseasy-컨벤션.md)).
+  git: `main`/`develop`/`feature/*` 브랜치, `Tag: 한줄 설명` 커밋, SemVer 태그 (CONTRIBUTING).
+  Python: 탭 들여쓰기·80칸·타입 힌트·Google Docstring·`is_`/`has_`·`*_callback`·`*Node` (규칙.md 3부).
+  도구: `.style.yapf`, `.editorconfig`, `check_style.py`(CI). ROS 표준 토픽 이름 등 예외는 규칙.md 3부
+- 노드 이름을 실행파일과 같게 (`gait_node`, `teleop_wasd_node`, `arm_pick_node`), `gait.yaml` 최상위 키 `gait_node`
+- 개발 컨테이너에 팀 alias (`cw`·`cb`·`cbs`·`sb`·`rt` …, `docker/roboseasy_bashrc.sh`)
 - 실행파일 이름에 `_node` 접미사 (RobosEasy 컨벤션): `teleop_wasd` → `teleop_wasd_node`, `arm_pick` → `arm_pick_node`
 - **폴더 구조를 다섯 개로 단순화** — 번호가 붙은 한국어 이름으로 바꿨다.
   `1-따라하기`(공식 재현) · `2-우리가한것`(실험 + 실행방법) · `3-사실과출처`(사실 + 근거) ·
