@@ -3,7 +3,7 @@ id: index-agents
 title: AI 에이전트 진입점
 type: index
 status: active
-updated: 2026-09-22
+updated: 2026-09-23
 tags: [agent, navigation, knowledge-graph]
 related: [index-root, doc-rules, doc-rules, index-claude]
 ---
@@ -82,7 +82,8 @@ AGENTS.md              ← 지금 여기
 | X가 안 되는데 | [5-막힌것/](5-막힌것/), [5-막힌것/](5-막힌것/) |
 | 무엇이 언제 바뀌었어 | [CHANGELOG.md](CHANGELOG.md) |
 | 환경을 어떻게 세팅해 | [2-우리가한것/실행방법/ko/SETUP.md](2-우리가한것/실행방법/ko/SETUP.md) |
-| 브랜치·PR 규칙 | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| 브랜치·PR·커밋 규칙 | [CONTRIBUTING.md](CONTRIBUTING.md) (RobosEasy 컨벤션: `main`/`develop`/`feature`, `Tag: 설명`) |
+| Python 코드 규칙 | [규칙.md](규칙.md) 3부 (탭, 80자, 타입 힌트, `is_`/`has_`) |
 
 ---
 

@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-23
 tags: [index, facts, sources]
-related: [index-root, index-follow, index-ours, index-notes, doc-facts, index-sources, ref-repositories, ref-official-wiki, ref-product-pages, ref-datasets]
+related: [index-root, index-follow, index-ours, index-notes, doc-facts, index-sources, ref-repositories, ref-official-wiki, ref-product-pages, ref-datasets, ref-roboseasy-convention]
 ---
 
 # 3. 사실과 출처
@@ -39,3 +39,4 @@ related: [index-root, index-follow, index-ours, index-notes, doc-facts, index-so
 | [출처-product-pages](출처-product-pages.md) | 상품·부품 페이지 (가격·사양) |
 | [출처-repositories](출처-repositories.md) | 저장소와 참조 파일 |
 | [출처-datasets](출처-datasets.md) | 우리가 만든 산출물 |
+| [출처-roboseasy-컨벤션](출처-roboseasy-컨벤션.md) | 팀 코드 컨벤션 (git·Python·ROS2) |

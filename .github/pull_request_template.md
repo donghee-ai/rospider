@@ -15,8 +15,10 @@
 
 ## 체크리스트
 
-- [ ] `main`에서 최신을 받아 브랜치에 반영했다
-- [ ] 커밋 메시지가 `feat:` / `fix:` / `docs:` 형식이다
+- [ ] PR 대상이 `develop`이다 (`main`은 마일스톤 머지 때만)
+- [ ] `develop`에서 최신을 받아 브랜치에 반영했다
+- [ ] 커밋 메시지가 `Tag: 한줄 설명` 형식이다 (`Add:` / `Fix:` / `Improve:` / `Docs:` …), 1 커밋 = 1 목적
+- [ ] Python 규칙 검사를 통과한다 (`python3 .github/scripts/check_style.py`)
 - [ ] 빌드 산출물(`ws/build`, `ws/install`, `ws/log`)이 포함되지 않았다
 - [ ] 큰 파일(`.bag`, `.db3`, 메시 원본)이 포함되지 않았다
 - [ ] API 키나 토큰이 포함되지 않았다

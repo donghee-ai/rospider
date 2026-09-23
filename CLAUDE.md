@@ -3,7 +3,7 @@ id: index-claude
 title: Claude Code 진입점
 type: index
 status: active
-updated: 2026-09-18
+updated: 2026-09-23
 tags: [agent, claude-code]
 related: [index-agents, index-root, doc-rules, doc-rules]
 ---
@@ -36,6 +36,10 @@ python3 .github/scripts/check_graph.py
 ```
 
 오류가 나오면 고치고 커밋한다.
+
+- 커밋 메시지는 `Tag: 한줄 설명` (`Add:` `Fix:` `Improve:` `Docs:` …). 1 커밋 = 1 목적 — [CONTRIBUTING.md](CONTRIBUTING.md)
+- 작업은 `feature/*`에서, PR 대상은 `develop`
+- Python은 [규칙.md](규칙.md) 3부 (탭 들여쓰기, 80자). `python3 .github/scripts/check_style.py`
 
 ## 확인 안 된 것을 사실처럼 쓰지 말 것
 

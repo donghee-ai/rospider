@@ -3,273 +3,212 @@ id: doc-contributing
 title: 협업 규칙
 type: design
 status: active
-updated: 2026-09-18
-tags: [git, pr, workflow]
-related: [index-root, doc-rules, log-changelog]
+updated: 2026-09-23
+tags: [git, pr, workflow, convention]
+related: [index-root, doc-rules, log-changelog, ref-roboseasy-convention]
 ---
 
 # 협업 규칙
 
-**GitHub Flow + 태그 버전 관리 + PR 리뷰**로 갑니다.
-git이 익숙하지 않아도 이 문서대로만 하면 됩니다.
+**RobosEasy 코드 컨벤션**을 따른다 ([출처](3-사실과출처/출처-roboseasy-컨벤션.md)).
+이 문서는 그중 git 규칙을 이 저장소에 맞게 옮긴 것이다. 코드 규칙은 [규칙.md](규칙.md) 3부.
 
 ---
 
-## 1. 큰 그림
-
-브랜치는 `main` 하나와 작업용 브랜치들뿐입니다.
+## 1. 브랜치
 
 ```
-main ─────●─────────●─────────●─────────●
-           \       /   \     /
-     feature/arm-ik   feature/gazebo-world
+main ────────────────●──────────────●        완료된 최종 코드
+                    /              /
+develop ──●────●───●──────●───────●          진행 중인 최신 코드
+           \  /            \     /
+      feature/sim_bringup  feature/block_detector
 ```
 
-- `main`은 **항상 빌드가 되는 상태**를 유지합니다
-- 작업은 항상 새 브랜치에서 하고, PR을 거쳐 `main`에 들어옵니다
-- 마일스톤마다 `main`에 **태그**를 붙여 되돌아갈 지점을 만듭니다
-
-`develop`, `release`, `hotfix` 같은 브랜치는 만들지 않습니다.
-3주짜리 프로젝트에 다섯 갈래는 과합니다.
-
----
-
-## 2. 기본 규칙 네 개
-
-1. **`main`에 직접 푸시 금지.** 항상 PR로
-2. 브랜치 이름은 `feature/무엇`, `fix/무엇`, `3-사실과출처/무엇`
-3. PR은 **한 명 이상 리뷰 후** 머지
-4. `main`은 항상 빌드되는 상태 유지
-
----
-
-## 3. 작업 흐름
-
-### 3-1. 최신 상태 받기
-
-작업 시작 전에 항상 합니다.
-
-```bash
-git checkout main
-git pull origin main
-```
-
-### 3-2. 브랜치 만들기
-
-```bash
-git checkout -b feature/arm-ik
-```
-
-이름 규칙:
-
-| 접두사 | 쓸 때 | 예시 |
+| 브랜치 | 용도 | 규칙 |
 | --- | --- | --- |
-| `feature/` | 새 기능 | `feature/block-detector` |
-| `fix/` | 버그 수정 | `fix/gripper-collision` |
-| `3-사실과출처/` | 문서만 | `3-사실과출처/setup-guide-en` |
-| `chore/` | 설정, 정리 | `chore/dockerfile-slim` |
+| `main` | 완료된 최종 코드 | 마일스톤이 끝나면 `develop`에서 머지 |
+| `develop` | 진행 중인 최신 코드 | `feature`의 머지 대상 |
+| `feature/{이름}` | 기능별 작업 | `develop`에서 분기, 끝나면 `develop`으로 머지 |
 
-영어 소문자와 하이픈만 씁니다. 한글, 공백, 대문자는 쓰지 않습니다.
-
-### 3-3. 작업하고 커밋
-
-```bash
-git status                    # 뭐가 바뀌었나 확인
-git add 파일이름               # git add . 는 조심해서
-git commit -m "feat: 팔 역기구학 수치해 구현"
-```
-
-**`git add .` 는 가급적 쓰지 마세요.** 빌드 산출물이나 큰 파일이 딸려 들어갑니다.
-`git status`로 먼저 보고 필요한 것만 추가하세요.
-
-### 3-4. 올리기
-
-```bash
-git push origin feature/arm-ik
-```
-
-처음 올릴 때 `--set-upstream` 하라는 메시지가 나오면 그대로 복사해서 치면 됩니다.
-
-### 3-5. PR 만들기
-
-GitHub 웹에서 `Compare & pull request` 버튼을 누릅니다.
-템플릿이 자동으로 뜨니 채워 넣으세요.
-
-### 3-6. 리뷰받고 머지
-
-리뷰어가 코멘트를 달면 같은 브랜치에서 고치고 다시 푸시하면 PR이 자동 갱신됩니다.
-승인되면 **Squash and merge**로 머지합니다. 커밋 기록이 깔끔해집니다.
-
-머지 후 로컬 정리:
-
-```bash
-git checkout main
-git pull origin main
-git branch -d feature/arm-ik
-```
+- **`main`·`develop`에 직접 커밋·푸시하지 않는다.** 자기 `feature` 브랜치에서만 작업한다
+- 머지 방향은 `feature → develop → main` 하나뿐이다
+- 머지는 GitHub **Pull Request**로, 리뷰 1명 이상
 
 ---
 
-## 4. 커밋 메시지
-
-```
-<타입>: <무엇을 했는지 한 줄>
-```
-
-| 타입 | 뜻 |
-| --- | --- |
-| `feat` | 새 기능 |
-| `fix` | 버그 수정 |
-| `docs` | 문서 |
-| `refactor` | 동작 그대로, 구조만 개선 |
-| `chore` | 설정, 빌드, 잡일 |
-| `test` | 테스트 |
-
-좋은 예:
-
-```
-feat: 젠가 블록 OBB 기반 파지 자세 산출
-fix: Gazebo에서 팔이 중력에 처지는 문제 (게인 추가)
-docs: 영문 셋업 가이드 MuJoCo 절 동기화
-```
-
-나쁜 예:
-
-```
-수정
-asdf
-update
-작업중
-```
-
-한국어로 써도 됩니다. **무엇을 했는지 알아볼 수 있으면 됩니다.**
-
----
-
-## 5. 태그로 버전 관리
-
-마일스톤을 달성하면 `main`에 태그를 붙입니다.
-**데모 당일 뭔가 터졌을 때 돌아갈 지점**이 되므로 반드시 챙깁니다.
+## 2. 작업 흐름
 
 ```bash
-git checkout main
-git pull origin main
-git tag -a v0.1-urdf-loaded -m "URDF가 Gazebo에 로드됨"
-git push origin v0.1-urdf-loaded
+# 1) develop 최신화 후 분기
+git switch develop
+git pull origin develop
+git switch -c feature/block_detector
+
+# 2) 작업하고 커밋 (git add . 는 피한다 — git status로 보고 필요한 것만)
+git status
+git add ws/src/rospider_sim/rospider_sim/block_detector_node.py
+git commit -m "Add: 젠가 블록 검출 노드 추가"
+
+# 3) 올리고 GitHub에서 develop 대상으로 PR
+git push -u origin feature/block_detector
 ```
 
-### 계획된 태그
-
-| 태그 | 조건 |
-| --- | --- |
-| `v0.1-urdf-loaded` | Gazebo에서 모델 로드, RViz 표시 |
-| `v0.2-arm-moveit` | MoveIt2로 팔 목표 자세 도달 |
-| `v0.3-sim-pick` | 시뮬에서 블록 1개 집어 놓기 |
-| `v0.4-sim-stack` | 시뮬에서 3층 적층 성공 |
-| `v0.5-real-bringup` | 실기체에서 팔·주행 개별 동작 |
-| `v0.6-real-pick` | 실기체에서 블록 1개 집어 놓기 |
-| `v1.0-demo` | 데모 확정판 |
-
-되돌아가기:
+머지 전 충돌은 **feature 쪽에서** 푼다.
 
 ```bash
-git checkout v0.4-sim-stack     # 그 시점 코드로 이동
-git checkout main               # 돌아오기
-```
-
----
-
-## 6. 데모 전 브랜치 동결
-
-**데모 24시간 전부터 `main` 머지를 멈춥니다.** 버그 수정만 허용합니다.
-
-데모 직전 머지가 데모를 죽입니다. 새 기능은 아무리 좋아 보여도
-데모 후로 미루세요.
-
----
-
-## 7. 커밋하면 안 되는 것
-
-`.gitignore`에 넣어뒀지만 `git add .` 로 뚫릴 수 있으니 주의하세요.
-
-| 대상 | 이유 |
-| --- | --- |
-| `ws/build/`, `ws/install/`, `ws/log/` | 빌드 산출물. 수백 MB |
-| `ws/src/` 안의 외부 저장소 | 클론해서 쓰는 것. 우리 코드 아님 |
-| `*.bag`, `*.db3` | ROS 기록 파일. 매우 큼 |
-| 카메라 캘리브레이션 결과 | 기체마다 다름. 별도 관리 |
-| API 키, 토큰 | 절대 금지 |
-
-실수로 큰 파일을 커밋했다면 **푸시하기 전에** 알려주세요.
-푸시된 뒤에는 정리가 훨씬 귀찮아집니다.
-
----
-
-## 8. 가이드는 양쪽 다 고치기
-
-`2-우리가한것/실행방법/ko/SETUP.md`와 `2-우리가한것/실행방법/en/SETUP.md`는 **내용이 같아야 합니다.**
-한쪽만 고치면 금방 갈라집니다.
-
-PR 템플릿에 체크박스가 있으니 반드시 확인하세요.
-영어가 부담되면 한국어 쪽을 먼저 고치고 PR에
-"영문 동기화 필요" 라고 적어두면 됩니다. 다른 사람이 이어받습니다.
-
----
-
-## 9. 충돌이 났을 때
-
-`main`이 바뀐 뒤 내 브랜치를 머지하려는데 충돌이 나는 경우입니다.
-
-```bash
-git checkout feature/내브랜치
-git fetch origin
-git merge origin/main
-# 충돌 파일을 열어 <<<<<<< ======= >>>>>>> 부분을 직접 정리
-git add 정리한파일
-git commit
+git switch feature/block_detector
+git pull origin develop       # 충돌 나면 여기서 정리
 git push
 ```
 
-**겁먹지 말고 물어보세요.** 혼자 `git reset --hard` 같은 걸 치다가
-작업을 날리는 경우가 훨씬 많습니다.
+머지 후 정리:
+
+```bash
+git switch develop
+git pull origin develop
+git branch -d feature/block_detector
+```
 
 ---
 
-## 10. 자주 쓰는 명령
+## 3. 커밋 메시지
 
-| 명령 | 뜻 |
+**형식:** `Tag: 한줄 설명` — 태그는 대문자 시작, 콜론 뒤 공백 1개, 끝에 마침표 없음, 50자 안팎.
+한국어로 쓴다. 설명이 더 필요하면 한 줄 비우고 본문을 쓴다.
+
+### 기본 태그
+
+| 태그 | 쓸 때 | 예 |
+| --- | --- | --- |
+| `Add:` | 새 파일·코드·기능 | `Add: 팔 역기구학 해석해 구현` |
+| `Fix:` | 버그·오류·오타 | `Fix: 파지 보조가 붙은 채 시작하던 문제 수정` |
+| `Improve:` | 되던 것을 더 좋게 | `Improve: 배치 오차 55 mm → 13 mm` |
+| `Delete:` | 파일·코드 삭제 | `Delete: 쓰지 않는 Isaac 6.1 스크립트 제거` |
+| `Merge:` | 브랜치 병합 | `Merge: feature/sim_bringup을 develop에 머지` |
+
+### 보조 태그
+
+| 태그 | 쓸 때 |
 | --- | --- |
-| `git status` | 지금 상태 확인 (제일 자주 씀) |
-| `git log --oneline -10` | 최근 커밋 10개 |
-| `git diff` | 아직 add 안 한 변경 내용 |
-| `git branch` | 내 브랜치 목록 |
-| `git checkout -` | 직전 브랜치로 |
-| `git stash` | 작업을 잠시 치워두기 |
-| `git stash pop` | 치워둔 작업 되살리기 |
+| `Docs:` | 문서만 (README, 가이드, 주석) |
+| `Refactor:` | 동작 그대로, 구조만 정리 |
+| `Style:` | 포맷·이름만 (로직 무관) |
+| `Test:` | 테스트 추가·수정 |
+| `Rename:` | 파일·폴더 이름 변경, 이동 |
+| `Setup:` | 빌드 설정·의존성·환경 |
+| `Revert:` | 이전 커밋 되돌리기 |
+| `Hotfix:` | 배포된 `main` 긴급 수정 |
+| `Release:` | 버전 릴리스·태깅 |
+
+헷갈리면: 안 되던 걸 되게 → `Fix:` / 되던 걸 더 좋게 → `Improve:` /
+동작 그대로 구조만 → `Refactor:` / 포맷·이름만 → `Style:` / 문서만 → `Docs:`
+
+### 1 커밋 = 1 목적
+
+태그를 하나로 못 정하겠으면 커밋을 나누라는 신호다.
+
+```
+# 좋은 예
+Add: FSR 센서 드라이버 노드 추가
+Fix: IMU 콜백 타임스탬프 오류 수정
+
+# 나쁜 예
+add: ik solver                      # 소문자 태그
+Add:IK solver                       # 콜론 뒤 공백 없음
+Fix: 버그 수정                       # 무엇을 고쳤는지 모름
+Add: 드라이버 추가하고 IMU 버그도 수정  # 목적 두 개 → 나눈다
+```
+
+> 이 규칙을 들이기 전 커밋(`feat(sim): …` 형식)은 그대로 둔다. 이력을 다시 쓰지 않는다.
 
 ---
 
-## 11. 기록 남기기
+## 4. 버전 태그
 
-코드만 올리고 끝내지 않습니다. 세 곳에 나눠 남깁니다.
+`v` + Semantic Versioning (`vMAJOR.MINOR.PATCH`). `main`에만 붙인다.
+
+| 자리 | 올릴 때 |
+| --- | --- |
+| MAJOR | 호환이 깨지는 변경 |
+| MINOR | 기능 추가 (호환 유지) |
+| PATCH | 버그 수정 |
+
+```bash
+git switch main
+git pull origin main
+git tag -a v0.3.0 -m "Release: v0.3.0"
+git push origin v0.3.0
+```
+
+### 계획된 마일스톤
+
+| 태그 | 조건 |
+| --- | --- |
+| `v0.1.0` | Gazebo에서 모델 로드, RViz 표시 |
+| `v0.2.0` | 팔 목표 자세 도달 |
+| `v0.3.0` | 시뮬에서 블록 1개 집어 놓기 |
+| `v0.4.0` | 시뮬에서 3층 적층 |
+| `v0.5.0` | 실기체에서 팔·주행 개별 동작 |
+| `v0.6.0` | 실기체에서 블록 1개 집어 놓기 |
+| `v1.0.0` | 데모 확정판 |
+
+**데모 24시간 전부터 `main` 머지를 멈춘다.** 버그 수정(`Hotfix:`)만 허용한다.
+
+---
+
+## 5. 커밋하면 안 되는 것
+
+`.gitignore`로 막아 뒀지만 `git add .`로 뚫릴 수 있다.
+
+| 대상 | 이유 |
+| --- | --- |
+| `ws/build/`, `ws/install/`, `ws/log/` | 빌드 산출물 |
+| `ws/src/` 안의 외부 저장소 | 우리 코드가 아니다 |
+| `*.bag`, `*.db3`, `rosbag2_*/` | ROS 기록. 매우 크다 |
+| 학습 가중치 등 대용량 바이너리 | 100 MB를 넘으면 push가 거부된다 |
+| 개인 설정 (`.vscode/`, `.idea/`) | 남의 환경을 덮어쓴다 |
+| 비밀정보 (토큰, 키, `.env`) | 한 번 push되면 이력에 영구히 남는다 |
+
+- **공유 브랜치에 `git push --force` 금지**
+- 비밀정보를 실수로 올렸다면 바로 알리고 그 키를 **폐기·재발급**한다. 커밋 삭제만으로는 안전하지 않다
+
+---
+
+## 6. 가이드는 양쪽 다 고치기
+
+`2-우리가한것/실행방법/ko/`와 `2-우리가한것/실행방법/en/`은 **내용이 같아야 한다.**
+한쪽만 고쳤다면 PR에 "영문 동기화 필요"라고 적는다. CI가 경고를 띄운다.
+
+---
+
+## 7. 기록 남기기
 
 | 무엇 | 어디 |
 | --- | --- |
 | 기능이 들어오고 빠진 사실 | `CHANGELOG.md` |
 | 왜 그렇게 정했는지 | `결정기록/` (ADR) |
-| 뭐가 안 되고 어떻게 고쳤는지 | `5-막힌것/` → `5-막힌것/` |
-
-상세 규칙은 [규칙.md](규칙.md).
+| 뭐가 안 되고 어떻게 고쳤는지 | `5-막힌것/` |
 
 ---
 
-## 12. 저장소 설정 (관리자용)
+## 8. 자주 쓰는 명령
 
-GitHub 저장소 Settings에서 한 번만 해두면 됩니다.
+| 명령 | 뜻 |
+| --- | --- |
+| `git status` | 지금 상태 (제일 자주 씀) |
+| `git log --oneline -10` | 최근 커밋 10개 |
+| `git diff` | 아직 add 안 한 변경 |
+| `git switch -` | 직전 브랜치로 |
+| `git stash` / `git stash pop` | 작업 잠시 치워 두기 / 되살리기 |
 
-- Branches → Add branch protection rule → `main`
-  - Require a pull request before merging
-  - Require approvals: 1
-- General → Pull Requests
-  - Allow squash merging만 켜기
-  - Automatically delete head branches 켜기
+**겁먹지 말고 물어본다.** 혼자 `git reset --hard`를 치다 작업을 날리는 경우가 훨씬 많다.
+
+---
+
+## 9. 저장소 설정 (관리자용)
+
+Settings → Branches에서 `main`과 `develop` 둘 다:
+
+- Require a pull request before merging, Require approvals: 1
+- 강제 푸시·삭제 금지
