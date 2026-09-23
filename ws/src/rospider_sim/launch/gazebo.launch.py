@@ -69,7 +69,7 @@ def generate_launch_description() -> LaunchDescription:
 	spawn_z = LaunchConfiguration('z')
 
 	# 충돌 형상을 단순 도형으로 바꿔서 넘긴다. 원본 메시(삼각형 158만)를 그대로
-	# 쓰면 물리 솔버가 갈려서 실시간의 0.03%까지 떨어진다 (5-막힌것/이슈-0001).
+	# 쓰면 물리 솔버가 갈려서 실시간의 0.03%까지 떨어진다 (docs/5-막힌것/이슈-0001).
 	simplify = os.path.join(pkg, 'tools', 'make_sim_urdf.py')
 	robot_description = ParameterValue(
 		Command(['python3 ', simplify, ' ', xacro_file]), value_type=str

@@ -57,13 +57,13 @@ jobs:
           base="origin/${{ github.base_ref }}"
           git fetch origin "${{ github.base_ref }}" --depth=50
           changed=$(git diff --name-only "$base"...HEAD)
-          ko=$(echo "$changed" | grep -c '^2-우리가한것/실행방법/ko/' || true)
-          en=$(echo "$changed" | grep -c '^2-우리가한것/실행방법/en/' || true)
+          ko=$(echo "$changed" | grep -c '^docs/2-우리가한것/실행방법/ko/' || true)
+          en=$(echo "$changed" | grep -c '^docs/2-우리가한것/실행방법/en/' || true)
 
           if [ "$ko" -gt 0 ] && [ "$en" -eq 0 ]; then
-            echo "::warning::한국어 가이드만 수정되었습니다. 2-우리가한것/실행방법/en/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
+            echo "::warning::한국어 가이드만 수정되었습니다. docs/2-우리가한것/실행방법/en/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
           elif [ "$en" -gt 0 ] && [ "$ko" -eq 0 ]; then
-            echo "::warning::영문 가이드만 수정되었습니다. 2-우리가한것/실행방법/ko/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
+            echo "::warning::영문 가이드만 수정되었습니다. docs/2-우리가한것/실행방법/ko/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
           else
             echo "OK"
           fi

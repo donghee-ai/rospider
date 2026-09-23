@@ -31,7 +31,7 @@ ROS2 Jazzy (Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo 개발 환경.
 ./run.sh down       # 종료
 ```
 
-자세한 절차는 [../2-우리가한것/실행방법/ko/SETUP.md](../2-우리가한것/실행방법/ko/SETUP.md).
+자세한 절차는 [../2-우리가한것/실행방법/ko/SETUP.md](../docs/2-우리가한것/실행방법/ko/SETUP.md).
 
 ## 설계
 

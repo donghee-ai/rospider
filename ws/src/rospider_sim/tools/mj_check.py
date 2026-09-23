@@ -95,7 +95,7 @@ def check(path: str | pathlib.Path, config: str | pathlib.Path) -> None:
 	)
 	print(
 		f'질량 합계 {float(model.body_mass.sum()):.3f} kg  '
-		'(실측 3.2 kg — 3-사실과출처/하드웨어.md)'
+		'(실측 3.2 kg — docs/3-사실과출처/하드웨어.md)'
 	)
 	print(
 		f'{SETTLE_SECONDS}초 뒤 몸통 높이 {height:.3f} m, '

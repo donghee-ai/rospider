@@ -27,7 +27,7 @@ related: [index-agents, index-root, doc-rules, doc-rules]
 - `id`는 절대 바꾸지 않는다
 - 기능 추가·제거는 `CHANGELOG.md`의 `[Unreleased]`에 한 줄
 - 설계 판단은 `결정기록/`에 ADR
-- 한 시간 이상 걸린 문제는 `5-막힌것/`에 기록
+- 한 시간 이상 걸린 문제는 `docs/5-막힌것/`에 기록
 
 ## 커밋 전
 

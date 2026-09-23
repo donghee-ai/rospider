@@ -10,13 +10,12 @@ SKIP_DIRS: Final[set[str]] = {
 	'.git',
 	'for_me.md',
 	'개인메모.md',
-	'docs/decisions',
 	'ws/src/rf2o_laser_odometry',
 	'ws/build',
 	'ws/install',
 	'ws/log',
 	'ws/hiwonder_rospider',
-	'reference/snapshots',
+	'docs/3-사실과출처/snapshots',
 	'node_modules',
 }
 REQUIRED: Final[list[str]] = ['id', 'title', 'type', 'status', 'updated']

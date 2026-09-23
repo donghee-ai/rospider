@@ -12,7 +12,7 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 
 공식 URDF를 시뮬레이터(Gazebo·MuJoCo·Isaac Sim)에 올리고 걷고·보고·집게 하는
 **우리 쪽 패키지**. 공식 저장소(`ws/hiwonder_rospider/`)는 고치지 않고 여기서 덧붙인다.
-절차는 [COMMANDS.md](../../../2-우리가한것/실행방법/ko/COMMANDS.md).
+절차는 [COMMANDS.md](../../../docs/2-우리가한것/실행방법/ko/COMMANDS.md).
 
 ## 노드
 
@@ -108,7 +108,7 @@ ros2 run rospider_sim teleop_wasd_node
 ```
 
 보행에는 IK 서버가 필요하다 — 호스트에서 `./ws/src/rospider_sim/tools/isaac_sim.sh start`가
-같이 띄운다. 시뮬레이터별 전체 명령은 [COMMANDS.md](../../../2-우리가한것/실행방법/ko/COMMANDS.md).
+같이 띄운다. 시뮬레이터별 전체 명령은 [COMMANDS.md](../../../docs/2-우리가한것/실행방법/ko/COMMANDS.md).
 
 ## 코드 규칙
 

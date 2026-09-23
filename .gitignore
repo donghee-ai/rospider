@@ -5,7 +5,7 @@ ws/src/*
 !ws/src/.gitkeep
 !ws/src/README.md
 !ws/src/rospider_sim/
-reference/snapshots/
+docs/3-사실과출처/snapshots/
 __pycache__/
 *.pyc
 ws/hiwonder_rospider/
