@@ -9,7 +9,8 @@
     step_length_mm_per_mps: 700.0   # 속도 1 m/s 명령 → 보폭 700mm 환산
     step_height_mm: 25.0       # 스윙 다리를 드는 높이
     max_step_mm: 120.0          # 보폭 상한. 넘으면 다리가 안 닿아 IK가 실패한다
-    turn_radius_mm_per_rps: 60.0    # 제자리 회전 세기
+    # 회전 세기 배율. 1.0이면 물리적으로 맞는 양(발끝 반경 × 회전각)을 민다
+    turn_gain: 1.0
 
     # 공식 IK 각도를 URDF 관절에 넣을 때의 부호.
     # tools/calibrate_signs.py로 맞춰 본 결과 (+1, +1, +1)이 가장 잘 맞았다.

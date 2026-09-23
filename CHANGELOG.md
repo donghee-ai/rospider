@@ -67,6 +67,10 @@ related: [doc-rules]
 - 원격 화면 보기 가이드 (2-우리가한것/실행방법/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Added
+- 자율주행 — SLAM 지도(`maps/room`) + Nav2(공식 설정, DWB). 1.13 m를 가서 목표 10 cm 안 도착,
+  AMCL 오차 6 cm. 단 361초로 느리다. `launch/navigation.launch.py`, `config/nav2.yaml`
+- 보행 노드 회전을 발끝 반경 기반으로 고침 — 전엔 명령의 5%(부호 반대)였고 이제 121%.
+  전진은 0.04 m/s까지 110%로 추종 (실측)
 - 팔 역기구학 `arm_ik.py` — URDF 치수로 직접 푼 해석해. 시뮬 TF 실측 오차 **4.5 mm**.
   공식 `inverse_kinematics.so`는 URDF와 영점 자세가 달라(부호 조합 전수 시험에도 134 mm) 쓰지 않는다
 - 집어 옮기기 노드 `arm_pick.py` — 접근·하강·파지·이동·놓기 9단계. **3층 쌓기 성공**

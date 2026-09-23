@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""저장한 지도로 목표점 주행을 한다 (Nav2). 공식과 같은 DWB 구성이다.
+
+    지도(map_server) + AMCL ─→ planner ─→ DWB controller ─/cmd_vel→ gait_node
+
+먼저 떠 있어야 하는 것: gazebo.launch.py, localization.launch.py(odom→base_footprint TF),
+gait_node. SLAM은 끈다 — AMCL이 map→odom을 낸다. 둘 다 켜면 TF가 두 벌이 된다.
+
+    ros2 launch rospider_sim navigation.launch.py
+    ros2 launch rospider_sim navigation.launch.py map:=/path/room.yaml
+
+목표 보내기:
+    ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \\
+      "{pose: {header: {frame_id: map}, pose: {position: {x: -1.5, y: 1.5}, orientation: {w: 1.0}}}}"
+"""
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+
+
+def generate_launch_description():
+    share = get_package_share_directory('rospider_sim')
+    bringup = get_package_share_directory('nav2_bringup')
+
+    return LaunchDescription([
+        DeclareLaunchArgument('map', default_value=os.path.join(share, 'maps', 'room.yaml')),
+        DeclareLaunchArgument('params', default_value=os.path.join(share, 'config', 'nav2.yaml')),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(bringup, 'launch', 'bringup_launch.py')),
+            launch_arguments={
+                'map': LaunchConfiguration('map'),
+                'params_file': LaunchConfiguration('params'),
+                'use_sim_time': 'true',
+                'autostart': 'true',
+                'use_composition': 'False',
+            }.items(),
+        ),
+    ])

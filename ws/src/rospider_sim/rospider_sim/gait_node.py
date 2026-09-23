@@ -62,7 +62,7 @@ class GaitNode(Node):
             ('step_length_mm_per_mps', 700.0),
             ('step_height_mm', 25.0),
             ('max_step_mm', 45.0),
-            ('turn_radius_mm_per_rps', 60.0),
+            ('turn_gain', 1.0),
             ('joint_signs', [1.0, 1.0, 1.0]),
             ('stance_feet_mm', [
                 163.6, 140.805, -70.0,      # 1 LF
@@ -82,7 +82,7 @@ class GaitNode(Node):
         self._step_scale = p('step_length_mm_per_mps').value
         self._lift = p('step_height_mm').value
         self._max_step = p('max_step_mm').value
-        self._turn_scale = p('turn_radius_mm_per_rps').value
+        self._turn_gain = p('turn_gain').value
         self._signs = list(p('joint_signs').value)
         flat = list(p('stance_feet_mm').value)
         self._stance = [flat[i:i + 3] for i in range(0, 18, 3)]
@@ -131,12 +131,16 @@ class GaitNode(Node):
             step_y = max(-self._max_step, min(self._max_step, vy * self._step_scale))
             dx = step_x * travel
             dy = step_y * travel
-            # 제자리 회전은 발끝을 몸체 중심 둘레로 접선 방향으로 민다
+            # 제자리 회전은 발끝을 몸체 중심 둘레로 접선 방향으로 민다.
+            # 한 주기에 몸이 wz × 주기 만큼 돌려면 발끝은 **자기 반경 × 그 각도**만큼 움직여야 한다.
+            # 예전엔 반경을 안 곱하고 고정 배율(60 mm/rad/s)을 썼다 — 필요한 양의 1/5이라
+            # 회전이 명령의 5%밖에 안 됐다 (Nav2가 목표에 못 간 원인). turn_gain은 미세 조정용이다
             radius = math.hypot(x0, y0)
             if radius > 1e-6:
                 tangent = (-y0 / radius, x0 / radius)
-                dx += tangent[0] * wz * self._turn_scale * travel
-                dy += tangent[1] * wz * self._turn_scale * travel
+                arc = wz * self._cycle * radius * self._turn_gain      # mm
+                dx += tangent[0] * arc * travel
+                dy += tangent[1] * arc * travel
 
             dz = self._lift * math.sin(math.pi * phase / 0.5) if swing else 0.0
             feet.append([x0 + dx, y0 + dy, z0 + dz])
