@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-09-20
+updated: 2026-09-23
 tags: [changelog, ledger]
 related: [doc-rules]
 ---
@@ -13,6 +13,7 @@ related: [doc-rules]
 프로젝트 원장. 무엇이 언제 들어오고 빠졌는지 여기 하나로 본다.
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따른다.
+버전은 `vMAJOR.MINOR.PATCH` ([CONTRIBUTING.md](CONTRIBUTING.md) 4절).
 작성 규칙은 [규칙.md](규칙.md) 참조.
 
 **PR을 머지할 때 작성자가 `[Unreleased]`에 한 줄 추가한다.**
@@ -164,9 +165,9 @@ related: [doc-rules]
 ---
 
 <!--
-태그를 붙일 때 위 [Unreleased] 내용을 아래로 내린다.
+main에 버전 태그(v + SemVer, CONTRIBUTING 4절)를 붙일 때 위 [Unreleased] 내용을 아래로 내린다.
 
-## [v0.1-urdf-loaded] - YYYY-MM-DD
+## [v0.1.0] - YYYY-MM-DD
 
 ### Added
 - ...
