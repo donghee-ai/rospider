@@ -90,7 +90,7 @@ case "${1:-start}" in
       pkill -f 'lib/rospider_sim/[g]ait_node' 2>/dev/null; sleep 1
       ros2 run rospider_sim gait_node --ros-args --params-file $GAIT >/tmp/gait.log 2>&1 &
       sleep 3
-      ros2 run rospider_sim teleop_wasd
+      ros2 run rospider_sim teleop_wasd_node
       pkill -f 'lib/rospider_sim/[g]ait_node' 2>/dev/null; true"
     ;;
 

@@ -79,7 +79,7 @@ ros2 topic hz /depth_cam/rgb/image_raw   # 카메라 → 약 15 Hz
 ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
 
 # [컨테이너] 창 2 — 키보드 (이 창에서 W/A/S/D)
-ros2 run rospider_sim teleop_wasd
+ros2 run rospider_sim teleop_wasd_node
 ```
 
 ### 상태 추정 (라이다 필터 → rf2o + IMU 필터 → EKF)
@@ -125,11 +125,11 @@ ign service -s /world/rospider/set_pose --reqtype ignition.msgs.Pose \
   --req 'name: "rospider", position: {x: 1.28, y: 0.0, z: 0.12}'
 
 # 가운데 블록 위에 왼쪽 블록을 2층으로
-ros2 run rospider_sim arm_pick --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
+ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
   -p grasp_model:=jenga_0 -p target:="[1.42, -0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2425]"
 
 # 오른쪽 블록을 3층으로
-ros2 run rospider_sim arm_pick --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
+ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
   -p grasp_model:=jenga_2 -p target:="[1.42, 0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2575]"
 ```
 
@@ -175,7 +175,7 @@ Gazebo와 **같은 명령**이다. 토픽 이름이 같다.
 ```bash
 ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml \
   -p use_sim_time:=true
-ros2 run rospider_sim teleop_wasd
+ros2 run rospider_sim teleop_wasd_node
 ros2 launch rospider_sim localization.launch.py rviz:=false
 ```
 
@@ -212,7 +212,7 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 
 **잘 되는 것**: 걷기(직진 시 y 오차 5 mm 이내), 방, IMU·라이다, EKF.
 팔·그리퍼 관절도 Gazebo와 같은 토픽(`/arm_controller/joint_trajectory`, `/gripper_controller/joint_trajectory`)으로 움직인다.
-**아직 안 되는 것**: 블록 집기 (`arm_pick`이 쓰는 Gazebo DetachableJoint 대응이 없다).
+**아직 안 되는 것**: 블록 집기 (`arm_pick_node`이 쓰는 Gazebo DetachableJoint 대응이 없다).
 참값은 Isaac 로그 한 줄에 `x, y, yaw`로 찍힌다 (`docker logs -f rospider-isaac-gui`).
 
 ---

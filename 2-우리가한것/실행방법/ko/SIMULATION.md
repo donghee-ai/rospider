@@ -385,7 +385,7 @@ articulation에 넣는 얇은 다리다. 보행 노드와 공식 IK는 Gazebo �
 **시뮬레이터만 바꿔 끼운다.**
 
 ```
-키보드(teleop_wasd) ─/cmd_vel→ gait_node ─TCP→ ik_server (ARM64, 공식 IK)
+키보드(teleop_wasd_node) ─/cmd_vel→ gait_node ─TCP→ ik_server (ARM64, 공식 IK)
                                      └─/leg_controller/joint_trajectory→ isaac_teleop.py → Isaac
 ```
 
@@ -445,7 +445,7 @@ MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_teleop.py /tmp/rospider.mjcf
 
 # 창 2 — 보행 + 조종 (컨테이너 안). Gazebo·Isaac 때와 같은 두 노드다
 ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml &
-ros2 run rospider_sim teleop_wasd
+ros2 run rospider_sim teleop_wasd_node
 ```
 
 공식 IK 서버(`rospider-ik`)가 떠 있어야 한다. 없으면 5절의 명령으로 먼저 띄운다.

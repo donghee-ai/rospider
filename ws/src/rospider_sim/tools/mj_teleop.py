@@ -5,7 +5,7 @@ Isaac 쪽 `isaac_teleop.py`와 역할이 같다. MuJoCo도 ROS를 모르기 때�
 `/leg_controller/joint_trajectory`를 받아 액추에이터 명령으로 넣어 주는 다리가 필요하다.
 보행 궤적과 역기구학은 Gazebo·Isaac 때 쓰던 것을 그대로 쓴다.
 
-    키보드(teleop_wasd) ─/cmd_vel→ gait_node ─TCP→ ik_server(ARM64, 공식 IK)
+    키보드(teleop_wasd_node) ─/cmd_vel→ gait_node ─TCP→ ik_server(ARM64, 공식 IK)
                                         └─/leg_controller/joint_trajectory→ 이 스크립트 → MuJoCo
 
 MuJoCo는 액추에이터 이름을 관절 이름 그대로 쓴다 (make_mjcf.py). 그래서 이름으로 바로 찾는다.

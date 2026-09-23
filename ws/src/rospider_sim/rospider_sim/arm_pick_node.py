@@ -11,7 +11,7 @@ URDF 치수로 직접 푼 `arm_ik.py`는 같은 조건에서 **4.5 mm**다.
 좌표는 어깨(joint2) 기준이다. 어깨는 몸통 기준 (0.065, 0, 0.2416)에 있다.
 로봇이 +x를 향한다고 본다 — 방향까지 다루려면 TF로 바꿔야 한다.
 
-    ros2 run rospider_sim arm_pick --ros-args -p target:="[1.42, 0.0, 0.2275]"
+    ros2 run rospider_sim arm_pick_node --ros-args -p target:="[1.42, 0.0, 0.2275]"
 """
 import math
 import time

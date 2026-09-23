@@ -389,7 +389,7 @@ Gazebo has `gz_ros2_control` to consume joint commands; **Isaac Sim has no such 
 official IK are the same ones used with Gazebo. **Only the simulator is swapped.**
 
 ```
-keyboard (teleop_wasd) ─/cmd_vel→ gait_node ─TCP→ ik_server (ARM64, official IK)
+keyboard (teleop_wasd_node) ─/cmd_vel→ gait_node ─TCP→ ik_server (ARM64, official IK)
                                      └─/leg_controller/joint_trajectory→ isaac_teleop.py → Isaac
 ```
 
@@ -454,7 +454,7 @@ MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_teleop.py /tmp/rospider.mjcf
 
 # window 2 — gait + teleop (inside the container). The same two nodes as Gazebo and Isaac
 ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml &
-ros2 run rospider_sim teleop_wasd
+ros2 run rospider_sim teleop_wasd_node
 ```
 
 The official IK server (`rospider-ik`) must be up; start it with the command in section 5.

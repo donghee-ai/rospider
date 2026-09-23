@@ -27,7 +27,7 @@ setup(
     license='Proprietary',
     entry_points={'console_scripts': [
         'gait_node = rospider_sim.gait_node:main',
-        'teleop_wasd = rospider_sim.teleop_wasd:main',
-            'arm_pick = rospider_sim.arm_pick:main',
+        'teleop_wasd_node = rospider_sim.teleop_wasd_node:main',
+        'arm_pick_node = rospider_sim.arm_pick_node:main',
     ]},
 )

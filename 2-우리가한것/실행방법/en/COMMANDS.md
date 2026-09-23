@@ -79,7 +79,7 @@ ros2 topic hz /depth_cam/rgb/image_raw   # camera → about 15 Hz
 ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
 
 # [container] window 2 — keyboard (press W/A/S/D here)
-ros2 run rospider_sim teleop_wasd
+ros2 run rospider_sim teleop_wasd_node
 ```
 
 ### State estimation (lidar filter → rf2o + IMU filter → EKF)
@@ -125,11 +125,11 @@ ign service -s /world/rospider/set_pose --reqtype ignition.msgs.Pose \
   --req 'name: "rospider", position: {x: 1.28, y: 0.0, z: 0.12}'
 
 # left block onto the middle block (layer 2)
-ros2 run rospider_sim arm_pick --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
+ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
   -p grasp_model:=jenga_0 -p target:="[1.42, -0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2425]"
 
 # right block on top (layer 3)
-ros2 run rospider_sim arm_pick --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
+ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
   -p grasp_model:=jenga_2 -p target:="[1.42, 0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2575]"
 ```
 
@@ -175,7 +175,7 @@ ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf \
 ```bash
 ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml \
   -p use_sim_time:=true
-ros2 run rospider_sim teleop_wasd
+ros2 run rospider_sim teleop_wasd_node
 ros2 launch rospider_sim localization.launch.py rviz:=false
 ```
 
@@ -212,7 +212,7 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 
 **Works**: walking (y error within 5 mm when going straight), room, IMU, lidar, EKF.
 Arm and gripper joints also move through the same topics as Gazebo (`/arm_controller/joint_trajectory`, `/gripper_controller/joint_trajectory`).
-**Not yet**: block picking (no counterpart for the Gazebo DetachableJoint that `arm_pick` uses).
+**Not yet**: block picking (no counterpart for the Gazebo DetachableJoint that `arm_pick_node` uses).
 Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f rospider-isaac-gui`).
 
 ---

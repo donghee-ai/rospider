@@ -5,7 +5,7 @@ Gazebo에는 `gz_ros2_control`이 있어서 `/leg_controller/joint_trajectory`�
 Isaac Sim에는 그런 게 없다. 그래서 이 스크립트가 그 자리를 대신한다 — **관절 명령을 받아
 articulation에 그대로 넣는 얇은 다리**다. 보행 궤적과 역기구학은 건드리지 않는다.
 
-    키보드(teleop_wasd) ─/cmd_vel→ gait_node ─TCP→ ik_server(ARM64, 공식 IK)
+    키보드(teleop_wasd_node) ─/cmd_vel→ gait_node ─TCP→ ik_server(ARM64, 공식 IK)
                                         └─/leg_controller/joint_trajectory→ 이 스크립트 → Isaac
 
 즉 Gazebo에서 쓰던 노드 두 개를 그대로 쓰고, 시뮬레이터만 바꿔 끼운다.
