@@ -127,12 +127,14 @@ class SensorPublisher:
 		self.imu_pub = node.create_publisher(Imu, TOPIC_IMU, 10)
 		self.scan_pub = node.create_publisher(LaserScan, TOPIC_SCAN, 10)
 
-		# 관절 이름 (freejoint 제외)
+		# 관절 이름 (freejoint 제외). jnt_type은 numpy int라 열거형과 == 가
+		# 안 된다 — int로 바꿔 비교한다 (안 그러면 /joint_states가 빈다)
+		moving_types = (
+			int(mujoco.mjtJoint.mjJNT_HINGE), int(mujoco.mjtJoint.mjJNT_SLIDE)
+		)
 		self.joints = []
 		for j in range(model.njnt):
-			if model.jnt_type[j] in (
-				mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE
-			):
+			if int(model.jnt_type[j]) in moving_types:
 				self.joints.append(
 					(
 						mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, j),

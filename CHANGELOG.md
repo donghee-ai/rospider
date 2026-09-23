@@ -71,6 +71,7 @@ related: [doc-rules]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- MuJoCo: `/joint_states`가 비어 나가던 것 — 관절 종류를 numpy int와 열거형으로 비교해 늘 거짓이었다
 - Isaac: 직진 명령에 돌던 것 — 발·손가락 말고 충돌을 끈다 (Gazebo·MuJoCo와 같은 구성)
 - Isaac: 임포터가 무시한 관절 게인을 실행 때 덮어쓴다 (MuJoCo와 같은 값, °당 단위 변환)
 - Isaac: 다리 토크 상한을 URDF 1 N·m 대신 실기체 HX-35HM 3.43 N·m로

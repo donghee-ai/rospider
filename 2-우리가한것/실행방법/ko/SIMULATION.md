@@ -689,6 +689,7 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 61 | Isaac 그리퍼 손가락이 공중에서 헛돈다 | 5.1 임포터가 mimic API의 **기준 관절을 비워 두고** 한계를 ±무한으로 둔다 | 채우면 살아난다 (gearing 부호는 임포터 값이 맞다, PhysX: q + gearing·q_ref = 0). 여기서는 Gazebo처럼 mimic을 떼고 6개를 각자 위치 제어한다 |
 | 62 | Isaac 팔이 기운 쪽으로 0.2 rad 처진다 | 중력인데 실효 강성이 설정의 1/60쯤이다. 같은 설정에서 다리는 버틴다. 원인 미확인 | 팔만 강성을 10배로 (`isaac.yaml` `drive.arm`) |
 | 63 | Isaac에서 팔을 움직이면 로봇이 밀리거나 수 m 튕겨 뒤집힌다 | 브리지가 궤적의 마지막 점으로 바로 뛰었다 (`time_from_start` 무시) | Gazebo 궤적 컨트롤러처럼 `time_from_start` 동안 선형 보간한다. 한동안 mimic 탓인 줄 알고 헛손질했다 |
+| 64 | MuJoCo `/joint_states`에 관절이 하나도 없다 (RViz 다리가 안 움직인다) | `model.jnt_type[j]`는 numpy int라 MuJoCo 열거형과 `in`/`==`로 비교하면 늘 거짓이다 | `int()`로 바꿔 비교한다. 코드 규칙을 적용하며 검토하다 찾았다 |
 
 ---
 

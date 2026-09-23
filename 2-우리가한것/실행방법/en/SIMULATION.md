@@ -700,6 +700,7 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 61 | Isaac gripper fingers spin freely | The 5.1 importer adds the mimic API but **leaves the reference joint empty** and the limits at ±inf | Filling them in revives the mimic (the importer's gearing signs are right, PhysX: q + gearing·q_ref = 0). Here we remove the mimic, as Gazebo does, and drive all six directly |
 | 62 | The Isaac arm sags 0.2 rad toward the side it leans | It is gravity, but the effective stiffness is about 1/60 of the setting. Legs hold with the same setting. Cause unknown | Raise the arm stiffness 10× only (`isaac.yaml` `drive.arm`) |
 | 63 | Moving the Isaac arm shoves the robot, or flings and flips it by metres | The bridge jumped straight to the trajectory's last point (ignoring `time_from_start`) | Interpolate linearly over `time_from_start`, as Gazebo's trajectory controller does. I wasted time blaming the mimic joints first |
+| 64 | MuJoCo `/joint_states` carries no joints (legs don't move in RViz) | `model.jnt_type[j]` is a numpy int; comparing it with the MuJoCo enum via `in`/`==` is always false | Compare as `int()`. Found while reviewing code for the style rules |
 
 ---
 
