@@ -26,8 +26,13 @@ TAB_WIDTH: Final[int] = 4
 
 def tracked_python_files() -> list[pathlib.Path]:
 	"""git이 추적하는 .py 파일 목록을 돌려준다."""
-	out = subprocess.run(['git', 'ls-files', '*.py'], cwd=ROOT,
-		capture_output=True, text=True, check=True).stdout
+	out = subprocess.run(
+		['git', 'ls-files', '*.py'],
+		cwd=ROOT,
+		capture_output=True,
+		text=True,
+		check=True
+	).stdout
 	return [ROOT / line for line in out.splitlines() if line]
 
 
@@ -79,11 +84,13 @@ def check_file(path: pathlib.Path) -> list[str]:
 def selftest() -> None:
 	"""검사 규칙이 깨지지 않았는지 확인한다."""
 	import tempfile
-	sample = ('def f() -> None:\n'
+	sample = (
+		'def f() -> None:\n'
 		'\t"""문서.\n\n    공백으로 들여쓴 문서 줄은 봐준다.\n\t"""\n'
 		'\tx = "' + 'a' * 80 + '"\n'
 		'def g() -> None:\n'
-		'    y = 2\n')
+		'    y = 2\n'
+	)
 	with tempfile.NamedTemporaryFile('w', suffix='.py', delete=False) as file:
 		file.write(sample)
 	problems = check_file(pathlib.Path(file.name))

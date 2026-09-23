@@ -25,24 +25,27 @@ from launch.substitutions import LaunchConfiguration
 
 
 def generate_launch_description() -> LaunchDescription:
-    """nav2_bringup을 우리 지도·파라미터로 올린다."""
-    share = get_package_share_directory('rospider_sim')
-    bringup = get_package_share_directory('nav2_bringup')
-    default_map = os.path.join(share, 'maps', 'room.yaml')
-    default_params = os.path.join(share, 'config', 'nav2.yaml')
+	"""nav2_bringup을 우리 지도·파라미터로 올린다."""
+	share = get_package_share_directory('rospider_sim')
+	bringup = get_package_share_directory('nav2_bringup')
+	default_map = os.path.join(share, 'maps', 'room.yaml')
+	default_params = os.path.join(share, 'config', 'nav2.yaml')
 
-    return LaunchDescription([
-        DeclareLaunchArgument('map', default_value=default_map),
-        DeclareLaunchArgument('params', default_value=default_params),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(
-                os.path.join(bringup, 'launch', 'bringup_launch.py')),
-            launch_arguments={
-                'map': LaunchConfiguration('map'),
-                'params_file': LaunchConfiguration('params'),
-                'use_sim_time': 'true',
-                'autostart': 'true',
-                'use_composition': 'False',
-            }.items(),
-        ),
-    ])
+	return LaunchDescription(
+		[
+			DeclareLaunchArgument('map', default_value=default_map),
+			DeclareLaunchArgument('params', default_value=default_params),
+			IncludeLaunchDescription(
+				PythonLaunchDescriptionSource(
+					os.path.join(bringup, 'launch', 'bringup_launch.py')
+				),
+				launch_arguments={
+					'map': LaunchConfiguration('map'),
+					'params_file': LaunchConfiguration('params'),
+					'use_sim_time': 'true',
+					'autostart': 'true',
+					'use_composition': 'False',
+				}.items(),
+			),
+		]
+	)

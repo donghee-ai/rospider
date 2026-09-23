@@ -25,85 +25,85 @@ TOPIC_RGB_IMAGE: Final[str] = '/depth_cam/rgb/image_raw'
 
 # (토픽, 타입, 최소 기대 Hz). 최소값은 실측을 보고 낮게 잡은 하한이다
 TOPICS: Final[list[tuple[str, type, float]]] = [
-    (TOPIC_JOINT_STATES, JointState, 20.0),
-    (TOPIC_IMU, Imu, 3.0),
-    (TOPIC_SCAN, LaserScan, 0.2),
-    (TOPIC_RGB_IMAGE, Image, 3.0),
+	(TOPIC_JOINT_STATES, JointState, 20.0),
+	(TOPIC_IMU, Imu, 3.0),
+	(TOPIC_SCAN, LaserScan, 0.2),
+	(TOPIC_RGB_IMAGE, Image, 3.0),
 ]
 WARMUP_SEC: Final[float] = 2.0
 DEFAULT_SECONDS: Final[float] = 10.0
 
 
 class TopicCounterNode(Node):
-    """TOPICS의 토픽마다 받은 메시지 수를 센다.
+	"""TOPICS의 토픽마다 받은 메시지 수를 센다.
 
-    Attributes:
-        counts: 토픽 이름 → 받은 메시지 수.
-    """
+	Attributes:
+	    counts: 토픽 이름 → 받은 메시지 수.
+	"""
 
-    def __init__(self) -> None:
-        super().__init__('rospider_sim_check')
-        self.counts: dict[str, int] = {}
-        for topic, msg_type, _ in TOPICS:
-            self.counts[topic] = 0
-            self.create_subscription(
-                msg_type, topic,
-                functools.partial(self.topic_callback, topic=topic),
-                qos_profile_sensor_data)
+	def __init__(self) -> None:
+		super().__init__('rospider_sim_check')
+		self.counts: dict[str, int] = {}
+		for topic, msg_type, _ in TOPICS:
+			self.counts[topic] = 0
+			self.create_subscription(
+				msg_type, topic,
+				functools.partial(self.topic_callback, topic=topic),
+				qos_profile_sensor_data
+			)
 
-    def topic_callback(self, msg: Any, topic: str) -> None:
-        """메시지 하나를 받을 때마다 그 토픽의 수를 1 올린다.
+	def topic_callback(self, msg: Any, topic: str) -> None:
+		"""메시지 하나를 받을 때마다 그 토픽의 수를 1 올린다.
 
-        Args:
-            msg: 받은 메시지 (내용은 안 본다).
-            topic: 메시지가 온 토픽 이름.
-        """
-        self.counts[topic] += 1
+		Args:
+		    msg: 받은 메시지 (내용은 안 본다).
+		    topic: 메시지가 온 토픽 이름.
+		"""
+		self.counts[topic] += 1
 
 
 def main(seconds: float) -> int:
-    """토픽 수신량을 재서 기준과 비교한다.
+	"""토픽 수신량을 재서 기준과 비교한다.
 
-    Args:
-        seconds: 측정 시간 [s] (워밍업 2초 제외).
+	Args:
+	    seconds: 측정 시간 [s] (워밍업 2초 제외).
 
-    Returns:
-        모든 토픽이 기준을 넘으면 0, 아니면 1.
-    """
-    rclpy.init()
-    node = TopicCounterNode()
-    try:
-        # 디스커버리와 첫 연결에 시간이 걸린다. 2초는 버린다
-        end_warmup = node.get_clock().now().nanoseconds * 1e-9 + WARMUP_SEC
-        while node.get_clock().now().nanoseconds * 1e-9 < end_warmup:
-            rclpy.spin_once(node, timeout_sec=0.1)
-        for topic in node.counts:
-            node.counts[topic] = 0
+	Returns:
+	    모든 토픽이 기준을 넘으면 0, 아니면 1.
+	"""
+	rclpy.init()
+	node = TopicCounterNode()
+	try:
+		# 디스커버리와 첫 연결에 시간이 걸린다. 2초는 버린다
+		end_warmup = node.get_clock().now().nanoseconds * 1e-9 + WARMUP_SEC
+		while node.get_clock().now().nanoseconds * 1e-9 < end_warmup:
+			rclpy.spin_once(node, timeout_sec=0.1)
+		for topic in node.counts:
+			node.counts[topic] = 0
 
-        started = time.time()
-        while time.time() - started < seconds:
-            rclpy.spin_once(node, timeout_sec=0.1)
-        elapsed = time.time() - started
+		started = time.time()
+		while time.time() - started < seconds:
+			rclpy.spin_once(node, timeout_sec=0.1)
+		elapsed = time.time() - started
 
-        failed = []
-        print(f'{elapsed:.1f}초 측정')
-        for topic, _, minimum in TOPICS:
-            rate = node.counts[topic] / elapsed
-            mark = 'OK ' if rate >= minimum else '낮음'
-            print(f'  {mark} {topic:28} {rate:7.2f} Hz  (최소 {minimum} Hz)')
-            if rate < minimum:
-                failed.append(topic)
-    finally:
-        node.destroy_node()
-        rclpy.shutdown()
+		failed = []
+		print(f'{elapsed:.1f}초 측정')
+		for topic, _, minimum in TOPICS:
+			rate = node.counts[topic] / elapsed
+			mark = 'OK ' if rate >= minimum else '낮음'
+			print(f'  {mark} {topic:28} {rate:7.2f} Hz  (최소 {minimum} Hz)')
+			if rate < minimum:
+				failed.append(topic)
+	finally:
+		node.destroy_node()
+		rclpy.shutdown()
 
-    if failed:
-        print(f'기준 미달: {", ".join(failed)}')
-        return 1
-    print('OK')
-    return 0
+	if failed:
+		print(f'기준 미달: {", ".join(failed)}')
+		return 1
+	print('OK')
+	return 0
 
 
 if __name__ == '__main__':
-    sys.exit(main(float(sys.argv[1]) if len(sys.argv) > 1
-                  else DEFAULT_SECONDS))
+	sys.exit(main(float(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SECONDS))
