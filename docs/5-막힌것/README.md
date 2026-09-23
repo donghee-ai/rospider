@@ -1,0 +1,56 @@
+---
+id: index-blocked
+title: 알려진 이슈
+type: index
+status: active
+updated: 2026-09-23
+tags: [index, issue, troubleshooting]
+related: [index-docs, index-facts, doc-rules, issue-template]
+---
+
+# docs/5-막힌것/
+
+한 시간 넘게 막혔던 문제와 그 원인·해결. 해결돼도 지우지 않고 `status: resolved`로 둔다.
+
+> **GitHub Issues와 역할이 다르다.** GitHub Issues는 "누가 언제까지 할 일"을
+> 다루는 작업 추적이고, 여기는 "왜 안 되고 어떻게 고쳤나"를 남기는 지식 기록이다.
+
+## 목록
+
+| id | 제목 | 상태 | 영역 | 발견 |
+| --- | --- | --- | --- | --- |
+| [issue-0001](이슈-0001-fortress-멈춤.md) | Fortress에서 gz_ros2_control을 붙이면 시뮬이 멈춘다 | 해결 | simulation | 2026-09-23 |
+
+## 파일을 만드는 기준
+
+하나라도 해당하면 만든다.
+
+- 원인을 찾는 데 한 시간 이상 걸렸다
+- 다른 사람이 똑같이 겪을 것 같다
+- 해결 못 했고 우회하고 있다
+- 하드웨어나 외부 라이브러리 쪽 제약이다
+
+단순 버그, 오타, 기능 요청은 GitHub Issues에서 끝낸다.
+**여기에 사소한 것까지 쌓으면 금방 썩는다.**
+
+## 작성 규약
+
+- 파일명은 `이슈-NNNN-짧은제목.md`. 번호는 4자리 순번
+- `id`는 `issue-NNNN`. GitHub 이슈 번호와 별개다
+- `type: issue`(해결 후 `postmortem`), `status`는 `blocked` · `draft` · `resolved`
+- 영역 태그: `simulation` / `hardware` / `perception` / `manipulation` /
+  `navigation` / `infra` / `docs`
+- **원인이 미확인이면 "미확인"이라고 쓴다.** 추측을 원인처럼 적지 않는다
+- 재현 명령을 반드시 넣는다. 없으면 남이 확인할 수 없다
+- 새 파일을 만들면 위 목록 표에 행을 추가한다
+
+양식: [양식.md](양식.md)
+
+## 해결되면
+
+파일은 **그 자리에 둔다.** `status: resolved`로 바꾸고 `## 해결`과 `## 배운 것`을 채운다.
+**`id`는 바꾸지 않는다.** 위 목록 표의 상태도 `해결`로 고친다.
+
+## 상위
+
+[../README.md](../README.md)

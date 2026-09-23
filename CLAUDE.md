@@ -3,9 +3,9 @@ id: index-claude
 title: Claude Code 진입점
 type: index
 status: active
-updated: 2026-09-18
+updated: 2026-09-23
 tags: [agent, claude-code]
-related: [index-agents, index-root, doc-schema, doc-conventions]
+related: [index-agents, index-root, doc-rules, doc-rules]
 ---
 
 # CLAUDE.md
@@ -26,16 +26,21 @@ related: [index-agents, index-root, doc-schema, doc-conventions]
 - `related`는 양방향으로 채운다
 - `id`는 절대 바꾸지 않는다
 - 기능 추가·제거는 `CHANGELOG.md`의 `[Unreleased]`에 한 줄
-- 설계 판단은 `docs/decisions/`에 ADR
-- 한 시간 이상 걸린 문제는 `docs/issues/`에 기록
+- 설계 판단은 `결정기록/`에 ADR
+- 한 시간 이상 걸린 문제는 `docs/5-막힌것/`에 기록
 
 ## 커밋 전
 
 ```bash
 python3 .github/scripts/check_graph.py
+python3 .github/scripts/check_links.py
 ```
 
 오류가 나오면 고치고 커밋한다.
+
+- 커밋 메시지는 `Tag: 한줄 설명` (`Add:` `Fix:` `Improve:` `Docs:` …). 1 커밋 = 1 목적 — [CONTRIBUTING.md](CONTRIBUTING.md)
+- 작업은 `feature/*`에서, PR 대상은 `develop`
+- Python은 [규칙.md](규칙.md) 3부 (탭 들여쓰기, 80자). `python3 .github/scripts/check_style.py`
 
 ## 확인 안 된 것을 사실처럼 쓰지 말 것
 

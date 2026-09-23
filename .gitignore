@@ -3,6 +3,52 @@ ws/install/
 ws/log/
 ws/src/*
 !ws/src/.gitkeep
-reference/
+!ws/src/README.md
+!ws/src/rospider_sim/
+docs/3-사실과출처/snapshots/
 __pycache__/
 *.pyc
+ws/hiwonder_rospider/
+
+# 개인 메모 (저장소 규칙 대상 아님)
+for_me.md
+
+# Gazebo Fuel 모델 캐시 (필요하면 다시 받는다)
+ws/.gz_cache/
+
+# 개인 메모 (저장소 규칙 대상 아님)
+개인메모.md
+
+# 결정 기록은 저장소에 올리지 않는다 (로컬 보관)
+결정기록/
+
+# ── RobosEasy 컨벤션 표준 항목 (roboseasy_git_convention.md 10절) ──
+# ROS2 빌드 산출물 (워크스페이스를 어디에 두든)
+build/
+install/
+log/
+
+# Python
+*.py[cod]
+*.egg-info/
+
+# C++
+*.o
+*.so
+*.a
+
+# 데이터 / 로그
+*.bag
+*.db3
+rosbag2_*/
+*.csv
+
+# IDE / 개인 설정
+.vscode/
+.idea/
+*.swp
+
+# 비밀정보
+.env
+*.pem
+*_token*

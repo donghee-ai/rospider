@@ -1,0 +1,152 @@
+<?xml version="1.0"?>
+<!--
+  빈 월드 + 바닥.
+
+  gz가 기본으로 주는 empty.sdf를 쓰면 LiDAR·IMU·카메라가 토픽만 광고하고
+  데이터를 내지 않는다. 그 월드에 Imu·Sensors 시스템 플러그인이 없기 때문이다.
+  여기서 직접 넣는다.
+-->
+<!-- Fortress(gz-sim 6) 기준이다. Harmonic은 플러그인 이름이 gz-sim-*,
+     네임스페이스가 gz::sim::systems::* 로 다르다. 배포판을 바꾸면 여기부터 고쳐야 한다. -->
+<sdf version="1.6">
+  <world name="rospider">
+
+
+    <!--
+      GUI 기본 시점. 이게 없으면 카메라가 멀리 있어서 로봇(가로 약 0.3 m)이 점으로 보인다.
+      MinimalScene을 직접 쓰면 나머지 기본 패널도 같이 적어 줘야 한다.
+    -->
+    <gui fullscreen="0">
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <title>3D View</title>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">docked</property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>0.4 0.4 0.4</ambient_light>
+        <background_color>0.75 0.8 0.85</background_color>
+        <camera_pose>-0.8 -0.8 0.5 0 0.45 0.79</camera_pose>
+      </plugin>
+      <plugin filename="GzSceneManager" name="Scene Manager">
+        <gz-gui><property key="resizable" type="bool">false</property>
+          <property key="showTitleBar" type="bool">false</property></gz-gui>
+      </plugin>
+      <plugin filename="InteractiveViewControl" name="Interactive view control">
+        <gz-gui><property key="resizable" type="bool">false</property>
+          <property key="showTitleBar" type="bool">false</property></gz-gui>
+      </plugin>
+      <plugin filename="CameraTracking" name="Camera Tracking">
+        <gz-gui><property key="resizable" type="bool">false</property>
+          <property key="showTitleBar" type="bool">false</property></gz-gui>
+      </plugin>
+      <plugin filename="WorldControl" name="World control">
+        <gz-gui>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">floating</property>
+          <property type="double" key="height">72</property>
+          <property type="double" key="width">121</property>
+          <property type="double" key="z">1</property>
+          <anchors target="3D View">
+            <line own="left" target="left"/>
+            <line own="bottom" target="bottom"/>
+          </anchors>
+        </gz-gui>
+        <play_pause>true</play_pause>
+        <step>true</step>
+        <start_paused>false</start_paused>
+      </plugin>
+      <plugin filename="WorldStats" name="World stats">
+        <gz-gui>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">floating</property>
+          <property type="double" key="height">110</property>
+          <property type="double" key="width">290</property>
+          <anchors target="3D View">
+            <line own="right" target="right"/>
+            <line own="bottom" target="bottom"/>
+          </anchors>
+        </gz-gui>
+        <sim_time>true</sim_time>
+        <real_time>true</real_time>
+        <real_time_factor>true</real_time_factor>
+      </plugin>
+      <plugin filename="EntityTree" name="Entity tree"/>
+    </gui>
+
+    <!-- Fortress는 type="ignored"를 못 읽는다 (Harmonic에서 쓰던 값).
+         엔진 이름을 적거나 생략해야 물리가 붙는다. 안 붙으면 시뮬이 한 발도 안 나간다 -->
+    <physics name="1ms" type="ode">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-contact-system" name="ignition::gazebo::systems::Contact"/>
+    <!-- IMU가 값을 내려면 이 둘이 있어야 한다 -->
+    <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu"/>
+    <!-- LiDAR와 카메라는 렌더링이 필요하다. headless에서도 이 플러그인이 돌아야 한다 -->
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
+      <!-- Fortress 기본 월드도 ogre(1)를 쓴다. ogre2는 이 컨테이너에서 EGL dri2 생성에
+           실패하고 서버가 그대로 멈춘다 (오류를 내지 않아 원인을 찾기 어렵다).
+           Harmonic에서는 ogre2가 정상이었다 -->
+      <render_engine>ogre</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- LiDAR가 볼 것이 있어야 스캔이 의미가 있다. 1.5 m 앞에 벽 한 장 -->
+    <model name="wall">
+      <static>true</static>
+      <pose>1.5 0 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><box><size>0.1 2.0 0.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.1 2.0 0.5</size></box></geometry>
+          <material>
+            <ambient>0.4 0.5 0.6 1</ambient>
+            <diffuse>0.4 0.5 0.6 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

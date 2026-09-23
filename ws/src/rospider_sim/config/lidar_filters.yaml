@@ -1,0 +1,31 @@
+# 라이다 필터 체인. 공식 peripherals/config/lidar_filters_config.yaml 그대로다.
+# 실기체 경로: LD19 → /scan_raw → scan_to_scan_filter_chain → /scan
+#
+# filter1은 공식 값 그대로(0.2~15 m). 0.2 m 아래를 버리는 이유는 실기체에서도 빔이
+# 자기 다리·팔을 맞기 때문이다.
+#
+# filter2는 시뮬에만 있다. 실기체는 이 몫을 LD19 드라이버가 한다
+# (`enable_angle_crop_func: true`, `angle_crop_min/max` 120~240°). gz 라이다에는
+# 그 기능이 없어서 같은 구간을 여기서 버린다. **정면이 0°라는 가정**이다 —
+# 실기체 드라이버의 각도 기준을 실물로 확인하기 전까지는 추정이다.
+/**:
+  ros__parameters:
+
+    filter1:
+        name: box_filter
+        type: laser_filters/LaserScanRangeFilter
+        params:
+          use_message_range_limits: false
+          lower_threshold: 0.2
+          upper_threshold: 15.0
+          lower_replacement_value: -.inf
+          upper_replacement_value: .inf
+
+    filter2:
+        name: angle_crop
+        # InPlace 판은 "구간 안"을 지운다. 우리가 지울 뒤쪽 120°는 ±π 경계를 걸쳐 있어
+        # 한 구간으로 못 적는다. 그래서 "구간 밖"을 지우는 이 필터로 앞쪽 240°만 남긴다.
+        type: laser_filters/LaserScanAngularBoundsFilter
+        params:
+          lower_angle: -2.0944    # -120°
+          upper_angle: 2.0944     # +120°
