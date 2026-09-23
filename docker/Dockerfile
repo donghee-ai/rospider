@@ -46,7 +46,9 @@ ENV LANG=en_US.UTF-8
 
 # --- 파이썬 패키지 ----------------------------------------------------------
 # 22.04는 PEP 668이 없어 --break-system-packages가 필요 없다 (24.04와 다른 점).
+# fast-simplification: 충돌 메시 삼각형 줄이기 (tools/make_sim_urdf.py)
 RUN pip3 install --no-cache-dir \
+      fast-simplification==0.2.0 \
       mujoco \
       transforms3d \
       urdf-parser-py

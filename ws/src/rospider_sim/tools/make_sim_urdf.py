@@ -1,31 +1,29 @@
 #!/usr/bin/env python3
-"""xacro를 펼치고 **충돌 형상을 단순 도형으로 바꾼다.**
+"""xacro를 펼치고 **충돌 메시를 삼각형 수만 줄인 메시로 바꾼다.**
 
-왜 필요한가: 공식 URDF는 충돌 형상에 시각 메시를 그대로 쓴다. 삼각형이
-158만 개다. 여섯 다리가 바닥에 닿으면 물리 솔버(DART의 LCP)가 그
+왜 필요한가: 공식 URDF는 충돌 형상에 시각 메시를 그대로 쓴다. 메시 41개,
+삼각형 104만 개다. 여섯 다리가 바닥에 닿으면 물리 솔버(DART의 LCP)가 그
 삼각형들로 접촉을 풀다가 실시간의 0.03%까지 떨어진다. 멈춘 것처럼 보이지만
 실제로는 돌고 있다 (docs/5-막힌것/이슈-0001 참고).
 
-무엇으로 바꾸나:
-  - 발끝(end_LF…RR): 작은 구. 실제로 바닥에 닿는 곳은 여기뿐이다
-  - 그리퍼 손가락  : 메시에 **맞춰 돌린 상자**(주축 방향 경계 상자, OBB).
-                     물건을 잡으려면 충돌이 있어야 한다 (지웠더니 팔이
-                     블록을 통과했다). 시도한 것:
-                       원본 메시   손가락이 닿는 동안 실시간 계수 0.02
-                       볼록 껍질   메시라서 여전히 무겁다 — 0.007
-                       축 정렬 상자 기울어진 손가락을 부풀려, 들고 있는
-                                   블록 바닥보다 13.5 mm 아래까지 내려와
-                                   받침 블록을 쳤다
-                     원본이 필요하면 --keep-mesh
-  - 그 밖 링크     : 충돌 제거. 몸통끼리 부딪히는 상황은 이 시뮬 범위 밖이다
+무엇으로 바꾸나: **모양은 원본 그대로 두고 삼각형만 줄인다** (이차 오차
+간략화, fast-simplification). 모든 링크 — 몸통·다리·팔·손가락·발끝 — 가
+원본에 가까운 모양으로 부딪힌다. 로봇이 작업대·벽을 통과하지 않는다.
 
-정확도를 버리고 속도를 얻는 맞바꿈이다. 험지·자기충돌을 볼 때는 되돌려야
-한다.
+시도했다가 버린 것 (docs/2-우리가한것/실행방법/ko/SIMULATION.md 막힌 곳 표):
+  - 발끝 구만 남기고 나머지 충돌 제거 : 몸통·다리가 작업대를 통과했다.
+                                        로봇이 작업대 안에 파묻혀도 몰랐다
+  - 링크마다 상자 하나                 : 모양이 원본과 다르다. 정강이 상자가
+                                        발과 함께 바닥을 짚었다
 
-    python3 make_sim_urdf.py <xacro 경로> [--foot-radius 0.012]
+줄인 메시는 캐시에 둔다 (원본·비율이 같으면 다시 만들지 않는다).
+
+    python3 make_sim_urdf.py <xacro 경로> [--keep-ratio 0.02]
+    python3 make_sim_urdf.py <xacro 경로> --feet-only   # 예전 방식 (비교용)
     python3 make_sim_urdf.py --selftest
 """
 import argparse
+import hashlib
 import pathlib
 import struct
 import subprocess
@@ -34,12 +32,16 @@ import tempfile
 import xml.etree.ElementTree as ET
 from typing import Final
 
+import fast_simplification
 import numpy as np
 
+# 원본 삼각형 중 남길 비율과 메시당 최소 삼각형 수
+DEFAULT_KEEP_RATIO: Final[float] = 0.02
+MIN_TRIANGLES: Final[int] = 100
 DEFAULT_FOOT_RADIUS: Final[float] = 0.012
-# 충돌을 남길 링크. 그리퍼 손가락이다
-DEFAULT_KEEP_LINKS: Final[str] = (
-	'l_link,r_link,l_in_link,l_out_link,r_in_link,r_out_link'
+# --feet-only에서 충돌을 남길 링크 (그리퍼 손가락)
+FINGER_LINKS: Final = frozenset(
+	('l_link', 'r_link', 'l_in_link', 'l_out_link', 'r_in_link', 'r_out_link')
 )
 # 발끝 링크. 'end_'로 시작하는 것만 고르면 end_effector_link(그리퍼 끝)까지
 # 걸려 손가락 사이에 지름 24 mm 구가 생긴다 — 폭 25 mm 블록과 겹쳐 블록을
@@ -49,10 +51,14 @@ FOOT_LINKS: Final = frozenset(
 )
 STL_HEADER_BYTES: Final[int] = 80
 STL_TRIANGLE: Final = struct.Struct('<12fH')  # 법선 3 + 꼭짓점 9 + 속성
+# 줄인 메시를 두는 곳. Gazebo 서버가 같은 컨테이너에서 이 경로를 읽는다
+CACHE_DIR: Final = (
+	pathlib.Path(tempfile.gettempdir()) / 'rospider_sim_collision'
+)
 
 
 def read_stl(path: str) -> np.ndarray:
-	"""바이너리 STL의 꼭짓점을 (삼각형 수 × 3, 3) 배열로 읽는다.
+	"""바이너리 STL을 (삼각형 수, 3, 3) 꼭짓점 배열로 읽는다.
 
 	Raises:
 		ValueError: 바이너리 STL이 아닐 때 (크기가 삼각형 수와 안 맞음).
@@ -63,114 +69,120 @@ def read_stl(path: str) -> np.ndarray:
 	if len(body) != count * STL_TRIANGLE.size:
 		raise ValueError(f'바이너리 STL이 아니다: {path}')
 	rows = np.array(list(STL_TRIANGLE.iter_unpack(body)), dtype=np.float64)
-	return rows[:, 3:12].reshape(-1, 3)
+	return rows[:, 3:12].reshape(-1, 3, 3)
 
 
-def rotation_to_rpy(rotation: np.ndarray) -> tuple[float, float, float]:
-	"""회전 행렬을 URDF rpy(고정축 x→y→z)로 바꾼다."""
-	pitch = float(np.arcsin(np.clip(-rotation[2, 0], -1.0, 1.0)))
-	roll = float(np.arctan2(rotation[2, 1], rotation[2, 2]))
-	yaw = float(np.arctan2(rotation[1, 0], rotation[0, 0]))
-	return roll, pitch, yaw
-
-
-def rpy_to_rotation(roll: float, pitch: float, yaw: float) -> np.ndarray:
-	"""URDF rpy를 회전 행렬로 바꾼다."""
-	cr, sr = np.cos(roll), np.sin(roll)
-	cp, sp = np.cos(pitch), np.sin(pitch)
-	cy, sy = np.cos(yaw), np.sin(yaw)
-	return np.array(
-		[
-			[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
-			[sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
-			[-sp, cp * sr, cp * cr],
-		]
+def write_stl(triangles: np.ndarray, path: pathlib.Path) -> None:
+	"""(삼각형 수, 3, 3) 꼭짓점을 바이너리 STL로 쓴다."""
+	normals = np.cross(
+		triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]
 	)
+	lengths = np.linalg.norm(normals, axis=1, keepdims=True)
+	normals = normals / np.where(lengths > 0, lengths, 1.0)
+	body = b''.join(
+		STL_TRIANGLE.pack(*normal, *triangle.reshape(-1), 0)
+		for normal, triangle in zip(normals, triangles)
+	)
+	path.parent.mkdir(parents=True, exist_ok=True)
+	header = b'rospider_sim simplified'.ljust(STL_HEADER_BYTES, b' ')
+	path.write_bytes(header + struct.pack('<I', len(triangles)) + body)
 
 
-def oriented_box(
-	points: np.ndarray
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-	"""점들을 감싸는 주축 방향 상자(OBB)를 구한다.
+def simplify(triangles: np.ndarray, keep_ratio: float) -> np.ndarray:
+	"""삼각형 수를 줄인다. 모양은 이차 오차가 작은 쪽으로 유지한다.
 
 	Args:
-		points: (N, 3) 꼭짓점.
+		triangles: (삼각형 수, 3, 3) 꼭짓점.
+		keep_ratio: 남길 비율 (0~1). 최소 MIN_TRIANGLES개는 남긴다.
 
 	Returns:
-		(중심, 변 길이 3개, 회전 행렬). 회전 행렬의 열이 상자 축이다.
+		줄인 (삼각형 수, 3, 3) 꼭짓점.
 	"""
-	mean = points.mean(axis=0)
-	_, vectors = np.linalg.eigh(np.cov((points - mean).T))
-	if np.linalg.det(vectors) < 0:  # 오른손 좌표계로
-		vectors[:, 0] = -vectors[:, 0]
-	local = (points - mean) @ vectors
-	low, high = local.min(axis=0), local.max(axis=0)
-	center = mean + vectors @ ((low + high) / 2)
-	return center, high - low, vectors
+	# STL은 삼각형마다 꼭짓점을 따로 적는다. 같은 점을 하나로 묶어야
+	# 이웃 삼각형이 이어진 메시로 간략화된다
+	points, faces = np.unique(
+		np.round(triangles.reshape(-1, 3), 9), axis=0, return_inverse=True
+	)
+	faces = faces.reshape(-1, 3)
+	target = max(MIN_TRIANGLES, int(len(faces) * keep_ratio))
+	if target >= len(faces):
+		return triangles
+	new_points, new_faces = fast_simplification.simplify(
+		points.astype(np.float32),
+		faces.astype(np.int32),
+		target_reduction=1.0 - target / len(faces)
+	)
+	return np.asarray(new_points, dtype=np.float64)[new_faces]
 
 
-def mesh_to_box(collision: ET.Element) -> bool:
-	"""충돌 메시를 그 주축 방향 상자로 바꾼다.
+def simplify_collision(collision: ET.Element, keep_ratio: float) -> int:
+	"""충돌 메시를 줄인 메시로 바꾼다. origin·scale은 그대로 둔다.
 
 	Args:
 		collision: URDF <collision> 요소. 제자리에서 고친다.
+		keep_ratio: 남길 삼각형 비율.
 
 	Returns:
-		바꿨으면 True. 메시가 아니거나 file:// 경로가 아니면 False.
+		줄인 뒤 삼각형 수. 메시가 아니거나 file:// 경로가 아니면 0.
 	"""
-	geometry = collision.find('geometry')
-	mesh = geometry.find('mesh') if geometry is not None else None
+	mesh = collision.find('geometry/mesh')
 	filename = mesh.get('filename', '') if mesh is not None else ''
 	if not filename.startswith('file://'):
-		return False
-	scale = np.array([float(v) for v in (mesh.get('scale') or '1 1 1').split()])
-	points = read_stl(filename[len('file://'):]) * scale
-	center, size, axes = oriented_box(points)
-	origin = collision.find('origin')
-	if origin is None:
-		origin = ET.SubElement(collision, 'origin')
-	xyz = np.array([float(v) for v in (origin.get('xyz') or '0 0 0').split()])
-	rpy = [float(v) for v in (origin.get('rpy') or '0 0 0').split()]
-	parent = rpy_to_rotation(*rpy)
-	origin.set('xyz', ' '.join(f'{v:.6f}' for v in xyz + parent @ center))
-	origin.set(
-		'rpy', ' '.join(f'{v:.6f}' for v in rotation_to_rpy(parent @ axes))
-	)
-	geometry.remove(mesh)
-	ET.SubElement(geometry,
-					'box').set('size', ' '.join(f'{v:.6f}' for v in size))
-	return True
+		return 0
+	source = pathlib.Path(filename[len('file://'):])
+	key = hashlib.sha1(
+		f'{source}:{source.stat().st_mtime_ns}:{keep_ratio}'.encode()
+	).hexdigest()[:12]
+	cached = CACHE_DIR / f'{source.stem}_{key}.stl'
+	if not cached.exists():
+		write_stl(simplify(read_stl(str(source)), keep_ratio), cached)
+	mesh.set('filename', f'file://{cached}')
+	return struct.unpack_from('<I', cached.read_bytes(), STL_HEADER_BYTES)[0]
 
 
 def selftest() -> None:
-	"""기울어진 막대를 딱 맞는 상자로 감싸는지, rpy 왕복이 맞는지 본다."""
-	# z축에 30° 기울인 40×4×2 mm 막대의 꼭짓점
-	corners = np.array(
-		[
-			(x, y, z)
-			for x in (-0.02, 0.02)
-			for y in (-0.002, 0.002)
-			for z in (-0.001, 0.001)
-		]
-	)
-	tilt = rpy_to_rotation(0.0, 0.0, np.radians(30))
-	center, size, axes = oriented_box(corners @ tilt.T + [0.1, 0.0, 0.0])
-	assert np.allclose(sorted(size), [0.002, 0.004, 0.04], atol=1e-6), size
-	assert np.allclose(center, [0.1, 0.0, 0.0], atol=1e-6), center
-	rpy = rotation_to_rpy(tilt)
-	assert np.allclose(rpy_to_rotation(*rpy), tilt), rpy
+	"""촘촘한 평면을 줄여도 크기가 그대로인지, STL 왕복이 맞는지 본다."""
+	# 1 m × 1 m 평면을 40×40 칸으로 나눈 삼각형 3200개
+	grid = np.linspace(0.0, 1.0, 41)
+	triangles = []
+	for i in range(40):
+		for j in range(40):
+			a, b = (grid[i], grid[j], 0), (grid[i + 1], grid[j], 0)
+			c, d = (grid[i + 1], grid[j + 1], 0), (grid[i], grid[j + 1], 0)
+			triangles += [(a, b, c), (a, c, d)]
+	triangles = np.array(triangles)
+	reduced = simplify(triangles, 0.05)
+	assert len(reduced) <= 3200 * 0.05 + 10, len(reduced)
+	flat = reduced.reshape(-1, 3)
+	assert np.allclose(flat.min(axis=0), [0, 0, 0], atol=1e-6)
+	assert np.allclose(flat.max(axis=0), [1, 1, 0], atol=1e-6)  # 모서리 유지
 	with tempfile.TemporaryDirectory() as folder:
-		path = pathlib.Path(folder) / 'tri.stl'
-		triangle = STL_TRIANGLE.pack(0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0)
-		path.write_bytes(
-			b' ' * STL_HEADER_BYTES + struct.pack('<I', 1) + triangle
-		)
-		assert read_stl(str(path)).shape == (3, 3)
+		path = pathlib.Path(folder) / 'plane.stl'
+		write_stl(reduced, path)
+		assert np.allclose(read_stl(str(path)), reduced, atol=1e-6)
 	print('selftest OK')
 
 
+def strip_to_feet(
+	root: ET.Element, foot_radius: float, keep_ratio: float
+) -> None:
+	"""예전 방식: 발끝 구와 손가락만 남기고 나머지 충돌을 지운다 (비교용)."""
+	for link in root.iter('link'):
+		name = link.get('name') or ''
+		for collision in list(link.findall('collision')):
+			if name in FINGER_LINKS:
+				simplify_collision(collision, keep_ratio)
+			else:
+				link.remove(collision)
+		if name in FOOT_LINKS:
+			collision = ET.SubElement(link, 'collision')
+			collision.set('name', f'{name}_contact')
+			geometry = ET.SubElement(collision, 'geometry')
+			ET.SubElement(geometry, 'sphere').set('radius', str(foot_radius))
+
+
 def main() -> int:
-	"""xacro를 펼쳐 충돌을 단순화한 URDF를 stdout으로 쓴다.
+	"""xacro를 펼쳐 충돌을 간략화한 URDF를 stdout으로 쓴다.
 
 	launch의 ``Command()``가 stdout을 그대로 URDF로 쓰므로 stdout에는 URDF만
 	나간다.
@@ -187,23 +199,24 @@ def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument('xacro_file')
 	parser.add_argument(
+		'--keep-ratio',
+		type=float,
+		default=DEFAULT_KEEP_RATIO,
+		help='원본 삼각형 중 남길 비율'
+	)
+	parser.add_argument(
+		'--keep-all', action='store_true', help='충돌을 원본 그대로 둔다(느리다)'
+	)
+	parser.add_argument(
+		'--feet-only',
+		action='store_true',
+		help='예전 방식: 발끝 구·손가락만 남긴다 (겹침을 못 막는다, 비교용)'
+	)
+	parser.add_argument(
 		'--foot-radius',
 		type=float,
 		default=DEFAULT_FOOT_RADIUS,
-		help='발끝 구 반지름(m)'
-	)
-	parser.add_argument(
-		'--keep',
-		default=DEFAULT_KEEP_LINKS,
-		help='충돌을 남길 링크 (쉼표 구분). 기본은 그리퍼 손가락'
-	)
-	parser.add_argument(
-		'--keep-all', action='store_true', help='충돌을 그대로 둔다(느리다)'
-	)
-	parser.add_argument(
-		'--keep-mesh',
-		action='store_true',
-		help='--keep 링크의 원본 메시를 상자로 바꾸지 않는다'
+		help='--feet-only의 발끝 구 반지름(m)'
 	)
 	# launch의 Command()는 stderr가 한 줄만 있어도 실패로 본다. 기본은
 	# 조용히 간다
@@ -223,34 +236,19 @@ def main() -> int:
 		return 0
 
 	root = ET.fromstring(urdf)
-	keep_links = {name.strip() for name in args.keep.split(',') if name.strip()}
-	feet = replaced = kept = boxes = 0
-	for link in root.iter('link'):
-		name = link.get('name') or ''
-		if name in keep_links:
-			for collision in link.findall('collision'):
-				if not args.keep_mesh and mesh_to_box(collision):
-					boxes += 1
-				else:
-					kept += 1
-			continue
-		for collision in list(link.findall('collision')):
-			link.remove(collision)
-			replaced += 1
-		if name in FOOT_LINKS:
-			collision = ET.SubElement(link, 'collision')
-			collision.set('name', f'{name}_contact')
-			geometry = ET.SubElement(collision, 'geometry')
-			sphere = ET.SubElement(geometry, 'sphere')
-			sphere.set('radius', str(args.foot_radius))
-			feet += 1
-
-	if args.verbose:
-		print(
-			f'충돌 {replaced}개 제거, 발끝 구 {feet}개 추가, '
-			f'손가락 상자 {boxes}개, 원본 유지 {kept}개',
-			file=sys.stderr
-		)
+	if args.feet_only:
+		strip_to_feet(root, args.foot_radius, args.keep_ratio)
+	else:
+		meshes = triangles = 0
+		for collision in root.iter('collision'):
+			count = simplify_collision(collision, args.keep_ratio)
+			meshes += count > 0
+			triangles += count
+		if args.verbose:
+			print(
+				f'충돌 메시 {meshes}개를 삼각형 {triangles}개로 줄임',
+				file=sys.stderr
+			)
 	sys.stdout.write(ET.tostring(root, encoding='unicode'))
 	return 0
 
