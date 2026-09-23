@@ -1,0 +1,195 @@
+<?xml version="1.0"?>
+<!--
+  공식 URDF를 Gazebo용으로 감싸는 래퍼.
+
+  공식 rospider_description에는 <gazebo> 태그도, 센서도, 다리 18축용 ros2_control도 없다.
+  공식 파일은 건드리지 않고 여기서 덧붙인다.
+
+  서 있는 자세 값은 config/mujoco.yaml에서 읽는다. 두 시뮬레이터가 같은 값을 쓴다.
+-->
+<robot name="rospider" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="config" default="$(find rospider_sim)/config/mujoco.yaml"/>
+  <xacro:arg name="controllers" default="$(find rospider_sim)/config/ros2_controllers.yaml"/>
+
+  <xacro:property name="cfg" value="${xacro.load_yaml('$(arg config)')['mujoco']}"/>
+  <xacro:property name="stance" value="${cfg['stance']}"/>
+
+  <xacro:include filename="$(find rospider_description)/urdf/rospider.xacro"/>
+
+  <!-- 위치 제어 관절 하나. 버스 서보가 위치 제어만 되므로 position만 쓴다 -->
+  <xacro:macro name="pos_joint" params="name initial:=0.0">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${initial}</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- 다리 하나 = coxa, femur, tibla (공식 URDF의 철자가 tibla다) -->
+  <xacro:macro name="leg_joints" params="leg">
+    <xacro:pos_joint name="coxa_${leg}_joint" initial="${stance['coxa']}"/>
+    <xacro:pos_joint name="femur_${leg}_joint" initial="${stance['femur']}"/>
+    <xacro:pos_joint name="tibla_${leg}_joint" initial="${stance['tibia']}"/>
+  </xacro:macro>
+
+  <!-- 그리퍼 손가락.
+       URDF에는 <mimic>으로 r_joint를 따라가게 돼 있지만, Fortress의 gz_ros2_control은
+       mimic을 걸어 주지 않는다. 실제로 r_joint만 움직이고 반대쪽 손가락은 힘없이 끌려다녔다
+       (블록을 못 잡는 원인이었다). 그래서 여섯 관절을 전부 직접 구동한다.
+       부호는 URDF의 mimic 배율을 그대로 쓴다 (r_out만 +1, 나머지 -1). -->
+  <xacro:macro name="mimic_joint" params="name">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+
+    <xacro:leg_joints leg="LF"/>
+    <xacro:leg_joints leg="LM"/>
+    <xacro:leg_joints leg="LR"/>
+    <xacro:leg_joints leg="RF"/>
+    <xacro:leg_joints leg="RM"/>
+    <xacro:leg_joints leg="RR"/>
+
+    <xacro:pos_joint name="joint1"/>
+    <xacro:pos_joint name="joint2"/>
+    <xacro:pos_joint name="joint3"/>
+    <xacro:pos_joint name="joint4"/>
+    <xacro:pos_joint name="joint5"/>
+    <xacro:pos_joint name="r_joint"/>
+
+    <xacro:mimic_joint name="l_joint"/>
+    <xacro:mimic_joint name="l_in_joint"/>
+    <xacro:mimic_joint name="l_out_joint"/>
+    <xacro:mimic_joint name="r_in_joint"/>
+    <xacro:mimic_joint name="r_out_joint"/>
+  </ros2_control>
+
+
+  <!-- 손가락 패드 마찰. 기본값으로는 블록이 손가락 사이에서 미끄러져 빠진다.
+       위치 제어 그리퍼라 쥐는 힘을 못 주므로 마찰로 버틴다. -->
+  <xacro:macro name="grip_friction" params="name">
+    <gazebo reference="${name}">
+      <mu1>2.0</mu1>
+      <mu2>2.0</mu2>
+      <kp>1e6</kp>
+      <kd>1.0</kd>
+    </gazebo>
+  </xacro:macro>
+  <xacro:grip_friction name="r_out_link"/>
+  <xacro:grip_friction name="l_out_link"/>
+  <xacro:grip_friction name="r_in_link"/>
+  <xacro:grip_friction name="l_in_link"/>
+  <xacro:grip_friction name="r_link"/>
+  <xacro:grip_friction name="l_link"/>
+
+
+  <!-- 파지 보조 (DetachableJoint).
+       위치 제어 그리퍼는 쥐는 힘을 명령할 수 없어서, 손가락을 정확히 블록에 둘러도
+       시뮬에서는 미끄러져 빠진다 (실험-0004). "잡았다"는 순간에 손목과 블록 사이에
+       고정 관절을 만들어 주고, 놓을 때 푼다. 교육용 시뮬에서 널리 쓰는 방법이다.
+
+       - 부모 링크는 link5다. gripper_link는 고정 관절이라 SDF로 바뀔 때 link5에 합쳐진다
+       - 플러그인은 로드 직후 붙은 상태로 시작한다. 파지 노드가 시작할 때 전부 풀어 준다 -->
+  <xacro:macro name="graspable" params="model">
+    <gazebo>
+      <plugin filename="ignition-gazebo-detachable-joint-system"
+              name="ignition::gazebo::systems::DetachableJoint">
+        <parent_link>link5</parent_link>
+        <child_model>${model}</child_model>
+        <child_link>link</child_link>
+        <attach_topic>/rospider/${model}/attach</attach_topic>
+        <detach_topic>/rospider/${model}/detach</detach_topic>
+        <suppress_child_warning>true</suppress_child_warning>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+  <xacro:graspable model="jenga_0"/>
+  <xacro:graspable model="jenga_1"/>
+  <xacro:graspable model="jenga_2"/>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg controllers)</parameters>
+    </plugin>
+  </gazebo>
+
+  <!-- 센서. 실기체와 같은 토픽 이름을 그대로 쓴다.
+       Fortress 브리지는 이름을 바꿔 주지 못하므로(YAML 설정 없음) gz 쪽 토픽 이름을
+       처음부터 최종 이름으로 둔다. 카메라만 launch에서 remapping으로 정리한다. -->
+  <gazebo reference="lidar_frame">
+    <sensor name="lidar" type="gpu_lidar">
+      <topic>/scan_raw</topic>
+      <!-- 이게 없으면 frame_id가 `rospider/base_footprint/lidar`로 나온다. TF에 없는
+           이름이라 rf2o·EKF·RViz가 전부 못 쓴다. URDF 링크 이름으로 맞춘다.
+           Fortress는 ignition_frame_id, Harmonic은 gz_frame_id를 쓴다 -->
+      <ignition_frame_id>lidar_frame</ignition_frame_id>
+      <update_rate>10</update_rate>
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <lidar>
+        <scan>
+          <horizontal>
+            <!-- 실기체 LD19: 초당 4500점 / 10Hz = 한 바퀴 450점(0.8° 간격) -->
+            <samples>450</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <!-- LD19 사양은 0.02~12 m다. 최대는 그대로 쓰고, 최소만 0.05로 둔다.
+               시뮬에서는 라이다 자신의 하우징(반경 약 3cm)이 자기 빔을 막아
+               450빔 중 204개가 2~3cm에서 끊긴다. 실기체는 자기 하우징을 보지 않는다.
+               gz는 이 값을 근접 평면으로 쓰므로 0.05면 하우징만 사라지고,
+               다리(반경 0.1~0.24 m)는 실기체처럼 그대로 보인다 —
+               그건 실기체와 같이 laser_filters가 0.2 m 기준으로 거른다 -->
+          <min>0.05</min>
+          <max>12.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <topic>/imu_corrected</topic>
+      <ignition_frame_id>imu_link</ignition_frame_id>
+      <!-- 실기체 ros_robot_controller는 0.02초마다 발행한다 (50Hz) -->
+      <update_rate>50</update_rate>
+      <always_on>true</always_on>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="depth_cam_link">
+    <sensor name="depth_cam" type="rgbd_camera">
+      <topic>/depth_cam</topic>
+      <ignition_frame_id>depth_cam_link</ignition_frame_id>
+      <update_rate>15</update_rate>
+      <always_on>true</always_on>
+      <camera>
+        <horizontal_fov>1.204</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+        </image>
+        <clip>
+          <near>0.1</near>
+          <far>10.0</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+</robot>

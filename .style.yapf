@@ -1,0 +1,11 @@
+# RobosEasy Python 규칙 (규칙.md 3부): Google 기반, 탭 들여쓰기, 80자
+# continuation_align_style=valign-right: 괄호 안 줄바꿈도 탭으로만 들여쓴다
+# (fixed는 탭에서 중첩 괄호를 한 단으로 눌러 버린다)
+[style]
+based_on_style = google
+use_tabs = true
+indent_width = 4
+continuation_indent_width = 4
+continuation_align_style = valign-right
+dedent_closing_brackets = true
+column_limit = 80

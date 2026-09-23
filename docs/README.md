@@ -1,52 +1,27 @@
 ---
 id: index-docs
-title: 설계 문서
+title: 문서
 type: index
 status: active
-updated: 2026-09-18
-tags: [index, design]
-related: [index-root, index-decisions, index-issues, index-history, doc-schema, doc-references]
+updated: 2026-09-23
+tags: [index, docs]
+related: [index-root, index-follow, index-ours, index-facts, index-notes, index-blocked]
 ---
 
 # docs/
 
-프로젝트 설계·조사 문서. 번호 순서대로 읽으면 전체 그림이 잡힌다.
+저장소의 문서는 전부 여기 있다. 코드는 `ws/`, 컨테이너는 `docker/`에 있다.
 
-## 문서
+| 폴더 | 무엇 | 언제 보나 |
+| --- | --- | --- |
+| [1-따라하기](1-따라하기/) | 공식 교재를 그대로 따라한 기록 | 강의 자료를 만들 때 |
+| [2-우리가한것](2-우리가한것/) | 공식에 없는데 우리가 해 본 것 + [실행 방법](2-우리가한것/실행방법/) | 시뮬레이션을 돌릴 때 |
+| [3-사실과출처](3-사실과출처/) | 확인된 사실과 그 근거 | 숫자를 인용할 때 |
+| [4-메모](4-메모/) | 아직 확정 안 된 것 | 참고만 (사실로 인용 금지) |
+| [5-막힌것](5-막힌것/) | 오래 막혔던 문제와 해결 | 같은 데서 막혔을 때 |
 
-| id | 문서 | 내용 | 상태 |
-| --- | --- | --- | --- |
-| `doc-overview` | [01-overview](01-overview.md) | 범위, 확정·미정 사항 | active |
-| `doc-hardware` | [02-hardware](02-hardware.md) | ROSpider 사양과 제약 | active |
-| `doc-scenario` | [03-scenario](03-scenario.md) | 젠가 태스크, 성공 기준 | active |
-| `doc-architecture` | [04-architecture](04-architecture.md) | 제어 계층, 스킬 인터페이스 | active |
-| `doc-simulation` | [05-simulation](05-simulation.md) | Gazebo / MuJoCo / Isaac | active |
-| `doc-roadmap` | [06-roadmap](06-roadmap.md) | 3주 계획, 마일스톤, 리스크 | active |
-| `doc-references` | [07-references](07-references.md) | 참고 저장소와 논문 | active |
-| `doc-conventions` | [08-conventions](08-conventions.md) | 폴더·ROS 패키지 규칙 | active |
-| `doc-schema` | [09-doc-schema](09-doc-schema.md) | 문서 스키마와 작성 규약 | active |
-
-## 하위 폴더
-
-| 폴더 | 무엇 |
-| --- | --- |
-| [decisions/](decisions/) | 왜 그렇게 정했나 (ADR) |
-| [issues/](issues/) | 지금 안 되는 것 |
-| [history/](history/) | 해결된 것 |
-
-## 작성 규약
-
-- 파일명은 `NN-이름.md`. 두 자리 번호 + 소문자 하이픈
-- **번호는 재사용하지 않는다.** 문서를 폐기해도 번호는 비워 둔다
-- `id`는 `doc-` 접두 + 번호 없는 이름 (`doc-architecture`).
-  번호가 바뀌어도 id는 그대로
-- `type: design`. 링크 모음이면 `reference`
-- 새 문서를 추가하면 **위 표에 행을 추가한다**
-- 문서 하나가 한 주제를 다룬다. 두 주제면 파일을 나눈다
-- 첫 문단은 결론. "이 문서는 ~를 설명한다" 금지
-
-폐기하는 문서는 지우지 않고 `status: archived`로 바꾸고 표에 남긴다.
+문서 양식(front matter, `id`, `related`)은 [규칙.md](../규칙.md) 2부.
 
 ## 상위
 
-[../README.md](../README.md) · [../AGENTS.md](../AGENTS.md)
+[../README.md](../README.md)

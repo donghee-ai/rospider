@@ -3,9 +3,9 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-09-18
+updated: 2026-09-23
 tags: [changelog, ledger]
-related: [doc-conventions, index-decisions]
+related: [doc-rules]
 ---
 
 # CHANGELOG
@@ -13,7 +13,8 @@ related: [doc-conventions, index-decisions]
 프로젝트 원장. 무엇이 언제 들어오고 빠졌는지 여기 하나로 본다.
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따른다.
-작성 규칙은 [docs/08-conventions.md](docs/08-conventions.md) 참조.
+버전은 `vMAJOR.MINOR.PATCH` ([CONTRIBUTING.md](CONTRIBUTING.md) 4절).
+작성 규칙은 [규칙.md](규칙.md) 참조.
 
 **PR을 머지할 때 작성자가 `[Unreleased]`에 한 줄 추가한다.**
 뺀 기능은 왜 뺐는지 반드시 적는다.
@@ -28,14 +29,135 @@ related: [doc-conventions, index-decisions]
 - 한국어·영문 재현 가이드
 - 팀원 온보딩 문서, 협업 규칙, PR·이슈 템플릿, CI 위생 검사
 - 저장소 규칙 (폴더 구조, 원장, 이슈 기록, ROS 패키지 명명)
+- 키트 등급 비교 (docs/3-사실과출처/10) — 변형 24개 가격, 포장 목록 이미지 기반 구성 차이
+- 컨트롤러 비교 (docs/3-사실과출처/11) — 5종 사양·가격, 보유 Orin Nano Dev Kit 활용안과 리스크
+- 한국어화·강의 계획 (docs/3-사실과출처/12) — 공식 위키 11장 73절 목차, 난이도·영상 우선순위, 워크플로
+- ADR-0004 방향 전환 기록
+- M0 미팅 요약 (docs/3-사실과출처/13) — 오늘 정할 세 가지(등급·컨트롤러·대수), 권고안 A/B 비용, 물어볼 것 6개.
+  전문 용어 없이 쓴 한 장짜리
+- 시뮬레이션 가이드 (docs/2-우리가한것/실행방법/ko·en/SIMULATION.md) — 컨테이너 빌드부터 RViz까지, 막힌 곳 7건 기록
+- `ws/src/rospider_sim` 패키지 — MuJoCo 변환(`make_mjcf.py`), 점검(`mj_check.py`), 뷰어(`mj_view.py`), 조절값 yaml
+- MuJoCo에서 6족이 서는 것 확인 — 몸통 높이 0.064 m, 잔여 속도 0. 서 있는 자세(femur -0.9, tibia 0.7)는
+  공식 기본 자세가 발끝 좌표로만 공개돼 있어 직접 찾은 값
+- ADR-0005 개발 컨테이너를 ROS 2 Jazzy로
+- Gazebo Harmonic 브링업 — 래퍼 xacro(ros2_control 24축, 센서 3종), 자체 월드, launch, 브리지.
+  컨트롤러 4개 active, 센서 정상 수신(IMU 80 Hz, LiDAR 8 Hz, 카메라 12 Hz), 실시간 계수 0.88
+- 시뮬 점검·정리 도구 (`gz_check.py`, `stop_sim.sh`)와 화면 캡처 4장 (docs/2-우리가한것/실행방법/images/)
+- 시뮬 보행 — 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 빌려 쓰는 `ik_server.py`와
+  삼각보행 `gait_node`. 평지 직진 18.6 mm/s, 보폭 상한으로 큰 명령에서도 멈추지 않음.
+  공식 IK와 URDF 치수가 25mm 어긋나는 것을 `calibrate_signs.py`로 확인
+- Isaac Sim 6.1 브링업 — `Dockerfile.isaac`(우리 Jazzy 이미지 + Isaac 6.1), URDF→USD 변환기,
+  물리 점검기. 관절 29개로 MuJoCo·Gazebo와 일치, 2초 뒤 몸통 높이 0.179 m
+- WASD 키보드 조종 (`teleop_wasd`) — 공식 위키의 `teleop_twist_keyboard`(i/j/k/l) 대신 수업용 키 배치
+- Isaac Sim에서 WASD 보행 — `isaac_teleop.py`가 `gz_ros2_control` 자리를 대신해 관절 명령을
+  articulation에 넣는다. 보행 노드·공식 IK는 Gazebo 때 것을 그대로 쓴다. 전진 약 180 mm/s,
+  실시간 계수 0.6, 정지 명령에서 즉시 멈춤. `isaac_sim.sh`로 컨테이너 3개를 한 번에 띄운다
+- MuJoCo에서 WASD 보행 — `mj_teleop.py`. 실시간 계수 1.00, 전진 175 mm/s로 Isaac(180 mm/s)과 일치.
+  세 시뮬레이터가 같은 URDF·같은 보행 노드·같은 공식 IK로 돈다
+- 상태 추정 — 공식과 같은 구성(rf2o 라이다 오도메트리 + robot_localization EKF + madgwick IMU 필터)을
+  시뮬에 이식. 25초 직진에서 EKF 오차 1.5% (실제 1.330 m, 추정 1.350 m).
+  `/odom`과 TF(odom→base_footprint) 발행. `imu_calib`만 뺐다 — 시뮬에는 보정할 편향이 없다
+- SLAM — 공식과 같은 slam_toolbox 구성. 창고 월드에서 24.6×24.4 m 지도 생성(5cm 격자, 점유 4,731칸).
+  Jazzy의 slam_toolbox는 lifecycle 노드라 공식(Humble) 런치 방식으로는 조용히 멈춘다
+- RViz 설정 (`rviz/sim.rviz`) — 로봇·TF·라이다·오도메트리 궤적·지도·카메라
+- 센서를 실기체 사양으로 맞춤 — LD19 450빔(0.8°)·10 Hz, IMU 50 Hz, 전처리도 실기체와 같은 체인
+  (`/scan_raw` → laser_filters 0.2~15 m + 각도 크롭 → `/scan`, `imu_corrected` → madgwick → `/imu`).
+  센서 프레임은 `<gz_frame_id>`로 URDF 링크 이름에 맞췄다.
+  라이다 최소 거리만 0.02 대신 0.05 m다 — 시뮬에서는 라이다가 자기 하우징을 보기 때문이다.
+  이 체인을 붙인 뒤 상태 추정 오차가 29% → **1.5%**로 좋아졌다
+- 원격 화면 보기 가이드 (docs/2-우리가한것/실행방법/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
+- Isaac Sim 5.1 이식 — 5.x 임포터 API 지원, Isaac 내장 3.11용 rclpy로 ROS 연결, 방 월드·IMU·라이다
+  450빔·`/clock`·`/joint_states` 발행. 0.94 m 직진, 같은 상태 추정 런치로 EKF 오차 −3.7%
+- `isaac_sim.sh usd` — URDF → USD 한 줄
+- Isaac 로그에 참값 x·y·yaw
+
+### Fixed
+- MuJoCo: `/joint_states`가 비어 나가던 것 — 관절 종류를 numpy int와 열거형으로 비교해 늘 거짓이었다
+- Isaac: 직진 명령에 돌던 것 — 발·손가락 말고 충돌을 끈다 (Gazebo·MuJoCo와 같은 구성)
+- Isaac: 임포터가 무시한 관절 게인을 실행 때 덮어쓴다 (MuJoCo와 같은 값, °당 단위 변환)
+- Isaac: 다리 토크 상한을 URDF 1 N·m 대신 실기체 HX-35HM 3.43 N·m로
+- Isaac: 그리퍼 — 임포터가 깨뜨린 mimic을 떼고 손가락 6개를 각자 위치 제어 (Gazebo와 같다). 팔·그리퍼 토픽도 받는다
+- Isaac: 궤적을 `time_from_start` 동안 보간한다. 마지막 점으로 바로 뛰어 팔을 접을 때 로봇이 밀리거나 뒤집혔다
+- Gazebo: 스폰 직후 DetachableJoint를 전부 푼다. 붙은 채 시작해 블록 셋이 손목에 용접된 채 끌려가고
+  로봇이 5.6 mm 들려 있었다 (방 월드에서 한 걷기·SLAM·Nav2 결과는 이 상태였다 — 재측정 필요)
+- arm_pick: 손목(joint5)으로 그리퍼 yaw를 블록에 맞춘다 (`target_yaw`·`place_yaw`). 놓인 블록이 ±50° 돌던 것 → ±4°
+- arm_pick: 어깨 높이에 몸통 높이(`base_height` 0.065 m)를 더한다. 빠져서 손이 블록 6.5 cm 위에서 닫혔다 (검증 중)
+- MuJoCo 센서 — IMU(50 Hz), 라이다 450빔(10 Hz, `mj_multiRay`), Gazebo와 같은 토픽 이름.
+  `make_mjcf.py --world`로 Gazebo 방 월드를 그대로 읽어 넣는다. 같은 상태 추정 런치로 EKF 오차 +5.1%
+- 자율주행 — SLAM 지도(`maps/room`) + Nav2(공식 설정, DWB). 1.13 m를 가서 목표 10 cm 안 도착,
+  AMCL 오차 6 cm. 단 361초로 느리다. `launch/navigation.launch.py`, `config/nav2.yaml`
+- 보행 노드 회전을 발끝 반경 기반으로 고침 — 전엔 명령의 5%(부호 반대)였고 이제 121%.
+  전진은 0.04 m/s까지 110%로 추종 (실측)
+- 팔 역기구학 `arm_ik.py` — URDF 치수로 직접 푼 해석해. 시뮬 TF 실측 오차 **4.5 mm**.
+  공식 `inverse_kinematics.so`는 URDF와 영점 자세가 달라(부호 조합 전수 시험에도 134 mm) 쓰지 않는다
+- 집어 옮기기 노드 `arm_pick.py` — 접근·하강·파지·이동·놓기 9단계. **3층 쌓기 성공**
+  (높이 0.1 mm 이내, xy 층당 약 15 mm 쏠림). 파지는 DetachableJoint로 보조한다 —
+  위치 제어 시뮬 그리퍼는 쥐는 힘을 못 줘서 블록이 빠진다. 공구 길이를 IK 안에 넣어
+  배치 오차를 55 mm → 13 mm로 줄였다
+- `tools/calibrate_arm.py` — 공식 팔 IK 부호를 시뮬 TF로 실측 비교하는 도구
+- `tools/ik_server.py`에 팔 IK·FK 지원 추가 (ROS 없는 ARM64 컨테이너용 `geometry_msgs` 대체물 포함),
+  연결을 여러 개 받도록 스레드 처리
+- 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
-- 태스크를 용접에서 픽앤플레이스로 변경 — 로보시지 확인 결과 용접은 범위 밖
+- 문서 폴더 1~5를 `docs/` 아래로 옮겼다 (`docs/1-따라하기` … `docs/5-막힌것`). 루트에는 표준 파일·코드만 남긴다. `결정기록/`(로컬 전용)은 루트 그대로
+- **RobosEasy 코드 컨벤션 적용** ([출처](docs/3-사실과출처/출처-roboseasy-컨벤션.md)).
+  git: `main`/`develop`/`feature/*` 브랜치, `Tag: 한줄 설명` 커밋, SemVer 태그 (CONTRIBUTING).
+  Python: 탭 들여쓰기·80칸·타입 힌트·Google Docstring·`is_`/`has_`·`*_callback`·`*Node` (규칙.md 3부).
+  도구: `.style.yapf`, `.editorconfig`, `check_style.py`(CI). ROS 표준 토픽 이름 등 예외는 규칙.md 3부
+- 노드 이름을 실행파일과 같게 (`gait_node`, `teleop_wasd_node`, `arm_pick_node`), `gait.yaml` 최상위 키 `gait_node`
+- 개발 컨테이너에 팀 alias (`cw`·`cb`·`cbs`·`sb`·`rt` …, `docker/roboseasy_bashrc.sh`)
+- 실행파일 이름에 `_node` 접미사 (RobosEasy 컨벤션): `teleop_wasd` → `teleop_wasd_node`, `arm_pick` → `arm_pick_node`
+- **폴더 구조를 다섯 개로 단순화** — 번호가 붙은 한국어 이름으로 바꿨다.
+  `1-따라하기`(공식 재현) · `2-우리가한것`(실험 + 실행방법) · `3-사실과출처`(사실 + 근거) ·
+  `4-메모`(확정 전) · `5-막힌것`(오래 막힌 문제). 문서 폴더 6개가 5개로 줄고,
+  `docs/`·`reference/`·`drafts/`·`experiments/`·`reproduce/`·`guide/`가 여기로 흡수됐다.
+  규칙 문서 2개는 루트 `규칙.md` 하나로 합쳤다
+- 이슈-0001 해결 — Fortress에서 시뮬이 멈추던 원인은 충돌 형상이었다(원본 메시 158만 삼각형).
+  gdb로 스택을 떠 보니 교착이 아니라 DART의 LCP 솔버가 갈리는 중이었다.
+  `tools/make_sim_urdf.py`가 충돌을 발끝 구 6개로 바꾼다 — 실시간 계수 0.003 → **0.99**
+- Gazebo Fortress(22.04/Humble) 이식 완료 — 월드 플러그인 이름, `<physics type>`, 렌더 엔진,
+  센서 프레임 태그, 브리지(YAML 대신 인자 2개 노드)를 Fortress 기준으로 바꿨다.
+  보행 확인: 20초에 1.25 m (62 mm/s, 공시 30~50 mm/s)
+- Isaac Sim 5.1 이미지 빌드 완료 (`rospider-isaac:humble`, 9.5GB) — 5.1은 Python 3.11을 요구해
+  deadsnakes로 3.11을 따로 넣고 그 인터프리터로 venv를 만든다. ROS는 3.10 그대로 둔다
+- **개발 컨테이너를 Ubuntu 22.04 + ROS 2 Humble로 되돌림** — 실기체·공식 위키와 같은 배포판.
+  Isaac Sim은 5.1 (22.04의 Python 3.10과 맞는다). Gazebo는 Fortress.
+  24.04/Jazzy 판은 `docker/Dockerfile.jazzy`로 남겨 뒀다 (그 환경의 결과는 docs/2-우리가한것/에 기록)
+- 문서 구조 재편 — 폴더를 역할별로 나눴다.
+  `docs/3-사실과출처/`(확정된 사실·규칙) · `docs/1-따라하기/`(공식 튜토리얼 재현) · `docs/2-우리가한것/`(우리가 해 본 것) ·
+  `docs/3-사실과출처/`(외부 자료 출처) · `docs/4-메모/`(확정 전). 공식 재현과 우리 실험을 섞지 않는다
+- 번역·재현의 기준 문서를 **Jetson Nano판 위키**로 명시 (Ubuntu 22.04 + ROS 2 Humble, 12장)
+- `sources/`를 `docs/3-사실과출처/`로 옮기고 추적 대상에 포함. 원문 스냅샷만 `docs/3-사실과출처/snapshots/`로 제외
+- 확정 전 문서 5개(03·04·05·06·13)를 `docs/4-메모/`로 이동. 삭제하지 않는다
+- 결정 기록(`결정기록/`)을 저장소에서 제외 — 로컬 보관. 그래프 검사는 `adr-` 참조를 건너뛴다
+- 문서 정리 — 확인한 사실만 모은 `docs/3-사실과출처/확인한사실.md` 신설, 출처는 `docs/3-사실과출처/` 폴더로 분리.
+  개인·팀·고객사 명칭 제거. 문의 문안 초안 삭제.
+  확정되지 않았거나 지난 문서는 상태로 구분 (03·04·13 archived, 06 draft)
+- URDF 질량과 공시 무게 비교를 정정 — "1.66 kg은 실측 3.2 kg의 52%"는 오해를 준다.
+  공시 3.2 kg은 상품 페이지의 "Product weight (Ultimate Kit)", 즉 조립 완제품 무게이고,
+  URDF에는 배터리·컨트롤러 링크가 아예 없으며 다리 서보 18개(HX-35HM 71g×18=1.278kg)보다
+  다리 전체 질량(0.424kg)이 가볍다. 키트 등급 차이로는 설명되지 않는다 (docs/3-사실과출처/02)
+- 팀 목표를 개념 실증 데모에서 교육자료 제작(따라하기·한국어화·강의 영상)으로 전환 — ADR-0004.
+  젠가 적층은 검토했던 안으로 격하, 시뮬레이션은 송연이팀 담당
+- 개발 컨테이너를 ROS 2 Humble(22.04)에서 **Jazzy(24.04) + Gazebo Harmonic**으로 전환 — ADR-0005.
+  24.04에서 깨지던 것들을 함께 고침: `run.sh`의 readonly `UID`, 없어진 `libgl1-mesa-glx`,
+  PEP 668 pip 충돌(open3d 제거), UID 1000 중복으로 인한 `dev` 사용자 생성 실패,
+  비대화형 셸에서 ROS가 안 잡히던 문제(`/etc/profile.d`)
+- 컨트롤러 "Orin Nano Super 8GB 확정"을 미확정으로 되돌림 — 구매 전이고 보유 Dev Kit 활용안을 검토 중
+- 로드맵을 9/22 줌미팅(M0) 기준으로 재배치
+- AGENTS.md 확정 사실 갱신. 조회로 확인한 사실: 가격은 키트+컨트롤러 가산 구조,
+  포장 목록 이미지상 키트 차이는 카메라·음성 모듈, 공식 위키 11장 73절·컨트롤러별 3판,
+  공개 GitHub 브랜치는 `Jetson_Nano_ROS2` 하나, 팔 IK는 `.so` 바이너리만 공개
+- `.gitignore`와 `check_graph.py` 검사 제외에 `ws/hiwonder_rospider/` 추가 — 공식 저장소 클론 위치.
+  제외하지 않으면 클론 안의 README가 front matter 오류를 낸다
+- 태스크를 용접에서 픽앤플레이스로 변경 — 확인 결과 용접은 범위 밖
 - 컨트롤러를 Orin Nano Super 8GB로 확정 — "Jetson Nano 8GB"는 존재하지 않는 조합
 - 접촉 감지 방식 재검토 — 버스 서보가 전류·토크를 피드백하지 않아
   운동량 관측기 기반 추정 불가
 
 ### Removed
+- 젠가 데모 3주 로드맵(M0 URDF 확보 ~ M6 데모 리허설) — 방향 전환(ADR-0004)
 - 용접 심 트래킹 관련 설계 — 범위 밖. 참고자료만 보존
 - VeriGraph 기반 플래닝 — 보류. 3×3 적층은 순서가 고정이라 플래너가 불필요.
   목표 가변 또는 실패 복구를 태스크에 넣을 때 재검토
@@ -43,9 +165,9 @@ related: [doc-conventions, index-decisions]
 ---
 
 <!--
-태그를 붙일 때 위 [Unreleased] 내용을 아래로 내린다.
+main에 버전 태그(v + SemVer, CONTRIBUTING 4절)를 붙일 때 위 [Unreleased] 내용을 아래로 내린다.
 
-## [v0.1-urdf-loaded] - YYYY-MM-DD
+## [v0.1.0] - YYYY-MM-DD
 
 ### Added
 - ...

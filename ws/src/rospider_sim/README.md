@@ -1,0 +1,119 @@
+---
+id: pkg-sim
+title: rospider_sim
+type: package
+status: active
+updated: 2026-09-23
+tags: [simulation, mujoco, gazebo, isaac-sim, teleop]
+related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation]
+---
+
+# rospider_sim
+
+공식 URDF를 시뮬레이터(Gazebo·MuJoCo·Isaac Sim)에 올리고 걷고·보고·집게 하는
+**우리 쪽 패키지**. 공식 저장소(`ws/hiwonder_rospider/`)는 고치지 않고 여기서 덧붙인다.
+절차는 [COMMANDS.md](../../../docs/2-우리가한것/실행방법/ko/COMMANDS.md).
+
+## 노드
+
+| 실행파일 | 하는 일 |
+| --- | --- |
+| `gait_node` | 삼각보행. `/cmd_vel` → 다리 18축 궤적. IK는 공식 `kinematics.so`(ARM64 IK 서버) |
+| `teleop_wasd_node` | WASD 키보드 → `/cmd_vel` |
+| `arm_pick_node` | 블록 하나를 집어 옮긴다 (9단계). IK는 `arm_ik.py` (URDF 해석해) |
+
+### gait_node
+
+- 구독: `/cmd_vel` (geometry_msgs/Twist)
+- 발행: `/leg_controller/joint_trajectory` (trajectory_msgs/JointTrajectory)
+- 파라미터: [`config/gait.yaml`](config/gait.yaml)
+
+| 이름 | 기본값 | 뜻 |
+| --- | --- | --- |
+| `ik_host`, `ik_port` | `127.0.0.1`, 5599 | IK 서버 |
+| `rate_hz` | 50.0 | 제어 주기 |
+| `cycle_seconds` | 1.6 | 한 걸음 주기 [s] |
+| `step_length_mm_per_mps` | 700.0 | 속도 1 m/s → 보폭 [mm] |
+| `step_height_mm` | 25.0 | 스윙 다리를 드는 높이 |
+| `max_step_mm` | 120.0 (yaml) | 보폭 상한 |
+| `turn_gain` | 1.0 | 회전 세기 배율 |
+| `stance_feet_mm` | 공식 `DEFAULT_POSE` | 기본 자세 발끝 [mm] |
+
+### teleop_wasd_node
+
+- 발행: `/cmd_vel` (geometry_msgs/Twist)
+- 파라미터: `linear_speed` 0.2 m/s, `angular_speed` 0.5 rad/s
+
+### arm_pick_node
+
+- 구독: `/odom` (nav_msgs/Odometry, `use_odom:=true`일 때)
+- 발행: `/arm_controller/joint_trajectory`, `/gripper_controller/joint_trajectory`
+  (trajectory_msgs/JointTrajectory), `/rospider/<블록>/attach`·`detach` (std_msgs/Empty, 파지 보조)
+
+| 이름 | 기본값 | 뜻 |
+| --- | --- | --- |
+| `target`, `place` | — | 집을 곳·놓을 곳 블록 중심 (월드, m) |
+| `target_yaw`, `place_yaw` | 0.0 | 블록 긴 축 yaw (rad). 손목으로 맞춘다 |
+| `robot_xy`, `use_odom` | [0, 0], true | 로봇 위치를 직접 주거나 `/odom`에서 |
+| `base_height` | 0.065 | 서 있을 때 base_footprint 높이 (m) |
+| `tool_offset` | 0.082 | 손바닥 → 손가락 패드 (m) |
+| `grip_open`, `grip_close` | 0.0, −0.62 | 그리퍼 열림·닫힘 명령 |
+| `grasp_model`, `all_models` | `jenga_1`, 블록 셋 | 파지 보조 대상 |
+
+## 런치
+
+| 파일 | 올리는 것 |
+| --- | --- |
+| `gazebo.launch.py` | Gazebo(Fortress) + 로봇 스폰 + 센서·파지 브리지 + 컨트롤러 4개 |
+| `localization.launch.py` | 라이다 필터 → rf2o + IMU 필터 → EKF → `/odom` (실기체와 같은 체인) |
+| `slam.launch.py` | slam_toolbox → `/map` |
+| `navigation.launch.py` | Nav2 (DWB, 지도 `maps/room.yaml`) |
+
+Gazebo·MuJoCo·Isaac 모두 실기체와 같은 토픽을 낸다:
+`/clock`, `/joint_states`, `/scan_raw` (LaserScan 450빔), `/imu_corrected` (Imu 50 Hz),
+Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
+`localization.launch.py`가 여기서 `/scan`, `/imu`, `/odom`을 만든다.
+
+## 도구 (`tools/`, ROS 노드 아님)
+
+| 파일 | 무엇 |
+| --- | --- |
+| `make_sim_urdf.py` | 충돌 형상을 발끝 구로 단순화 (Gazebo). 없으면 시뮬이 사실상 멈춘다 |
+| `ik_server.py` | 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 |
+| `make_mjcf.py` · `mj_check.py` · `mj_view.py` · `mj_teleop.py` | MuJoCo: 변환·점검·뷰어·ROS 연결 |
+| `make_usd.py` · `isaac_check.py` · `isaac_teleop.py` · `isaac_sim.sh` | Isaac Sim 5.1: 변환·점검·ROS 연결·실행 |
+| `gz_check.py` | Gazebo 토픽 수신량 점검 |
+| `calibrate_signs.py` · `calibrate_arm.py` | 공식 IK ↔ URDF 부호 맞춤 |
+| `stop_sim.sh` | 남은 시뮬 프로세스 정리 |
+
+## 설정
+
+| 파일 | 무엇 |
+| --- | --- |
+| `config/gait.yaml` | 보행 (`gait_node`) |
+| `config/ros2_controllers.yaml` | leg(18) / arm(5) / gripper(6) / joint_state_broadcaster |
+| `config/lidar_filters.yaml`, `ekf.yaml`, `slam.yaml`, `nav2.yaml` | 공식 설정 (시뮬 조정은 파일 안에 표시) |
+| `config/mujoco.yaml`, `isaac.yaml` | 시뮬 도구용 (ROS 파라미터 파일 아님) |
+
+## 실행
+
+```bash
+# 컨테이너 안, /home/dev/ws
+colcon build --symlink-install --packages-select rospider_sim && source install/setup.bash
+
+ros2 launch rospider_sim gazebo.launch.py \
+  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
+ros2 run rospider_sim teleop_wasd_node
+```
+
+보행에는 IK 서버가 필요하다 — 호스트에서 `./ws/src/rospider_sim/tools/isaac_sim.sh start`가
+같이 띄운다. 시뮬레이터별 전체 명령은 [COMMANDS.md](../../../docs/2-우리가한것/실행방법/ko/COMMANDS.md).
+
+## 코드 규칙
+
+RobosEasy 컨벤션 ([규칙.md](../../../규칙.md) 3부). 검사: `python3 .github/scripts/check_style.py`
+
+## 상위
+
+[../README.md](../README.md)

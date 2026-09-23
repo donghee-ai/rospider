@@ -2,7 +2,7 @@ name: checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
   hygiene:
@@ -57,13 +57,13 @@ jobs:
           base="origin/${{ github.base_ref }}"
           git fetch origin "${{ github.base_ref }}" --depth=50
           changed=$(git diff --name-only "$base"...HEAD)
-          ko=$(echo "$changed" | grep -c '^guide/ko/' || true)
-          en=$(echo "$changed" | grep -c '^guide/en/' || true)
+          ko=$(echo "$changed" | grep -c '^docs/2-우리가한것/실행방법/ko/' || true)
+          en=$(echo "$changed" | grep -c '^docs/2-우리가한것/실행방법/en/' || true)
 
           if [ "$ko" -gt 0 ] && [ "$en" -eq 0 ]; then
-            echo "::warning::한국어 가이드만 수정되었습니다. guide/en/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
+            echo "::warning::한국어 가이드만 수정되었습니다. docs/2-우리가한것/실행방법/en/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
           elif [ "$en" -gt 0 ] && [ "$ko" -eq 0 ]; then
-            echo "::warning::영문 가이드만 수정되었습니다. guide/ko/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
+            echo "::warning::영문 가이드만 수정되었습니다. docs/2-우리가한것/실행방법/ko/ 도 함께 갱신하거나 PR 본문에 동기화 필요를 명시하세요."
           else
             echo "OK"
           fi
@@ -78,3 +78,18 @@ jobs:
           python-version: '3.11'
       - name: front matter, id, related, 폴더 README
         run: python3 .github/scripts/check_graph.py
+      - name: 본문 상대 링크 (git이 추적하는 파일을 가리키는가)
+        run: python3 .github/scripts/check_links.py
+
+  python-style:
+    name: Python 규칙 (탭·80자)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 탭 들여쓰기, 80칸 (규칙.md 3부)
+        run: |
+          python3 .github/scripts/check_style.py --selftest
+          python3 .github/scripts/check_style.py

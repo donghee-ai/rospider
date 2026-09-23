@@ -1,0 +1,40 @@
+# MuJoCo 변환·시뮬 조절값. 코드에 하드코딩하지 않는다 (docs/08-conventions.md 5절).
+mujoco:
+  timestep: 0.002          # s. 접촉이 튀면 0.001까지 줄인다
+  gravity: -9.81           # m/s^2
+
+  # 버스 서보는 위치 제어만 된다 (docs/02-hardware.md). position 액추에이터를 쓴다.
+  # kp는 실측값이 아니라 조절값이다. 다리가 주저앉으면 올리고, 떨면 내린다.
+  actuator:
+    leg:
+      kp: 20.0
+      damping: 0.5
+    arm:
+      kp: 15.0
+      damping: 0.3
+    gripper:
+      kp: 5.0
+      damping: 0.1
+
+  # 서 있는 자세 (rad). 공식 기본 자세는 관절 각도가 아니라 발끝 좌표(mm)로 정의돼 있고,
+  # 각도로 바꾸려면 비공개 kinematics.so의 다리 IK가 필요하다. 그래서 여기서 직접 찾았다.
+  # 격자 탐색 결과 몸통 높이 0.064 m에서 잔여 속도 0으로 섰다 (공식 기본 높이는 70 mm).
+  stance:
+    coxa: 0.0
+    femur: -0.9
+    tibia: 0.7
+
+  # 접촉. 발끝이 바닥을 뚫으면 solref 첫 값을 키운다.
+  contact:
+    # 그려지는 바닥의 반지름(m). 충돌은 무한 평면이라 물리에는 영향이 없다.
+    # 작으면 걷다가 바닥 밖으로 나가 허공에 뜬 것처럼 보인다.
+    floor_size: 25.0
+    floor_friction: [1.0, 0.005, 0.0001]
+    solref: [0.004, 1.0]
+
+  # 라이다. 실기체 LDROBOT LD19와 같게 둔다 (Gazebo와 같은 값)
+  lidar:
+    beams: 450          # 초당 4500점 / 10 Hz
+    max_range: 12.0     # m
+    rate_hz: 10.0
+  imu_rate_hz: 50.0     # 실기체 컨트롤러가 0.02초마다 발행
