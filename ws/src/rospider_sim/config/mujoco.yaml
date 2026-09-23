@@ -31,3 +31,10 @@ mujoco:
     floor_size: 25.0
     floor_friction: [1.0, 0.005, 0.0001]
     solref: [0.004, 1.0]
+
+  # 라이다. 실기체 LDROBOT LD19와 같게 둔다 (Gazebo와 같은 값)
+  lidar:
+    beams: 450          # 초당 4500점 / 10 Hz
+    max_range: 12.0     # m
+    rate_hz: 10.0
+  imu_rate_hz: 50.0     # 실기체 컨트롤러가 0.02초마다 발행

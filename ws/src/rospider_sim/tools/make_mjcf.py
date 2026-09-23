@@ -152,6 +152,74 @@ def add_actuators_and_damping(root, cfg):
     return count
 
 
+def _body(root, name):
+    for body in root.iter('body'):
+        if body.get('name') == name:
+            return body
+    return None
+
+
+def add_sensors(root, cfg):
+    """실기체와 같은 센서를 단다. Gazebo와 같은 사양이다.
+
+    - IMU: imu_link에 사이트를 두고 자세(framequat)·각속도(gyro)·가속도(accelerometer)
+    - 라이다: lidar_frame에 사이트 하나만 둔다. 스캔은 mj_teleop.py가 10 Hz로 쏜다
+    """
+    import math
+    sensor = root.find('sensor')
+    if sensor is None:
+        sensor = ET.SubElement(root, 'sensor')
+
+    imu = _body(root, 'imu_link')
+    if imu is not None:
+        ET.SubElement(imu, 'site', {'name': 'imu_site', 'size': '0.005'})
+        ET.SubElement(sensor, 'framequat', {'name': 'imu_quat', 'objtype': 'site', 'objname': 'imu_site'})
+        ET.SubElement(sensor, 'gyro', {'name': 'imu_gyro', 'site': 'imu_site'})
+        ET.SubElement(sensor, 'accelerometer', {'name': 'imu_accel', 'site': 'imu_site'})
+
+    # 라이다는 센서로 달지 않는다. 레인지파인더 450개를 달면 매 물리 스텝(500 Hz)마다
+    # 450번 레이를 쏴서 시뮬이 멈춘 것처럼 느려진다. 위치만 사이트로 두고,
+    # mj_teleop.py가 10 Hz로만 mj_multiRay를 쏜다 (실기체 LD19도 10 Hz다)
+    lidar = _body(root, 'lidar_frame')
+    if lidar is not None:
+        ET.SubElement(lidar, 'site', {'name': 'lidar_site', 'size': '0.005'})
+    beams = int(cfg.get('lidar', {}).get('beams', 450))
+    return beams if lidar is not None else 0, imu is not None
+
+
+def add_world_from_sdf(root, sdf_path):
+    """Gazebo 월드(SDF)의 상자들을 MuJoCo로 옮긴다. **두 시뮬이 같은 공간을 쓰게.**
+
+    벽·기둥·작업대처럼 static인 것은 worldbody의 geom으로, 젠가처럼 움직이는 것은
+    freejoint 바디로. 상자(box)만 옮긴다 — 우리 방 월드는 전부 상자다.
+    """
+    sdf = ET.parse(sdf_path).getroot()
+    world = root.find('worldbody')
+    moved = 0
+    for model in sdf.iter('model'):
+        name = model.get('name')
+        if name == 'ground_plane':
+            continue
+        pose = [float(v) for v in (model.findtext('pose') or '0 0 0 0 0 0').split()]
+        static = (model.findtext('static') or 'false').strip() == 'true'
+        box = model.find('.//collision/geometry/box/size')
+        if box is None:
+            continue
+        half = ' '.join(str(float(v) / 2) for v in box.text.split())   # MuJoCo는 반치수
+        rgba = model.findtext('.//visual/material/diffuse') or '0.6 0.6 0.6 1'
+        attrs = {'type': 'box', 'size': half, 'rgba': rgba}
+        if static:
+            ET.SubElement(world, 'geom', dict(attrs, name=name,
+                                              pos=' '.join(str(v) for v in pose[:3])))
+        else:
+            mass = model.findtext('.//inertial/mass') or '0.016'
+            body = ET.SubElement(world, 'body', {'name': name, 'pos': ' '.join(str(v) for v in pose[:3])})
+            ET.SubElement(body, 'freejoint')
+            ET.SubElement(body, 'geom', dict(attrs, name=f'{name}_geom', mass=mass, friction='1.2 0.005 0.0001'))
+        moved += 1
+    return moved
+
+
 def add_mimic_equality(root):
     """mimic 구속을 확인하고, 빠진 것만 채운다.
 
@@ -182,6 +250,8 @@ def main():
     parser.add_argument('--urdf', required=True, type=pathlib.Path)
     parser.add_argument('--out', required=True, type=pathlib.Path)
     parser.add_argument('--config', type=pathlib.Path, default=here.parent / 'config' / 'mujoco.yaml')
+    parser.add_argument('--world', type=pathlib.Path,
+                        help='Gazebo 월드(SDF)의 상자들을 함께 넣는다 (예: worlds/rospider_room.sdf)')
     args = parser.parse_args()
 
     cfg = yaml.safe_load(args.config.read_text(encoding='utf-8'))['mujoco']
@@ -199,12 +269,17 @@ def main():
     root_body = add_freejoint(root)
     n_act = add_actuators_and_damping(root, cfg)
     n_eq, n_eq_added = add_mimic_equality(root)
+    n_beams, has_imu = add_sensors(root, cfg)
+    n_world = add_world_from_sdf(root, args.world) if args.world else 0
     ET.indent(tree, space='  ')
     tree.write(args.out, encoding='utf-8', xml_declaration=True)
 
     print(f'MJCF 저장: {args.out}')
     print(f'  freejoint를 붙인 루트 바디: {root_body}')
     print(f'  액추에이터 {n_act}개, mimic equality {n_eq}개 (이번에 추가 {n_eq_added}개)')
+    print(f'  센서: IMU {"O" if has_imu else "X"}, 라이다 {n_beams}빔')
+    if args.world:
+        print(f'  월드: {args.world.name}에서 상자 {n_world}개')
 
 
 if __name__ == '__main__':

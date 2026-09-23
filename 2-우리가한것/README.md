@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-22
 tags: [experiment, simulation, record]
-related: [index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005]
+related: [index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006]
 ---
 
 # 2. 우리가 해 본 것

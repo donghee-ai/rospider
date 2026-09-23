@@ -39,6 +39,116 @@ def actuator_index(model, joint_names):
     return out
 
 
+class SensorPublisher:
+    """MuJoCo 센서를 실기체와 같은 토픽으로 내보낸다. Gazebo 쪽과 이름·주기가 같다.
+
+        /clock           시뮬 시간 (상태 추정 노드들이 use_sim_time으로 따라간다)
+        /joint_states    관절 29개 (robot_state_publisher가 TF를 만든다)
+        /imu_corrected   50 Hz. 실기체의 imu_calib 출력 자리 (madgwick가 받는다)
+        /scan_raw        10 Hz, 450빔. 실기체 LD19 드라이버 출력 자리 (laser_filters가 받는다)
+
+    라이다는 MJCF에 센서로 달지 않고 여기서 10 Hz로만 mj_multiRay를 쏜다.
+    레인지파인더 450개를 달면 매 물리 스텝(500 Hz)마다 레이를 쏴서 시뮬이 멈춘다.
+    """
+
+    def __init__(self, node, model, data, cfg):
+        import numpy as np
+        from rosgraph_msgs.msg import Clock
+        from sensor_msgs.msg import Imu, JointState, LaserScan
+        self.np, self.Clock, self.Imu, self.JointState, self.LaserScan = np, Clock, Imu, JointState, LaserScan
+        self.m, self.d = model, data
+        lidar = cfg.get('lidar', {})
+        self.beams = int(lidar.get('beams', 450))
+        self.max_range = float(lidar.get('max_range', 12.0))
+        self.scan_period = 1.0 / float(lidar.get('rate_hz', 10.0))
+        self.imu_period = 1.0 / float(cfg.get('imu_rate_hz', 50.0))
+        self.joint_period = 0.02
+        self.last = {'scan': -1.0, 'imu': -1.0, 'joint': -1.0}
+
+        self.clock_pub = node.create_publisher(Clock, '/clock', 10)
+        self.joint_pub = node.create_publisher(JointState, '/joint_states', 10)
+        self.imu_pub = node.create_publisher(Imu, '/imu_corrected', 10)
+        self.scan_pub = node.create_publisher(LaserScan, '/scan_raw', 10)
+
+        # 관절 이름 (freejoint 제외)
+        self.joints = []
+        for j in range(model.njnt):
+            if model.jnt_type[j] in (mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE):
+                self.joints.append((mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, j),
+                                    model.jnt_qposadr[j], model.jnt_dofadr[j]))
+
+        self.lidar_site = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'lidar_site')
+        # 제외할 몸은 라이다 **하우징이 달린** lidar_link다. 사이트가 붙은 lidar_frame은 빈 몸이라
+        # 그걸 빼면 레이가 하우징을 0~2 cm에서 맞고 끝난다 (Gazebo에서 겪은 것과 같은 문제)
+        frame = model.site_bodyid[self.lidar_site] if self.lidar_site >= 0 else -1
+        housing = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'lidar_link')
+        self.lidar_body = housing if housing >= 0 else frame
+        angles = -np.pi + 2 * np.pi * np.arange(self.beams) / self.beams
+        self.local_dirs = np.stack([np.cos(angles), np.sin(angles), np.zeros_like(angles)], axis=1)
+        self.has_imu = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SENSOR, 'imu_quat') >= 0
+
+    def stamp(self):
+        from builtin_interfaces.msg import Time
+        t = self.d.time
+        return Time(sec=int(t), nanosec=int((t % 1.0) * 1e9))
+
+    def tick(self):
+        now = self.d.time
+        stamp = self.stamp()
+        # 시계를 매 스텝(500 Hz) 내보내면 그것만으로 실시간 계수가 1.00 → 0.78로 떨어진다.
+        # 200 Hz면 use_sim_time 노드들에 충분하다
+        if now - self.last.get('clock', -1.0) >= 0.005:
+            self.last['clock'] = now
+            self.clock_pub.publish(self.Clock(clock=stamp))
+
+        if now - self.last['joint'] >= self.joint_period:
+            self.last['joint'] = now
+            msg = self.JointState()
+            msg.header.stamp = stamp
+            msg.name = [n for n, _, _ in self.joints]
+            msg.position = [float(self.d.qpos[a]) for _, a, _ in self.joints]
+            msg.velocity = [float(self.d.qvel[v]) for _, _, v in self.joints]
+            self.joint_pub.publish(msg)
+
+        if self.has_imu and now - self.last['imu'] >= self.imu_period:
+            self.last['imu'] = now
+            q = self.d.sensor('imu_quat').data        # MuJoCo는 (w, x, y, z)
+            g = self.d.sensor('imu_gyro').data
+            a = self.d.sensor('imu_accel').data
+            msg = self.Imu()
+            msg.header.stamp = stamp
+            msg.header.frame_id = 'imu_link'
+            msg.orientation.w, msg.orientation.x, msg.orientation.y, msg.orientation.z = map(float, q)
+            msg.angular_velocity.x, msg.angular_velocity.y, msg.angular_velocity.z = map(float, g)
+            msg.linear_acceleration.x, msg.linear_acceleration.y, msg.linear_acceleration.z = map(float, a)
+            self.imu_pub.publish(msg)
+
+        if self.lidar_site >= 0 and now - self.last['scan'] >= self.scan_period:
+            self.last['scan'] = now
+            self.scan_pub.publish(self.scan(stamp))
+
+    def scan(self, stamp):
+        np = self.np
+        origin = self.d.site_xpos[self.lidar_site].copy()
+        rot = self.d.site_xmat[self.lidar_site].reshape(3, 3)
+        dirs = (self.local_dirs @ rot.T).astype(np.float64)
+        dist = np.full(self.beams, -1.0)
+        geomid = np.full(self.beams, -1, dtype=np.int32)
+        # 라이다 자기 몸(하우징)은 뺀다. 다리·팔은 실기체처럼 보인다
+        # MuJoCo 3.13부터 normal 인자가 들어갔다 (geomid와 dist 사이). 필요 없으니 None
+        mujoco.mj_multiRay(self.m, self.d, origin, dirs.flatten(), None, True, int(self.lidar_body),
+                           geomid, dist, None, self.beams, self.max_range)
+        msg = self.LaserScan()
+        msg.header.stamp = stamp
+        msg.header.frame_id = 'lidar_frame'
+        msg.angle_min, msg.angle_max = -np.pi, np.pi * (1 - 2.0 / self.beams)
+        msg.angle_increment = 2 * np.pi / self.beams
+        msg.scan_time = self.scan_period
+        msg.range_min, msg.range_max = 0.02, self.max_range
+        msg.ranges = [float(r) if 0.0 <= r <= self.max_range else float('inf') for r in dist]
+        return msg
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mjcf', nargs='?', default='/tmp/rospider.mjcf')
@@ -46,6 +156,7 @@ def main(argv=None):
     parser.add_argument('--topic', default='/leg_controller/joint_trajectory')
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--seconds', type=float, default=0.0, help='0이면 창을 닫을 때까지')
+    parser.add_argument('--no-sensors', action='store_true', help='센서·시계·관절 상태를 내보내지 않는다')
     args = parser.parse_args(argv)
 
     cfg = yaml.safe_load(args.config.read_text(encoding='utf-8'))['mujoco']
@@ -73,6 +184,7 @@ def main(argv=None):
     rclpy.init()
     node = Node('rospider_mujoco_bridge')
     node.create_subscription(JointTrajectory, args.topic, on_trajectory, 10)
+    sensors = None if args.no_sensors else SensorPublisher(node, model, data, cfg)
     print(f'{args.topic} 대기 중. gait_node를 띄우고 WASD를 누를 것', flush=True)
 
     viewer = None
@@ -109,6 +221,8 @@ def main(argv=None):
                         data.ctrl[index] = value
 
             mujoco.mj_step(model, data)
+            if sensors is not None:
+                sensors.tick()
             # 매 스텝 그리면 초당 500번이 된다. 물리보다 그리기가 무거워져 실시간의
             # 5분의 1로 떨어진다. 사람 눈에는 60Hz면 충분하다.
             now = time.time()

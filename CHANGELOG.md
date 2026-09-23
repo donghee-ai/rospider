@@ -67,6 +67,8 @@ related: [doc-rules]
 - 원격 화면 보기 가이드 (2-우리가한것/실행방법/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
 
 ### Added
+- MuJoCo 센서 — IMU(50 Hz), 라이다 450빔(10 Hz, `mj_multiRay`), Gazebo와 같은 토픽 이름.
+  `make_mjcf.py --world`로 Gazebo 방 월드를 그대로 읽어 넣는다. 같은 상태 추정 런치로 EKF 오차 +5.1%
 - 자율주행 — SLAM 지도(`maps/room`) + Nav2(공식 설정, DWB). 1.13 m를 가서 목표 10 cm 안 도착,
   AMCL 오차 6 cm. 단 361초로 느리다. `launch/navigation.launch.py`, `config/nav2.yaml`
 - 보행 노드 회전을 발끝 반경 기반으로 고침 — 전엔 명령의 5%(부호 반대)였고 이제 121%.
