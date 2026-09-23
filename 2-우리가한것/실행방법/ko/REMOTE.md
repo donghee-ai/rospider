@@ -3,7 +3,7 @@ id: guide-remote-ko
 title: 원격으로 화면 보기 (한국어)
 type: guide
 status: active
-updated: 2026-09-21
+updated: 2026-09-23
 tags: [remote, vnc, novnc, ssh]
 related: [guide-setup-ko, guide-remote-en, guide-simulation-ko, index-tools]
 ---
@@ -141,4 +141,4 @@ DISPLAY=:0 xrandr --output DP-0 --mode 1920x1080     # 되돌리기: --mode 3840
 
 - [환경 구축](SETUP.md) — 컨테이너와 개발 환경
 - [시뮬레이션 올리기](SIMULATION.md) — 이 화면으로 볼 대상
-- [tools/](../../tools/) — `remote_view.sh`, `novnc.sh`
+- [tools/](../../../tools/) — `remote_view.sh`, `novnc.sh`

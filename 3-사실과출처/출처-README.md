@@ -3,7 +3,7 @@ id: index-sources
 title: 자료 출처
 type: reference
 status: active
-updated: 2026-09-22
+updated: 2026-09-23
 tags: [sources, links, data]
 related: [index-root, doc-facts, index-sources, doc-kit-comparison, doc-controller-comparison, doc-localization-plan]
 ---
@@ -19,10 +19,10 @@ related: [index-root, doc-facts, index-sources, doc-kit-comparison, doc-controll
 
 | 파일 | 내용 |
 | --- | --- |
-| [official-wiki.md](official-wiki.md) | 공식 튜토리얼 위키 (컨트롤러 3판, 11장) |
-| [product-pages.md](product-pages.md) | 상품·부품 페이지 (가격·사양 출처) |
-| [repositories.md](repositories.md) | 저장소와 내려받은 위치 |
-| [datasets.md](datasets.md) | 우리가 만든 자료 (URDF 변환물, 지도, 스크린샷) |
+| [official-wiki.md](출처-official-wiki.md) | 공식 튜토리얼 위키 (컨트롤러 3판, 11장) |
+| [product-pages.md](출처-product-pages.md) | 상품·부품 페이지 (가격·사양 출처) |
+| [repositories.md](출처-repositories.md) | 저장소와 내려받은 위치 |
+| [datasets.md](출처-datasets.md) | 우리가 만든 자료 (URDF 변환물, 지도, 스크린샷) |
 
 ## 원칙
 

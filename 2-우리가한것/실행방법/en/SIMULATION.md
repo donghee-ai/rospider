@@ -75,7 +75,7 @@ python3 -c "import mujoco; print(mujoco.__version__)"
 
 The container is ROS 2 Jazzy (Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo.
 Why Jazzy and not Humble is recorded in
-[ADR-0005](../../결정기록/ADR-0005-jazzy-dev-container.md).
+[ADR-0005](../../../결정기록/ADR-0005-jazzy-dev-container.md).
 
 ---
 
@@ -316,7 +316,7 @@ ROS and workspace stay the same. It is 46GB, so it is not the everyday image.
 
 **Isaac Sim 6.x requires Python 3.12**, which is exactly what 24.04 ships, so there is no reason to
 split distributions. Up to 5.x it was 3.11, which would have forced 22.04
-([ADR-0005](../../결정기록/ADR-0005-jazzy-dev-container.md)).
+([ADR-0005](../../../결정기록/ADR-0005-jazzy-dev-container.md)).
 
 ```bash
 cd ~/rospider/docker
@@ -724,5 +724,5 @@ Facts confirmed by opening the official URDF.
 ## Related
 
 - [Setup guide](SETUP.md) — container basics
-- [05-simulation](../../4-메모/05-simulation.md) — why these simulators
-- [ws/src/rospider_sim](../../ws/src/rospider_sim/README.md) — our simulation package
+- [05-simulation](../../../4-메모/05-simulation.md) — why these simulators
+- [ws/src/rospider_sim](../../../ws/src/rospider_sim/README.md) — our simulation package

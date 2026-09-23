@@ -3,7 +3,7 @@ id: guide-setup-ko
 title: 환경 구축 가이드 (한국어)
 type: guide
 status: active
-updated: 2026-09-22
+updated: 2026-09-23
 tags: [setup, docker, ros]
 related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding]
 ---
@@ -93,7 +93,7 @@ ls src/simulations/
 ```
 
 **URDF가 없으면 여기서 멈추고 로보시지에 요청한다.** 함께 받아야 할 것은
-[4-메모/05-simulation.md](../../4-메모/05-simulation.md) 참조.
+[4-메모/05-simulation.md](../../../4-메모/05-simulation.md) 참조.
 
 ---
 

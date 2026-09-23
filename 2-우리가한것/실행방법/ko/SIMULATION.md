@@ -74,7 +74,7 @@ python3 -c "import mujoco; print(mujoco.__version__)"
 **이렇게 보이면 성공**: `jazzy`와 mujoco 버전이 찍힌다.
 
 컨테이너는 ROS 2 Jazzy(Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo다.
-왜 Humble이 아니라 Jazzy인지는 [ADR-0005](../../결정기록/ADR-0005-jazzy-dev-container.md)에 적었다.
+왜 Humble이 아니라 Jazzy인지는 [ADR-0005](../../../결정기록/ADR-0005-jazzy-dev-container.md)에 적었다.
 
 ---
 
@@ -313,7 +313,7 @@ Isaac Sim은 **별도 이미지**를 쓴다. 우리 `rospider-dev:jazzy` 위에 
 OS·ROS·워크스페이스는 그대로다. 이미지가 46GB라 평소 작업에는 쓰지 않는다.
 
 **Isaac Sim 6.x는 Python 3.12를 요구한다.** 24.04의 기본 파이썬이 3.12라 배포판을 나눌 이유가
-없다. 5.x까지는 3.11이라 22.04가 필요했다 ([ADR-0005](../../결정기록/ADR-0005-jazzy-dev-container.md)).
+없다. 5.x까지는 3.11이라 22.04가 필요했다 ([ADR-0005](../../../결정기록/ADR-0005-jazzy-dev-container.md)).
 
 ```bash
 cd ~/rospider/docker
@@ -713,5 +713,5 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 ## 관련 문서
 
 - [환경 구축 가이드](SETUP.md) — 컨테이너 기본 사용법
-- [05-simulation](../../4-메모/05-simulation.md) — 시뮬레이터 선택 근거
-- [ws/src/rospider_sim](../../ws/src/rospider_sim/README.md) — 우리가 만든 시뮬 패키지
+- [05-simulation](../../../4-메모/05-simulation.md) — 시뮬레이터 선택 근거
+- [ws/src/rospider_sim](../../../ws/src/rospider_sim/README.md) — 우리가 만든 시뮬 패키지

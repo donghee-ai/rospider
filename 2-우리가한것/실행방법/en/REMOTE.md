@@ -3,7 +3,7 @@ id: guide-remote-en
 title: Viewing the Server Screen Remotely (English)
 type: guide
 status: active
-updated: 2026-09-21
+updated: 2026-09-23
 tags: [remote, vnc, novnc, ssh]
 related: [guide-setup-en, guide-remote-ko, guide-simulation-en, index-tools]
 ---
@@ -141,4 +141,4 @@ Only things actually hit.
 
 - [Setup](SETUP.md) — container and development environment
 - [Bringing up the simulation](SIMULATION.md) — what you will be looking at
-- [tools/](../../tools/) — `remote_view.sh`, `novnc.sh`
+- [tools/](../../../tools/) — `remote_view.sh`, `novnc.sh`

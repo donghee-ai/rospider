@@ -3,7 +3,7 @@ id: guide-setup-en
 title: Development Setup Guide (English)
 type: guide
 status: active
-updated: 2026-09-22
+updated: 2026-09-23
 tags: [setup, docker, ros]
 related: [guide-setup-ko, guide-simulation-en, doc-simulation]
 ---
@@ -92,7 +92,7 @@ ls src/simulations/
 ```
 
 **If there is no URDF, stop here and request it from Robosage.** The full list of
-assets to ask for is in [4-메모/05-simulation.md](../../4-메모/05-simulation.md).
+assets to ask for is in [4-메모/05-simulation.md](../../../4-메모/05-simulation.md).
 
 ---
 

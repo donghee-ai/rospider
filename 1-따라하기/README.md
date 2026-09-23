@@ -3,7 +3,7 @@ id: index-follow
 title: 공식 튜토리얼 재현
 type: index
 status: active
-updated: 2026-09-22
+updated: 2026-09-23
 tags: [reproduce, wiki, tutorial, translation]
 related: [index-root, index-sources, ref-official-wiki, index-ours, doc-localization-plan, rep-template]
 ---
@@ -28,7 +28,7 @@ related: [index-root, index-sources, ref-official-wiki, index-ours, doc-localiza
 | 한 파일 | 원문 한 절 |
 | 안에 담는 것 | 원문 링크, 필요 장비, 실행 명령, 실제 결과, 원문과 다른 점, 번역 초안 |
 
-양식은 [TEMPLATE.md](TEMPLATE.md)를 복사해서 쓴다.
+양식은 [TEMPLATE.md](양식.md)를 복사해서 쓴다.
 
 ## 진행 표
 
