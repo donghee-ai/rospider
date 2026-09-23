@@ -697,6 +697,9 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 58 | The Isaac robot turns under a straight command (125° in 15 s) | Full-link convex hulls catch the ground; front leg joints were pushed more than 1 rad off their commands | Same fix as 55. It now walks straight (y error within 5 mm) |
 | 59 | I spent a long time suspecting the scan orientation because the EKF "went the wrong way" | It was not the estimator — **the robot really was turning**. The log printed distance only, not direction | Before doubting the estimate, log the ground-truth x, y and yaw |
 | 60 | Disabling collisions on instanced prims dies with `Iterator points to expired instance proxy` | You cannot edit inside an instance, and de-instancing while iterating removes the proxy being visited | Collect paths first → `SetInstanceable(False)` → edit by path |
+| 61 | Isaac gripper fingers spin freely | The 5.1 importer adds the mimic API but **leaves the reference joint empty** and the limits at ±inf | Filling them in revives the mimic (the importer's gearing signs are right, PhysX: q + gearing·q_ref = 0). Here we remove the mimic, as Gazebo does, and drive all six directly |
+| 62 | The Isaac arm sags 0.2 rad toward the side it leans | It is gravity, but the effective stiffness is about 1/60 of the setting. Legs hold with the same setting. Cause unknown | Raise the arm stiffness 10× only (`isaac.yaml` `drive.arm`) |
+| 63 | Moving the Isaac arm shoves the robot, or flings and flips it by metres | The bridge jumped straight to the trajectory's last point (ignoring `time_from_start`) | Interpolate linearly over `time_from_start`, as Gazebo's trajectory controller does. I wasted time blaming the mimic joints first |
 
 ---
 

@@ -211,7 +211,8 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 ```
 
 **잘 되는 것**: 걷기(직진 시 y 오차 5 mm 이내), 방, IMU·라이다, EKF.
-**아직 안 되는 것**: 팔·그리퍼 (PhysX가 mimic 관절에 유한 한계를 요구한다).
+팔·그리퍼 관절도 Gazebo와 같은 토픽(`/arm_controller/joint_trajectory`, `/gripper_controller/joint_trajectory`)으로 움직인다.
+**아직 안 되는 것**: 블록 집기 (`arm_pick`이 쓰는 Gazebo DetachableJoint 대응이 없다).
 참값은 Isaac 로그 한 줄에 `x, y, yaw`로 찍힌다 (`docker logs -f rospider-isaac-gui`).
 
 ---
@@ -221,4 +222,4 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 | 증상 | 볼 곳 |
 | --- | --- |
 | 시뮬이 CPU 100%로 멈춘 것 같다 | [5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — 충돌 메시 |
-| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (60건) |
+| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (63건) |

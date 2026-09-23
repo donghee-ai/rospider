@@ -686,6 +686,9 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 58 | 직진 명령에 Isaac 로봇이 돈다 (15초에 125°) | 전 링크 볼록 껍질이 바닥에 걸려 앞다리 관절이 명령에서 1 rad 넘게 밀렸다 | 55번과 같은 조치. 곧게 걷는다 (y 오차 5 mm 이내) |
 | 59 | EKF가 "반대로 간다"고 한참 스캔 방향만 의심했다 | 추정기가 아니라 **로봇이 실제로 돌고 있었다**. 로그에 이동 거리만 찍고 방향은 안 찍었다 | 추정을 의심하기 전에 참값의 x·y·yaw부터 찍는다 |
 | 60 | 인스턴스 prim의 충돌을 끄려다 `Iterator points to expired instance proxy`로 죽는다 | 인스턴스 안쪽은 못 고친다. 순회하면서 인스턴스를 풀면 순회 중인 프록시가 사라진다 | 경로를 먼저 모으고 → `SetInstanceable(False)` → 그 경로로 고친다 |
+| 61 | Isaac 그리퍼 손가락이 공중에서 헛돈다 | 5.1 임포터가 mimic API의 **기준 관절을 비워 두고** 한계를 ±무한으로 둔다 | 채우면 살아난다 (gearing 부호는 임포터 값이 맞다, PhysX: q + gearing·q_ref = 0). 여기서는 Gazebo처럼 mimic을 떼고 6개를 각자 위치 제어한다 |
+| 62 | Isaac 팔이 기운 쪽으로 0.2 rad 처진다 | 중력인데 실효 강성이 설정의 1/60쯤이다. 같은 설정에서 다리는 버틴다. 원인 미확인 | 팔만 강성을 10배로 (`isaac.yaml` `drive.arm`) |
+| 63 | Isaac에서 팔을 움직이면 로봇이 밀리거나 수 m 튕겨 뒤집힌다 | 브리지가 궤적의 마지막 점으로 바로 뛰었다 (`time_from_start` 무시) | Gazebo 궤적 컨트롤러처럼 `time_from_start` 동안 선형 보간한다. 한동안 mimic 탓인 줄 알고 헛손질했다 |
 
 ---
 

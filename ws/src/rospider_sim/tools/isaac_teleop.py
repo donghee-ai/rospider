@@ -206,19 +206,43 @@ def main(argv=None):
     # 5.1 임포터는 우리 게인(default_drive_strength 등)을 무시하고 강성 625·감쇠 0의
     # acceleration 드라이브를 박는다. MuJoCo와 같은 게인이 되도록 isaac.yaml 값으로 덮어쓴다.
     # 다리 maxForce는 URDF(1 N·m) 대신 실기체 서보 사양을 쓴다
-    from pxr import UsdPhysics as _P
+    from pxr import PhysxSchema, UsdPhysics as _P
     drives = 0
     for prim in stage.Traverse():
         if prim.IsA(_P.RevoluteJoint) and prim.HasAPI(_P.DriveAPI, 'angular'):
             drive = _P.DriveAPI.Get(prim, 'angular')
             drive.GetTypeAttr().Set(cfg['drive'].get('type', 'force'))
             # USD 각 드라이브 게인은 °당 값이다. rad 기준 설정값에 π/180을 곱한다
-            drive.GetStiffnessAttr().Set(float(cfg['drive']['stiffness']) * math.pi / 180)
-            drive.GetDampingAttr().Set(float(cfg['drive']['damping']) * math.pi / 180)
+            gains = cfg['drive']
+            if prim.GetName().startswith('joint'):
+                gains = {**gains, **cfg['drive'].get('arm', {})}
+            drive.GetStiffnessAttr().Set(float(gains['stiffness']) * math.pi / 180)
+            drive.GetDampingAttr().Set(float(gains['damping']) * math.pi / 180)
             if prim.GetName().startswith(('coxa_', 'femur_', 'tibla_')):
                 drive.GetMaxForceAttr().Set(float(cfg['drive']['leg_max_force']))
             drives += 1
     print(f'드라이브 {drives}개: {cfg["drive"]}', flush=True)
+
+    # 그리퍼 mimic 관절 5개가 깨진 채로 들어온다. 임포터가 mimic API는 붙이면서
+    # 기준 관절(referenceJoint)을 비워 두고 한계를 ±무한으로 둔다 → PhysX가
+    # "needs a finite limit"를 내고 mimic을 버려 손가락이 공중에서 헛돈다.
+    # 기준·한계를 채우면 mimic이 살아나긴 한다. 그래도 Gazebo(gz_ros2_control도 mimic을
+    # 안 한다)와 똑같이 mimic을 떼고 손가락 6개를 각자 위치 제어한다 — arm_pick이 부호를
+    # 붙여 6개를 다 보내므로 세 시뮬이 같은 명령으로 같은 동작을 한다.
+    # 한계는 URDF에서 여섯 관절이 모두 같으므로(−0.66~0.75 rad) r_joint 값을 복사한다
+    ref = next((p for p in stage.Traverse() if p.GetName() == 'r_joint'), None)
+    mimics = 0
+    for prim in stage.Traverse():
+        if ref and prim.GetRelationship('physxMimicJoint:rotX:referenceJoint'):
+            prim.RemoveAPI(PhysxSchema.PhysxMimicJointAPI, 'rotX')
+            for name in ('physics:lowerLimit', 'physics:upperLimit'):
+                prim.GetAttribute(name).Set(ref.GetAttribute(name).Get())
+            drive = _P.DriveAPI.Apply(prim, 'angular')
+            drive.GetTypeAttr().Set('force')
+            for get in ('GetStiffnessAttr', 'GetDampingAttr', 'GetMaxForceAttr'):
+                getattr(drive, get)().Set(getattr(_P.DriveAPI.Get(ref, 'angular'), get)().Get())
+            mimics += 1
+    print(f'mimic 관절 {mimics}개를 떼고 각자 위치 제어', flush=True)
 
     world.reset()
     for sensor in sensors.values():
@@ -251,18 +275,27 @@ def main(argv=None):
     from rclpy.node import Node
     from trajectory_msgs.msg import JointTrajectory
 
-    state = {'indices': None, 'positions': None, 'count': 0}
+    state = {'count': 0, 'warned': set()}
+    # 궤적은 마지막 점으로 바로 뛰지 않고 time_from_start 동안 선형으로 따라간다.
+    # Gazebo의 joint_trajectory_controller가 하는 일이다. 바로 뛰면 팔을 한 번 접을 때
+    # 로봇이 0.24 m 밀려났다 (서보는 순간이동하지 않는다)
+    seg_start, seg_goal = target.copy(), target.copy()
+    seg_t0 = np.zeros(len(target))
+    seg_len = np.zeros(len(target))
 
     def on_trajectory(msg):
         if not msg.points:
             return
-        # 관절 순서는 매 메시지마다 다시 안 찾는다. 첫 메시지에서 한 번 만든다.
-        if state['indices'] is None:
-            state['indices'] = index_map(dof_names, msg.joint_names)
-            missing = [n for n, i in zip(msg.joint_names, state['indices']) if i is None]
-            if missing:
-                node.get_logger().warn(f'Isaac에 없는 관절 {missing} — 무시한다')
-        state['positions'] = msg.points[-1].positions
+        point = msg.points[-1]
+        duration = point.time_from_start.sec + point.time_from_start.nanosec * 1e-9
+        for name, index, value in zip(msg.joint_names, index_map(dof_names, msg.joint_names),
+                                      point.positions):
+            if index is not None:
+                seg_start[index], seg_goal[index] = target[index], value
+                seg_t0[index], seg_len[index] = world.current_time, duration
+            elif name not in state['warned']:
+                state['warned'].add(name)
+                node.get_logger().warn(f'Isaac에 없는 관절 {name} — 무시한다')
         state['count'] += 1
 
     rclpy.init()
@@ -340,7 +373,8 @@ def main(argv=None):
             msg.range_min, msg.range_max = 0.05, 12.0
             msg.ranges = [float(r) if 0.05 <= r < 12.0 else float('inf') for r in ranges]
             scan_pub.publish(msg)
-    node.create_subscription(JointTrajectory, args.topic, on_trajectory, 10)
+    for topic in (args.topic, '/arm_controller/joint_trajectory', '/gripper_controller/joint_trajectory'):
+        node.create_subscription(JointTrajectory, topic, on_trajectory, 10)
     print(f'{args.topic} 대기 중. gait_node를 띄우고 WASD를 누를 것', flush=True)
 
     start, _ = robot.get_world_pose()
@@ -352,10 +386,8 @@ def main(argv=None):
     try:
         while app.is_running() and (steps is None or step < steps):
             rclpy.spin_once(node, timeout_sec=0.0)
-            if state['positions'] is not None:
-                for index, value in zip(state['indices'], state['positions']):
-                    if index is not None:
-                        target[index] = value
+            alpha = np.clip((world.current_time - seg_t0) / np.maximum(seg_len, 1e-9), 0.0, 1.0)
+            target[:] = seg_start + alpha * (seg_goal - seg_start)
             controller.apply_action(ArticulationAction(joint_positions=target))
             if sensors:
                 # 스텝 수 × dt로 세면 안 된다. 화면을 그리는 스텝은 물리를 여러 번 진행해서

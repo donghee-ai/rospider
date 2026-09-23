@@ -211,7 +211,8 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 ```
 
 **Works**: walking (y error within 5 mm when going straight), room, IMU, lidar, EKF.
-**Not yet**: arm and gripper (PhysX requires finite limits on mimic joints).
+Arm and gripper joints also move through the same topics as Gazebo (`/arm_controller/joint_trajectory`, `/gripper_controller/joint_trajectory`).
+**Not yet**: block picking (no counterpart for the Gazebo DetachableJoint that `arm_pick` uses).
 Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f rospider-isaac-gui`).
 
 ---
@@ -221,4 +222,4 @@ Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f r
 | Symptom | Look at |
 | --- | --- |
 | The sim seems frozen at 100% CPU | [5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — collision meshes |
-| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (60 entries) |
+| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (63 entries) |
