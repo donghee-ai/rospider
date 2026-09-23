@@ -78,6 +78,8 @@ jobs:
           python-version: '3.11'
       - name: front matter, id, related, 폴더 README
         run: python3 .github/scripts/check_graph.py
+      - name: 본문 상대 링크 (git이 추적하는 파일을 가리키는가)
+        run: python3 .github/scripts/check_links.py
 
   python-style:
     name: Python 규칙 (탭·80자)

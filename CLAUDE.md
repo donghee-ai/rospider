@@ -33,6 +33,7 @@ related: [index-agents, index-root, doc-rules, doc-rules]
 
 ```bash
 python3 .github/scripts/check_graph.py
+python3 .github/scripts/check_links.py
 ```
 
 오류가 나오면 고치고 커밋한다.
