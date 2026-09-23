@@ -18,7 +18,8 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
+                            RegisterEventHandler, TimerAction)
 from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -117,9 +118,19 @@ def generate_launch_description():
                     arguments=[name, '--controller-manager', '/controller_manager'],
                     output='screen')
 
+    # DetachableJoint는 로드 직후 **붙은 상태로** 시작한다. 그대로 두면 블록 셋이 손목에
+    # 용접된 채 로봇과 함께 끌려가고 (1분에 4 cm, 한쪽 끝이 6 mm 들린 채),
+    # 로봇은 블록에 매달려 5.6 mm 들려 있었다.
+    # 스폰 직후 전부 푼다. 스폰이 끝난 순간에는 플러그인이 아직 구독 전이라 메시지가
+    # 사라진다 — 3초·8초 뒤 두 번 보낸다 (이미 풀린 것을 또 풀어도 해가 없다)
+    release_blocks = [TimerAction(period=delay, actions=[
+        ExecuteProcess(cmd=['ign', 'topic', '-t', f'/rospider/{block}/detach',
+                            '-m', 'ignition.msgs.Empty', '-p', ' '])
+        for block in ('jenga_0', 'jenga_1', 'jenga_2')]) for delay in (3.0, 8.0)]
+
     after_spawn = RegisterEventHandler(OnProcessExit(
         target_action=spawn,
-        on_exit=[spawner('joint_state_broadcaster'),
+        on_exit=release_blocks + [spawner('joint_state_broadcaster'),
                  spawner('leg_controller'),
                  spawner('arm_controller'),
                  spawner('gripper_controller')],

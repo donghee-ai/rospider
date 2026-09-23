@@ -76,6 +76,10 @@ related: [doc-rules]
 - Isaac: 다리 토크 상한을 URDF 1 N·m 대신 실기체 HX-35HM 3.43 N·m로
 - Isaac: 그리퍼 — 임포터가 깨뜨린 mimic을 떼고 손가락 6개를 각자 위치 제어 (Gazebo와 같다). 팔·그리퍼 토픽도 받는다
 - Isaac: 궤적을 `time_from_start` 동안 보간한다. 마지막 점으로 바로 뛰어 팔을 접을 때 로봇이 밀리거나 뒤집혔다
+- Gazebo: 스폰 직후 DetachableJoint를 전부 푼다. 붙은 채 시작해 블록 셋이 손목에 용접된 채 끌려가고
+  로봇이 5.6 mm 들려 있었다 (방 월드에서 한 걷기·SLAM·Nav2 결과는 이 상태였다 — 재측정 필요)
+- arm_pick: 손목(joint5)으로 그리퍼 yaw를 블록에 맞춘다 (`target_yaw`·`place_yaw`). 놓인 블록이 ±50° 돌던 것 → ±4°
+- arm_pick: 어깨 높이에 몸통 높이(`base_height` 0.065 m)를 더한다. 빠져서 손이 블록 6.5 cm 위에서 닫혔다 (검증 중)
 - MuJoCo 센서 — IMU(50 Hz), 라이다 450빔(10 Hz, `mj_multiRay`), Gazebo와 같은 토픽 이름.
   `make_mjcf.py --world`로 Gazebo 방 월드를 그대로 읽어 넣는다. 같은 상태 추정 런치로 EKF 오차 +5.1%
 - 자율주행 — SLAM 지도(`maps/room`) + Nav2(공식 설정, DWB). 1.13 m를 가서 목표 10 cm 안 도착,

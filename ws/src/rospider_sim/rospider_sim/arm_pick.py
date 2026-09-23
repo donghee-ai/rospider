@@ -27,6 +27,15 @@ ARM_JOINTS = ['joint1', 'joint2', 'joint3', 'joint4', 'joint5']
 # URDF의 <mimic> 배율 그대로. Fortress에서는 mimic이 안 걸려 직접 명령한다
 GRIPPER_JOINTS = ['r_joint', 'l_joint', 'l_in_joint', 'l_out_joint', 'r_in_joint', 'r_out_joint']
 GRIPPER_SIGNS = [1.0, -1.0, -1.0, -1.0, -1.0, 1.0]
+# 손끝이 아래를 볼 때 그리퍼의 월드 yaw = joint1 + WRIST_SIGN·joint5.
+# 손목 축이 손끝 방향(아래)을 향해서 joint5를 +로 돌리면 위에서 볼 때 시계 방향이다
+WRIST_SIGN = -1.0
+
+
+def wrist_for(yaw, joint1):
+    """그리퍼 yaw를 블록 yaw에 맞추는 joint5. 블록은 180° 돌려도 같으니 ±90° 안으로 접는다."""
+    wrist = (yaw - joint1) / WRIST_SIGN
+    return (wrist + math.pi / 2) % math.pi - math.pi / 2
 
 
 from rospider_sim.arm_ik import SHOULDER_IN_BASE, solve
@@ -38,6 +47,10 @@ class ArmPick(Node):
         self.declare_parameters('', [
             ('target', [1.42, 0.0, 0.2275]),     # 집을 것 (월드)
             ('place', [1.42, 0.12, 0.2275]),     # 놓을 곳 (월드)
+            # 블록 긴 축의 yaw (rad, 월드). 손목을 돌려 그리퍼를 여기에 맞춘다.
+            # 안 맞추면 어깨가 옆으로 돈 만큼(y 0.08이면 47°) 블록이 돌아간 채 놓인다
+            ('target_yaw', 0.0),
+            ('place_yaw', 0.0),
             ('approach_height', 0.03),           # 목표 위에서 접근하는 높이
             ('place_clearance', 0.003),          # 놓을 때 이만큼 띄워서 푼다. 딱 맞추면 아래 블록을 누른다
             # IK가 맞추는 건 손바닥(gripper_link)이다. 손가락 패드는 그보다 82 mm 아래에서
@@ -54,6 +67,12 @@ class ArmPick(Node):
             ('move_seconds', 2.5),
             # /odom이 없거나 믿기 어려울 때 로봇 위치를 직접 준다. 빈 값이면 /odom을 쓴다
             ('robot_xy', [0.0, 0.0]),
+            # 서 있을 때 base_footprint가 바닥에서 뜬 높이 (m). 어깨는 base_footprint 기준
+            # 0.2416 위라 월드 높이는 이 값을 더해야 한다. Gazebo 참값으로 잰 0.065
+            # (공식 기본 자세, 발끝 z −70 mm). 빼먹으면 손이 블록 6.5 cm 위에서 닫히고,
+            # 파지 보조가 그 간격 그대로 블록을 붙여 들고 다닌다 — 높이는 우연히 맞지만
+            # 손끝 각도가 바뀔 때마다 그 6.5 cm 지렛대가 돌아 놓는 자리가 2~3 cm 밀렸다
+            ('base_height', 0.065),
             ('use_odom', True),
             # 파지 보조: 잡는 순간 손목과 이 모델을 고정한다 (DetachableJoint). 빈 값이면 안 쓴다
             ('grasp_model', 'jenga_1'),
@@ -67,6 +86,9 @@ class ArmPick(Node):
         self._close = p('grip_close').value
         self._pitch = p('tip_pitch').value
         self._seconds = p('move_seconds').value
+        self._base_height = p('base_height').value
+        self._yaw_in = p('target_yaw').value
+        self._yaw_out = p('place_yaw').value
 
         self._arm_pub = self.create_publisher(JointTrajectory, '/arm_controller/joint_trajectory', 10)
         self._grip_pub = self.create_publisher(JointTrajectory, '/gripper_controller/joint_trajectory', 10)
@@ -88,12 +110,15 @@ class ArmPick(Node):
         """월드 좌표를 어깨 기준으로. 로봇이 +x를 향한다고 본다."""
         return (world[0] - robot_xy[0] - SHOULDER_IN_BASE[0],
                 world[1] - robot_xy[1] - SHOULDER_IN_BASE[1],
-                world[2] - SHOULDER_IN_BASE[2])
+                world[2] - self._base_height - SHOULDER_IN_BASE[2])
 
-    def move_arm(self, target_world, robot_xy):
-        # 손가락 패드를 목표에 보낸다. 공구 길이는 IK 안에서 마지막 링크에 붙인다
+    def move_arm(self, target_world, robot_xy, yaw=0.0):
+        # 손가락 패드를 목표에 보낸다. 공구 길이는 IK 안에서 마지막 링크에 붙인다.
+        # 손목(joint5)은 공구 축으로 돌아 패드 위치를 안 바꾸므로 나중에 따로 정한다
         local = self.to_arm_frame(target_world, robot_xy)
         joints, pitch = solve(local, self._pitch, tool=self._tool)
+        if joints:
+            joints = list(joints[:4]) + [wrist_for(yaw, joints[0])]
         if not joints:
             self.get_logger().warn(
                 f'해 없음: 월드 {[round(v,3) for v in target_world]} → 팔 기준 {[round(v,3) for v in local]}')
@@ -151,18 +176,19 @@ class ArmPick(Node):
         place = [place[0], place[1], place[2] + self._clearance]
         above_place = [place[0], place[1], place[2] + self._approach]
 
+        yaw_in, yaw_out = self._yaw_in, self._yaw_out
         steps = [
-            ('블록 위로', lambda: self.move_arm(above, robot_xy)),
+            ('블록 위로', lambda: self.move_arm(above, robot_xy, yaw_in)),
             ('그리퍼 열기', lambda: self.grip(self._open) or True),
-            ('내려가기', lambda: self.move_arm(target, robot_xy)),
+            ('내려가기', lambda: self.move_arm(target, robot_xy, yaw_in)),
             # 먼저 손가락을 닫아 블록을 가운데로 모은 뒤에 고정한다.
             # 동시에 하면 치우친 채로 붙어 놓을 때 수 cm 어긋난다 (48 mm 실측)
             ('잡기', lambda: (self.grip(self._close), self.wait(1.5), self.attach(True)) and True),
-            ('들어올리기', lambda: self.move_arm(above, robot_xy)),
-            ('옮길 곳 위로', lambda: self.move_arm(above_place, robot_xy)),
-            ('내려놓기', lambda: self.move_arm(place, robot_xy)),
+            ('들어올리기', lambda: self.move_arm(above, robot_xy, yaw_in)),
+            ('옮길 곳 위로', lambda: self.move_arm(above_place, robot_xy, yaw_out)),
+            ('내려놓기', lambda: self.move_arm(place, robot_xy, yaw_out)),
             ('놓기', lambda: (self.attach(False), self.grip(self._open)) and True),
-            ('물러나기', lambda: self.move_arm(above_place, robot_xy)),
+            ('물러나기', lambda: self.move_arm(above_place, robot_xy, yaw_out)),
         ]
         for name, action in steps:
             self.get_logger().info(f'— {name}')
@@ -174,7 +200,18 @@ class ArmPick(Node):
         return True
 
 
+def selftest():
+    # 어깨가 안 돌았으면 손목도 0, 어깨가 돈 만큼 손목이 되돌린다, 90° 층은 ±90°로 접힌다
+    assert abs(wrist_for(0.0, 0.0)) < 1e-9
+    assert abs(wrist_for(0.0, -0.8) - 0.8 / WRIST_SIGN) < 1e-9
+    assert abs(abs(wrist_for(math.pi / 2, 0.0)) - math.pi / 2) < 1e-9
+    assert abs(wrist_for(math.pi, 0.0)) < 1e-9          # 180° 돌린 블록은 같은 블록
+    print('selftest OK')
+
+
 def main():
+    if '--selftest' in __import__('sys').argv:
+        return selftest()
     rclpy.init()
     node = ArmPick()
     target = list(node.get_parameter('target').value)
