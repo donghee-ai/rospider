@@ -72,6 +72,10 @@ related: [doc-rules]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- Gazebo 파지: 손가락 사이에 붙어 있던 지름 24 mm 구 제거 (`end_effector_link`가 발끝 규칙에 걸렸다)
+- Gazebo 파지: 손가락 충돌을 원본 메시 → 주축 방향 상자 (잡는 동안 실시간 계수 0.02 → 0.77)
+- arm_pick: 손가락 끝 쪽으로 잡는다 (`grasp_height`). 내려놓을 때 손가락 끝이 받침 블록을 쳐서 밀었다.
+  3층 쌓기 xy 6 mm 안·높이 정확 (전에는 층마다 15 mm 쏠림 — 버그가 상쇄돼 높이만 맞았다)
 - MuJoCo: `/joint_states`가 비어 나가던 것 — 관절 종류를 numpy int와 열거형으로 비교해 늘 거짓이었다
 - Isaac: 직진 명령에 돌던 것 — 발·손가락 말고 충돌을 끈다 (Gazebo·MuJoCo와 같은 구성)
 - Isaac: 임포터가 무시한 관절 게인을 실행 때 덮어쓴다 (MuJoCo와 같은 값, °당 단위 변환)
