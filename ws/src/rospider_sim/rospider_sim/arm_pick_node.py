@@ -100,6 +100,12 @@ class ArmPickNode(Node):
 				('target_yaw', 0.0),
 				('place_yaw', 0.0),
 				('approach_height', 0.03),  # 목표 위에서 접근하는 높이
+				# 잡을 때 공구점을 블록 중심보다 이만큼 위에 둔다 (m).
+				# 손가락 끝이 공구점보다 31 mm 아래까지 내려온다 (URDF 기하,
+				# 실측 아님). 블록 중심에 맞춰 잡으면 손가락 끝이 블록 바닥보다
+				# 20 mm 아래로 나와, 받침 위에 내려놓을 때 받침 블록을 쳐서
+				# 4 cm 밀었다. 31 − 7.5(블록 절반) + 1(여유) ≈ 24 mm
+				('grasp_height', 0.024),
 				# 놓을 때 이만큼 띄워서 푼다. 딱 맞추면 아래 블록을 누른다
 				('place_clearance', 0.003),
 				# IK가 맞추는 건 손바닥(gripper_link)이다. 손가락 패드는 그보다
@@ -135,6 +141,7 @@ class ArmPickNode(Node):
 		)
 		param = self.get_parameter
 		self._approach = param('approach_height').value
+		self._grasp_height = param('grasp_height').value
 		self._tool = param('tool_offset').value
 		self._clearance = param('place_clearance').value
 		self._open = param('grip_open').value
@@ -277,8 +284,11 @@ class ArmPickNode(Node):
 		robot_xy = self._robot_xy or self._fixed_xy
 		self.get_logger().info(f'로봇 위치 {rounded(robot_xy)}')
 
+		# 공구점 목표. 블록 중심보다 grasp_height 위를 잡고 같은 높이로 놓는다
+		lift = self._grasp_height
+		target = [target[0], target[1], target[2] + lift]
 		above = [target[0], target[1], target[2] + self._approach]
-		place = [place[0], place[1], place[2] + self._clearance]
+		place = [place[0], place[1], place[2] + lift + self._clearance]
 		above_place = [place[0], place[1], place[2] + self._approach]
 
 		yaw_in, yaw_out = self._yaw_in, self._yaw_out
