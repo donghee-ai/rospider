@@ -690,6 +690,7 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 62 | Isaac 팔이 기운 쪽으로 0.2 rad 처진다 | 중력인데 실효 강성이 설정의 1/60쯤이다. 같은 설정에서 다리는 버틴다. 원인 미확인 | 팔만 강성을 10배로 (`isaac.yaml` `drive.arm`) |
 | 63 | Isaac에서 팔을 움직이면 로봇이 밀리거나 수 m 튕겨 뒤집힌다 | 브리지가 궤적의 마지막 점으로 바로 뛰었다 (`time_from_start` 무시) | Gazebo 궤적 컨트롤러처럼 `time_from_start` 동안 선형 보간한다. 한동안 mimic 탓인 줄 알고 헛손질했다 |
 | 64 | MuJoCo `/joint_states`에 관절이 하나도 없다 (RViz 다리가 안 움직인다) | `model.jnt_type[j]`는 numpy int라 MuJoCo 열거형과 `in`/`==`로 비교하면 늘 거짓이다 | `int()`로 바꿔 비교한다. 코드 규칙을 적용하며 검토하다 찾았다 |
+| 65 | Isaac을 먼저 띄우고 한참 뒤 `gait_node`를 켜면 로봇이 기울고 잘 못 걷는다 (1 m 대신 6 cm) | Isaac은 MuJoCo 자세(몸통 0.062 m)로 서 있다가, 보행 노드의 첫 명령(0.04 s짜리)으로 보행 자세(−0.041 m)까지 **10 cm를 한 번에 떨어진다** | 지금은 `gait_node`를 먼저 띄우고 Isaac을 올린다 (시작하며 자세를 맞춘다). 근본 해결은 보행 노드가 첫 명령을 몇 초에 걸쳐 보내는 것 — 실기체 서보 보호에도 필요하다 (미적용) |
 
 ---
 

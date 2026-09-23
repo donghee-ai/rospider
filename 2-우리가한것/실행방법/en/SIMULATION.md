@@ -701,6 +701,7 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 62 | The Isaac arm sags 0.2 rad toward the side it leans | It is gravity, but the effective stiffness is about 1/60 of the setting. Legs hold with the same setting. Cause unknown | Raise the arm stiffness 10× only (`isaac.yaml` `drive.arm`) |
 | 63 | Moving the Isaac arm shoves the robot, or flings and flips it by metres | The bridge jumped straight to the trajectory's last point (ignoring `time_from_start`) | Interpolate linearly over `time_from_start`, as Gazebo's trajectory controller does. I wasted time blaming the mimic joints first |
 | 64 | MuJoCo `/joint_states` carries no joints (legs don't move in RViz) | `model.jnt_type[j]` is a numpy int; comparing it with the MuJoCo enum via `in`/`==` is always false | Compare as `int()`. Found while reviewing code for the style rules |
+| 65 | If Isaac is started first and `gait_node` much later, the robot tilts and barely walks (6 cm instead of 1 m) | Isaac stands in the MuJoCo pose (body 0.062 m); the gait node's first command (0.04 s long) drops it to the gait pose (−0.041 m), **10 cm in one go** | For now start `gait_node` first, then Isaac (the pose is set while it settles). The real fix is for the gait node to send its first command over a few seconds — also needed to protect the real servos (not yet done) |
 
 ---
 
