@@ -119,21 +119,19 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 ### 팔로 블록 집기 · 쌓기
 
 ```bash
-# 로봇을 작업대 앞으로 (시뮬 순간이동)
+# 로봇을 작업대 앞 바닥으로 (시뮬 순간이동). 높이는 서 있는 높이 근처로 —
+# 높게 두면 앞다리가 상판 밑에 끼어 시뮬이 느려진다 (막힌 곳 75)
 ign service -s /world/rospider/set_pose --reqtype ignition.msgs.Pose \
   --reptype ignition.msgs.Boolean --timeout 3000 \
-  --req 'name: "rospider", position: {x: 1.28, y: 0.0, z: 0.12}'
+  --req 'name: "rospider", position: {x: 1.13, y: 0.0, z: 0.065}'
 
 # 가운데 블록 위에 왼쪽 블록을 2층으로
-ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
-  -p grasp_model:=jenga_0 -p target:="[1.42, -0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2425]"
-
-# 오른쪽 블록을 3층으로
-ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
-  -p grasp_model:=jenga_2 -p target:="[1.42, 0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2575]"
+ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.13, 0.0]" \
+  -p grasp_model:=jenga_0 -p target:="[1.29, -0.08, 0.2525]" -p place:="[1.29, 0.0, 0.2675]"
 ```
 
-**성공 기준**: 로그 끝이 `완료`, 블록 높이가 0.2425 / 0.2575.
+**성공 기준**: 로그 끝이 `완료`, 2층 블록 높이 0.2675.
+**3층은 아직 안 된다** — 팔이 어깨 높이 근처에선 수직으로 못 내려온다 (막힌 곳 76·77).
 
 ### 정리
 
@@ -222,4 +220,4 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 | 증상 | 볼 곳 |
 | --- | --- |
 | 시뮬이 CPU 100%로 멈춘 것 같다 | [docs/5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — 충돌 메시 |
-| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (70건) |
+| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (77건) |

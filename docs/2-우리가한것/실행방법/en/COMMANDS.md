@@ -119,21 +119,19 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 ### Pick and stack blocks with the arm
 
 ```bash
-# move the robot in front of the table (sim teleport)
+# Put the robot on the floor in front of the table (sim teleport). Use roughly the
+# standing height — higher and the front legs wedge under the tabletop (pitfall 75)
 ign service -s /world/rospider/set_pose --reqtype ignition.msgs.Pose \
   --reptype ignition.msgs.Boolean --timeout 3000 \
-  --req 'name: "rospider", position: {x: 1.28, y: 0.0, z: 0.12}'
+  --req 'name: "rospider", position: {x: 1.13, y: 0.0, z: 0.065}'
 
-# left block onto the middle block (layer 2)
-ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
-  -p grasp_model:=jenga_0 -p target:="[1.42, -0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2425]"
-
-# right block on top (layer 3)
-ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.28, 0.0]" \
-  -p grasp_model:=jenga_2 -p target:="[1.42, 0.08, 0.2275]" -p place:="[1.42, 0.0, 0.2575]"
+# Stack the left block on the middle one (layer 2)
+ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.13, 0.0]" \
+  -p grasp_model:=jenga_0 -p target:="[1.29, -0.08, 0.2525]" -p place:="[1.29, 0.0, 0.2675]"
 ```
 
-**Success**: log ends with `완료` (done), block heights 0.2425 / 0.2575.
+**Success**: log ends with `완료` (done), layer-2 block height 0.2675.
+**Layer 3 does not work yet** — near shoulder height the arm cannot point straight down (pitfalls 76–77).
 
 ### Clean up
 
@@ -222,4 +220,4 @@ Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f r
 | Symptom | Look at |
 | --- | --- |
 | The sim seems frozen at 100% CPU | [docs/5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — collision meshes |
-| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (70 entries) |
+| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (77 entries) |
