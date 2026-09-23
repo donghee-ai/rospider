@@ -126,12 +126,13 @@ class ArmPickNode(Node):
 				('robot_xy', [0.0, 0.0]),
 				# 서 있을 때 base_footprint가 바닥에서 뜬 높이 (m). 어깨는
 				# base_footprint 기준 0.2416 위라 월드 높이는 이 값을 더해야 한다.
-				# Gazebo 참값으로 잰 0.065 (공식 기본 자세, 발끝 z −70 mm).
+				# Gazebo 참값으로 잰 0.060 (공식 기본 자세, 발끝 z −70 mm,
+				# 발끝이 원본 모양 메시로 바닥에 닿을 때. 발끝 구였을 땐 0.065).
 				# 빼먹으면 손이 블록 6.5 cm 위에서 닫히고, 파지 보조가 그 간격
 				# 그대로 블록을 붙여 들고 다닌다 — 높이는 우연히 맞지만 손끝
 				# 각도가 바뀔 때마다 그 6.5 cm 지렛대가 돌아 놓는 자리가 2~3 cm
 				# 밀렸다
-				('base_height', 0.065),
+				('base_height', 0.060),
 				('use_odom', True),
 				# 파지 보조: 잡는 순간 손목과 이 모델을 고정한다
 				# (DetachableJoint). 빈 값이면 안 쓴다
@@ -200,6 +201,7 @@ class ArmPickNode(Node):
 		target_world: Sequence[float],
 		robot_xy: Sequence[float],
 		yaw: float = 0.0,
+		pitch: float | None = None,
 	) -> bool:
 		"""손가락 패드를 월드 목표로 보낸다.
 
@@ -210,12 +212,14 @@ class ArmPickNode(Node):
 		    target_world: 패드가 갈 월드 좌표 [m].
 		    robot_xy: 로봇 월드 위치 [m].
 		    yaw: 맞출 블록 긴 축의 월드 yaw [rad].
+		    pitch: 먼저 시도할 손끝 각 [rad]. 없으면 tip_pitch.
 
 		Returns:
 		    해를 찾아 명령했으면 True.
 		"""
 		local = self.to_arm_frame(target_world, robot_xy)
-		joints, pitch = solve(local, self._pitch, tool=self._tool)
+		wanted = self._pitch if pitch is None else pitch
+		joints, pitch = solve(local, wanted, tool=self._tool)
 		if not joints:
 			self.get_logger().warn(
 				f'해 없음: 월드 {rounded(target_world)} '
@@ -292,6 +296,15 @@ class ArmPickNode(Node):
 		above_place = [place[0], place[1], place[2] + self._approach]
 
 		yaw_in, yaw_out = self._yaw_in, self._yaw_out
+		# 모든 단계에서 손끝 각을 되도록 같게 한다. 블록은 손에 붙어 있으니 각이
+		# 바뀐 만큼 기운다 — 접근을 146°, 놓기를 163°로 하자 내려가며 17° 기운
+		# 블록 끝이 아래층을 쳤다. 어깨 높이 근처(윗층)에선 팔이 수직으로 못
+		# 내려와 놓는 각이 166°까지 기운다 — 그 각으로 집으면 수평으로 놓인다
+		_, grip_pitch = solve(
+			self.to_arm_frame(place, robot_xy), self._pitch, tool=self._tool
+		)
+		grip_pitch = self._pitch if grip_pitch is None else grip_pitch
+		self.get_logger().info(f'잡기·놓기 손끝각 {math.degrees(grip_pitch):.0f}°')
 
 		def grasp() -> bool:
 			# 먼저 손가락을 닫아 블록을 가운데로 모은 뒤에 고정한다.
@@ -311,15 +324,33 @@ class ArmPickNode(Node):
 			return True
 
 		steps: list[tuple[str, Callable[[], bool]]] = [
-			('블록 위로', lambda: self.move_arm(above, robot_xy, yaw_in)),
+			(
+				'블록 위로',
+				lambda: self.move_arm(above, robot_xy, yaw_in, grip_pitch)
+			),
 			('그리퍼 열기', open_gripper),
-			('내려가기', lambda: self.move_arm(target, robot_xy, yaw_in)),
+			(
+				'내려가기',
+				lambda: self.move_arm(target, robot_xy, yaw_in, grip_pitch)
+			),
 			('잡기', grasp),
-			('들어올리기', lambda: self.move_arm(above, robot_xy, yaw_in)),
-			('옮길 곳 위로', lambda: self.move_arm(above_place, robot_xy, yaw_out)),
-			('내려놓기', lambda: self.move_arm(place, robot_xy, yaw_out)),
+			(
+				'들어올리기',
+				lambda: self.move_arm(above, robot_xy, yaw_in, grip_pitch)
+			),
+			(
+				'옮길 곳 위로', lambda: self.
+				move_arm(above_place, robot_xy, yaw_out, grip_pitch)
+			),
+			(
+				'내려놓기',
+				lambda: self.move_arm(place, robot_xy, yaw_out, grip_pitch)
+			),
 			('놓기', release),
-			('물러나기', lambda: self.move_arm(above_place, robot_xy, yaw_out)),
+			(
+				'물러나기', lambda: self.
+				move_arm(above_place, robot_xy, yaw_out, grip_pitch)
+			),
 		]
 		for name, action in steps:
 			self.get_logger().info(f'— {name}')
