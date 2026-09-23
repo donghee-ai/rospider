@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Isaac Sim에 로봇을 올리고 WASD로 몰 수 있게 해 주는 스크립트. **호스트에서** 실행한다.
 #
+#   ./ws/src/rospider_sim/tools/isaac_sim.sh usd     # URDF → USD (처음 한 번, 몇 분)
 #   ./ws/src/rospider_sim/tools/isaac_sim.sh start   # IK 서버 + Isaac Sim 창
 #   ./ws/src/rospider_sim/tools/isaac_sim.sh drive   # 보행 노드 + WASD (여기서 키를 누른다)
 #   ./ws/src/rospider_sim/tools/isaac_sim.sh stop
@@ -24,9 +25,22 @@ ISAAC_ROS=/opt/isaac-venv/lib/python3.11/site-packages/isaacsim/exts/isaacsim.ro
 GAIT=/home/dev/ws/src/rospider_sim/config/gait.yaml
 
 case "${1:-start}" in
+  usd)
+    # 원본 URDF를 그대로 쓴다. 발끝 구만 남긴 단순화 URDF는 5.1에서 바닥을 뚫고 떨어졌다.
+    # 필요 없는 충돌은 isaac_teleop.py가 실행 때 끈다
+    docker compose -f "$REPO/docker/docker-compose.yml" exec rospider bash -lc "
+      cd /home/dev/ws && source install/setup.bash && mkdir -p build/sim51 &&
+      xacro src/rospider_description/urdf/rospider.xacro > build/sim51/rospider_full.urdf"
+    docker run --rm --gpus all --user root --entrypoint /bin/bash \
+      -e PYTHONUNBUFFERED=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y -v "$WS:/home/dev/ws" rospider-isaac:humble -c "
+      rm -rf /home/dev/ws/build/sim51/configuration /home/dev/ws/build/sim51/rospider.usd
+      /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/make_usd.py \
+        --urdf /home/dev/ws/build/sim51/rospider_full.urdf --out $USD 2>&1 | grep -E '임포트 결과|USD 저장'"
+    ;;
+
   start)
     [ -d "$KIN" ] || { echo "공식 kinematics가 없다: $KIN"; exit 1; }
-    [ -e "$WS/build/sim51/rospider.usd" ] || { echo "USD가 없다. 먼저 make_usd.py를 돌릴 것 (build/sim51/)"; exit 1; }
+    [ -e "$WS/build/sim51/rospider.usd" ] || { echo "USD가 없다. 먼저: $0 usd"; exit 1; }
 
     if [ -z "$(docker ps -q -f name=rospider-ik)" ]; then
       docker rm -f rospider-ik >/dev/null 2>&1 || true
@@ -93,5 +107,5 @@ case "${1:-start}" in
     ;;
 
   *)
-    echo "usage: $0 {start|drive|stop|status}"; exit 1 ;;
+    echo "usage: $0 {usd|start|drive|stop|status}"; exit 1 ;;
 esac

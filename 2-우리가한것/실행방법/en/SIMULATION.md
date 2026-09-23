@@ -3,7 +3,7 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-09-21
+updated: 2026-09-23
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim]
 ---
@@ -687,6 +687,16 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 48 | Fortress sensors die with `Couldn't open X display` | An SSH session has an empty `DISPLAY`, and Fortress sensor rendering needs X | Set `DISPLAY=${DISPLAY:-:0}` in compose |
 | 49 | The server stalls after an EGL dri2 failure | `<render_engine>ogre2</render_engine>`; even the stock Fortress worlds use `ogre` | Switch to `ogre` |
 | 50 | Adding the collision simplifier breaks launch with `executed command showed stderr output` | `Command()` treats a single stderr line as failure (same trap as #11) | Put progress messages behind `--verbose`; stay silent by default |
+| 51 | `pip install isaacsim==5.1.0` cannot find the version | Isaac 5.1 is **Python 3.11** only. 22.04 ships 3.10 | Build a 3.11 venv from the deadsnakes PPA (`Dockerfile.isaac`) |
+| 52 | Inside Isaac, `import rclpy` loads the 3.10 extension module and dies | The base image (osrf/ros) **entrypoint sources the system ROS**, so the 3.10 rclpy comes first on PYTHONPATH | `--entrypoint /bin/bash` plus the 3.11 Humble rclpy bundled with Isaac (`isaacsim.ros2.bridge/humble`) on `LD_LIBRARY_PATH` |
+| 53 | The Isaac lidar has 900 beams, and empty directions look like a wall at 12 m | PhysX lidar depth arrives as (450 horizontal, 2 vertical). No-hit beams are filled with the max range | Use one row and turn the max-range value into infinity |
+| 54 | Walking is slow in Isaac and rf2o velocities spike several-fold | `/clock` was counted as `steps × dt`. A rendered step advances physics several times | Use `world.current_time` |
+| 55 | Every Isaac lidar beam reads 0.05 m (the minimum) | The ray origin is **inside the convex hull** of the lidar housing and body | Disable every collision except feet (`end_*`) and fingers. This matches Gazebo and MuJoCo |
+| 56 | Joint gains passed to `make_usd.py` have no effect | The 5.1 importer hard-codes acceleration drives with stiffness 625 and damping 0. USD angular gains are also **per degree** | Override with DriveAPI at run time; multiply rad-based values by π/180 |
+| 57 | In Isaac the robot falls on its side 2 s after it starts walking | The URDF leg torque limit is 1 N·m. The real HX-35HM is 35 kg·cm ≈ 3.43 N·m | Set leg `maxForce` to the real value (`isaac.yaml` `leg_max_force`) |
+| 58 | The Isaac robot turns under a straight command (125° in 15 s) | Full-link convex hulls catch the ground; front leg joints were pushed more than 1 rad off their commands | Same fix as 55. It now walks straight (y error within 5 mm) |
+| 59 | I spent a long time suspecting the scan orientation because the EKF "went the wrong way" | It was not the estimator — **the robot really was turning**. The log printed distance only, not direction | Before doubting the estimate, log the ground-truth x, y and yaw |
+| 60 | Disabling collisions on instanced prims dies with `Iterator points to expired instance proxy` | You cannot edit inside an instance, and de-instancing while iterating removes the proxy being visited | Collect paths first → `SetInstanceable(False)` → edit by path |
 
 ---
 

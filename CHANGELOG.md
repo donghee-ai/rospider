@@ -65,10 +65,15 @@ related: [doc-rules]
   라이다 최소 거리만 0.02 대신 0.05 m다 — 시뮬에서는 라이다가 자기 하우징을 보기 때문이다.
   이 체인을 붙인 뒤 상태 추정 오차가 29% → **1.5%**로 좋아졌다
 - 원격 화면 보기 가이드 (2-우리가한것/실행방법/ko·en/REMOTE.md) — noVNC로 브라우저에서 시뮬 화면 확인
-
-### Added
 - Isaac Sim 5.1 이식 — 5.x 임포터 API 지원, Isaac 내장 3.11용 rclpy로 ROS 연결, 방 월드·IMU·라이다
-  450빔·`/clock`·`/joint_states` 발행. 걷기 O. 상태 추정은 방향이 어긋나 미완
+  450빔·`/clock`·`/joint_states` 발행. 0.94 m 직진, 같은 상태 추정 런치로 EKF 오차 −3.7%
+- `isaac_sim.sh usd` — URDF → USD 한 줄
+- Isaac 로그에 참값 x·y·yaw
+
+### Fixed
+- Isaac: 직진 명령에 돌던 것 — 발·손가락 말고 충돌을 끈다 (Gazebo·MuJoCo와 같은 구성)
+- Isaac: 임포터가 무시한 관절 게인을 실행 때 덮어쓴다 (MuJoCo와 같은 값, °당 단위 변환)
+- Isaac: 다리 토크 상한을 URDF 1 N·m 대신 실기체 HX-35HM 3.43 N·m로
 - MuJoCo 센서 — IMU(50 Hz), 라이다 450빔(10 Hz, `mj_multiRay`), Gazebo와 같은 토픽 이름.
   `make_mjcf.py --world`로 Gazebo 방 월드를 그대로 읽어 넣는다. 같은 상태 추정 런치로 EKF 오차 +5.1%
 - 자율주행 — SLAM 지도(`maps/room`) + Nav2(공식 설정, DWB). 1.13 m를 가서 목표 10 cm 안 도착,

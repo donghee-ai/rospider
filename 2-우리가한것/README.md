@@ -3,7 +3,7 @@ id: index-ours
 title: 우리가 해 본 것
 type: index
 status: active
-updated: 2026-09-22
+updated: 2026-09-23
 tags: [experiment, simulation, record]
 related: [index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007]
 ---
@@ -17,17 +17,22 @@ related: [index-root, index-follow, index-sources, doc-facts, guide-simulation-k
 
 | 항목 | 규칙 |
 | --- | --- |
-| 파일 이름 | `EXP-0001-짧은-제목.md` |
+| 파일 이름 | `실험-0001-짧은제목.md` |
 | `id` | `exp-0001` |
 | 번호 | 한 번 매기면 바꾸지 않는다 |
-| 양식 | [TEMPLATE.md](TEMPLATE.md) |
+| 양식 | [양식.md](양식.md) |
 
 ## 목록
 
 | # | 무엇 | 결과 | 상태 |
 | --- | --- | --- | --- |
-| [0001](EXP-0001-sim-bringup.md) | 공식 URDF로 시뮬레이터 3종 브링업 | 세 시뮬 모두 관절 29개 일치, 보행·WASD 동작 | 완료 |
-| [0002](EXP-0002-state-estimation.md) | 실기체와 같은 센서 체인으로 상태 추정·SLAM | EKF 오차 +1.5%, 24.6×24.4 m 지도 | 완료 |
+| [0001](실험-0001-시뮬3종.md) | 공식 URDF로 시뮬레이터 3종 브링업 | 세 시뮬 모두 관절 29개 일치, 보행·WASD 동작 | 완료 |
+| [0002](실험-0002-상태추정.md) | 실기체와 같은 센서 체인으로 상태 추정·SLAM | EKF 오차 +1.5%, 24.6×24.4 m 지도 | 완료 |
+| [0003](실험-0003-22.04이식.md) | 22.04 / Humble / Fortress로 이식 | 충돌 단순화로 실시간 계수 0.003 → 0.99 | 완료 |
+| [0004](실험-0004-팔IK와파지.md) | 팔 역기구학과 블록 파지 | 집어 옮기기, 3층 쌓기 | 완료 |
+| [0005](실험-0005-자율주행.md) | 자율주행 (SLAM 지도 + Nav2) | 목표 10 cm 안 도착. 느리다 | 동작 확인 |
+| [0006](실험-0006-무조코센서.md) | MuJoCo에 센서·방·상태 추정 | EKF 오차 +5.1% | 완료 |
+| [0007](실험-0007-아이작51.md) | Isaac Sim 5.1로 이식 | 0.94 m 직진, EKF 오차 −3.7%. 팔은 아직 | 다리·센서 완료 |
 
 자세한 절차는 [2-우리가한것/실행방법/ko/SIMULATION.md](../2-우리가한것/실행방법/ko/SIMULATION.md), 확인된 사실은
-[3-사실과출처/14-findings](../3-사실과출처/확인한사실.md)에 있다. 여기에는 **무엇을 왜 해 봤고 무엇을 알았는지**만 적는다.
+[3-사실과출처/확인한사실.md](../3-사실과출처/확인한사실.md)에 있다. 여기에는 **무엇을 왜 해 봤고 무엇을 알았는지**만 적는다.

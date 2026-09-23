@@ -188,11 +188,31 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 ```bash
 # [호스트] 이미지 빌드 (한 번, 30~60분)
 cd ~/project_2026/rospider/docker && ./run.sh isaac-build
+
+# [호스트] URDF → USD (한 번, 몇 분). 원본 URDF를 그대로 쓴다
+cd ~/project_2026/rospider && ./ws/src/rospider_sim/tools/isaac_sim.sh usd
+
+# [호스트] IK 서버 + Isaac 창 (방 월드·IMU·라이다 포함). "준비됐다"까지 2분쯤
+./ws/src/rospider_sim/tools/isaac_sim.sh start
+
+# [호스트] 보행 노드 + WASD
+./ws/src/rospider_sim/tools/isaac_sim.sh drive
 ```
 
-**지금 상태**: 이미지는 되고(Python 3.11 venv + Isaac 5.1.0.0), **로봇 조종은 아직 22.04로 못 옮겼다.**
-예전(24.04)에는 Isaac 파이썬과 ROS가 둘 다 3.12라 `isaac_teleop.py`가 rclpy를 바로 썼는데,
-지금은 Isaac 3.11 ↔ ROS 3.10이라 막힌다. Isaac의 ROS 2 브리지 확장으로 옮겨야 한다.
+Isaac이 내는 토픽은 Gazebo·MuJoCo와 같다: `/clock`, `/joint_states`, `/imu_corrected`(50 Hz), `/scan_raw`(450빔).
+그래서 상태 추정은 Gazebo 절의 `localization.launch.py`를 그대로 쓴다 (`use_sim_time:=true`).
+
+```bash
+# [컨테이너] 상태 추정 (Isaac을 띄운 뒤)
+cd /home/dev/ws && source install/setup.bash
+xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
+ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf --ros-args -p use_sim_time:=true &
+ros2 launch rospider_sim localization.launch.py rviz:=false
+```
+
+**잘 되는 것**: 걷기(직진 시 y 오차 5 mm 이내), 방, IMU·라이다, EKF.
+**아직 안 되는 것**: 팔·그리퍼 (PhysX가 mimic 관절에 유한 한계를 요구한다).
+참값은 Isaac 로그 한 줄에 `x, y, yaw`로 찍힌다 (`docker logs -f rospider-isaac-gui`).
 
 ---
 
@@ -201,4 +221,4 @@ cd ~/project_2026/rospider/docker && ./run.sh isaac-build
 | 증상 | 볼 곳 |
 | --- | --- |
 | 시뮬이 CPU 100%로 멈춘 것 같다 | [5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — 충돌 메시 |
-| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (50건) |
+| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (60건) |

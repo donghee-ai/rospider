@@ -3,7 +3,7 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-09-21
+updated: 2026-09-23
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim]
 ---
@@ -676,6 +676,16 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 48 | Fortress 센서가 `Couldn't open X display`로 죽는다 | SSH 세션은 `DISPLAY`가 비어 있다. Fortress 센서 렌더링은 X가 필요하다 | compose에 `DISPLAY=${DISPLAY:-:0}` |
 | 49 | EGL dri2 생성 실패 뒤 서버가 멈춘다 | `<render_engine>ogre2</render_engine>`. Fortress 기본 월드도 `ogre`를 쓴다 | `ogre`로 바꾼다 |
 | 50 | 충돌 단순화 스크립트를 붙였더니 launch가 `executed command showed stderr output`으로 죽는다 | `Command()`는 stderr가 한 줄만 있어도 실패로 본다 (11번과 같은 함정) | 진행 메시지를 `--verbose`로 돌리고 기본은 조용히 간다 |
+| 51 | `pip install isaacsim==5.1.0`이 버전을 못 찾는다 | Isaac 5.1은 **Python 3.11** 전용이다. 22.04 기본은 3.10 | deadsnakes PPA로 3.11 venv를 만든다 (`Dockerfile.isaac`) |
+| 52 | Isaac 안에서 `import rclpy`가 3.10용 확장 모듈을 읽다 죽는다 | 베이스 이미지(osrf/ros) **entrypoint가 시스템 ROS를 source**해 PYTHONPATH에 3.10 rclpy가 먼저 잡힌다 | `--entrypoint /bin/bash` + Isaac이 가져온 3.11용 Humble rclpy(`isaacsim.ros2.bridge/humble`)를 `LD_LIBRARY_PATH`로 |
+| 53 | Isaac 라이다가 900빔이고, 아무것도 없는 방향이 12 m 벽처럼 보인다 | PhysX 라이다 깊이가 (수평 450, 수직 2)로 온다. 무반사는 최대 거리로 채운다 | 한 줄만 쓰고, 최대 거리 값은 무한대로 바꾼다 |
+| 54 | Isaac에서 보행이 느리고 rf2o 속도가 몇 배로 튄다 | `/clock`을 `스텝 수 × dt`로 셌다. 화면 그리는 스텝은 물리를 여러 번 진행한다 | `world.current_time`을 쓴다 |
+| 55 | Isaac 라이다 전 빔이 0.05 m (최소 거리) | 광선 원점이 라이다 하우징·몸통 **볼록 껍질 안**이다 | 발(`end_*`)·손가락 말고는 충돌을 끈다. Gazebo·MuJoCo와 같은 구성이 된다 |
+| 56 | `make_usd.py`에 준 관절 게인이 안 먹는다 | 5.1 임포터가 강성 625·감쇠 0의 acceleration 드라이브로 박는다. 게다가 USD 각 게인은 **°당** 단위다 | 실행 때 DriveAPI로 덮어쓴다. rad 기준 값에 π/180을 곱한다 |
+| 57 | Isaac에서 걷기 시작 2초 만에 옆으로 넘어진다 | URDF 다리 토크 상한이 1 N·m다. 실기체 HX-35HM은 35 kg·cm ≈ 3.43 N·m | 다리 `maxForce`를 실기체 값으로 (`isaac.yaml` `leg_max_force`) |
+| 58 | 직진 명령에 Isaac 로봇이 돈다 (15초에 125°) | 전 링크 볼록 껍질이 바닥에 걸려 앞다리 관절이 명령에서 1 rad 넘게 밀렸다 | 55번과 같은 조치. 곧게 걷는다 (y 오차 5 mm 이내) |
+| 59 | EKF가 "반대로 간다"고 한참 스캔 방향만 의심했다 | 추정기가 아니라 **로봇이 실제로 돌고 있었다**. 로그에 이동 거리만 찍고 방향은 안 찍었다 | 추정을 의심하기 전에 참값의 x·y·yaw부터 찍는다 |
+| 60 | 인스턴스 prim의 충돌을 끄려다 `Iterator points to expired instance proxy`로 죽는다 | 인스턴스 안쪽은 못 고친다. 순회하면서 인스턴스를 풀면 순회 중인 프록시가 사라진다 | 경로를 먼저 모으고 → `SetInstanceable(False)` → 그 경로로 고친다 |
 
 ---
 

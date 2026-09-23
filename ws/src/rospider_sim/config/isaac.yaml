@@ -8,10 +8,17 @@ isaac:
   fix_base: false        # true면 몸통이 공중에 고정된다. 보행·균형 볼 때는 false
 
   # 관절 드라이브. 기본값 그대로 두면 팔이 흐느적거리거나 발진한다.
-  # 실측이 아니라 조절값이다.
+  # 실측이 아니라 조절값이다. 단위는 rad 기준(N·m/rad, N·m·s/rad)이고
+  # isaac_teleop.py가 USD 단위(°당)로 바꿔 넣는다. MuJoCo 다리 값(kp 20, damping 0.5)과 같게 둔다.
+  # 5.1 임포터는 이 값을 무시한다 (강성 625·감쇠 0 acceleration으로 박는다) — 그래서 실행 때 덮어쓴다
   drive:
-    stiffness: 400.0
-    damping: 40.0
+    type: force
+    stiffness: 20.0
+    damping: 0.5
+    # 다리 토크 상한 (N·m). URDF는 1 N·m로 적혀 있지만 실기체 서보 HX-35HM은
+    # 35 kg·cm ≈ 3.43 N·m다 (3-사실과출처/확인한사실.md). 실기체 값을 쓴다.
+    # 1로 두면 걷기 시작 2초 만에 옆으로 넘어졌다
+    leg_max_force: 3.43
 
   # 바닥 마찰. Isaac 기본값 0.5는 Gazebo(1.0)보다 미끄러워 걸음이 밀린다.
   ground_friction: 1.0

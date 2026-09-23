@@ -188,11 +188,31 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 ```bash
 # [host] build the image (once, 30–60 min)
 cd ~/project_2026/rospider/docker && ./run.sh isaac-build
+
+# [host] URDF → USD (once, a few minutes). Uses the original URDF as is
+cd ~/project_2026/rospider && ./ws/src/rospider_sim/tools/isaac_sim.sh usd
+
+# [host] IK server + Isaac window (room world, IMU, lidar). About 2 min until "ready"
+./ws/src/rospider_sim/tools/isaac_sim.sh start
+
+# [host] gait node + WASD
+./ws/src/rospider_sim/tools/isaac_sim.sh drive
 ```
 
-**Current state**: the image works (Python 3.11 venv + Isaac 5.1.0.0), but **robot control is not yet ported to 22.04.**
-On 24.04 both Isaac and ROS used Python 3.12, so `isaac_teleop.py` imported rclpy directly;
-now it is Isaac 3.11 vs ROS 3.10. It has to move to Isaac's ROS 2 bridge extension.
+Isaac publishes the same topics as Gazebo and MuJoCo: `/clock`, `/joint_states`, `/imu_corrected` (50 Hz), `/scan_raw` (450 beams).
+So state estimation reuses `localization.launch.py` from the Gazebo section (`use_sim_time:=true`).
+
+```bash
+# [container] state estimation (after Isaac is up)
+cd /home/dev/ws && source install/setup.bash
+xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
+ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf --ros-args -p use_sim_time:=true &
+ros2 launch rospider_sim localization.launch.py rviz:=false
+```
+
+**Works**: walking (y error within 5 mm when going straight), room, IMU, lidar, EKF.
+**Not yet**: arm and gripper (PhysX requires finite limits on mimic joints).
+Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f rospider-isaac-gui`).
 
 ---
 
@@ -201,4 +221,4 @@ now it is Isaac 3.11 vs ROS 3.10. It has to move to Isaac's ROS 2 bridge extensi
 | Symptom | Look at |
 | --- | --- |
 | The sim seems frozen at 100% CPU | [5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — collision meshes |
-| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (50 entries) |
+| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (60 entries) |

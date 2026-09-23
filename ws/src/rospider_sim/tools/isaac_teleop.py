@@ -154,6 +154,29 @@ def main(argv=None):
     robot = SingleArticulation(prim_path=find_articulation_root(stage), name='rospider')
     world.scene.add(robot)          # reset 전에 등록해야 물리 백엔드가 붙는다
 
+    # 충돌은 발(end_*)과 손가락만 남긴다 — Gazebo·MuJoCo(make_sim_urdf.py)와 같은 구성이다.
+    # 전 링크 볼록 껍질을 두면 걸을 때 앞다리 관절이 명령에서 1 rad 넘게 밀리고
+    # 직진 명령에 몸이 돌았다 (15초에 125°). 끄고 나니 곧게 걷는다. 라이다 하우징 껍질도 여기서 꺼진다 (광선 원점이 그 안에 있어 전 빔이
+    # 0.05 m로 막혔다). 인스턴스 안쪽은 못 고치므로 경로를 먼저 모으고 인스턴스를 푼 뒤 끈다
+    from pxr import Usd, UsdPhysics
+    keep = ('end_', 'l_link', 'r_link', 'l_in_link', 'l_out_link', 'r_in_link', 'r_out_link')
+    robot_root = stage.GetDefaultPrim()
+    hits = [p for p in Usd.PrimRange(robot_root, Usd.TraverseInstanceProxies())
+            if p.HasAPI(UsdPhysics.CollisionAPI)
+            and not p.GetPath().pathString.split('/')[2].startswith(keep)]
+    off = [p.GetPath() for p in hits]
+    owners = set()
+    for p in hits:
+        while p.IsInstanceProxy():
+            p = p.GetParent()
+        if p.IsInstance():
+            owners.add(p.GetPath())
+    for path in owners:
+        stage.GetPrimAtPath(path).SetInstanceable(False)
+    for path in off:
+        UsdPhysics.CollisionAPI(stage.GetPrimAtPath(path)).CreateCollisionEnabledAttr(False)
+    print(f'충돌 {len(off)}개 끔, 발·손가락만 남김', flush=True)
+
     # 센서 — Gazebo·MuJoCo와 같은 사양이다 (실기체 LD19 450점, IMU 50 Hz)
     sensors = {}
     if not args.no_sensors:
@@ -179,6 +202,23 @@ def main(argv=None):
             lidar.add_azimuth_data_to_frame()
             sensors['lidar'] = lidar
         print(f'센서: IMU {"O" if imu_prim else "X"}, 라이다 {"O" if lidar_prim else "X"}', flush=True)
+
+    # 5.1 임포터는 우리 게인(default_drive_strength 등)을 무시하고 강성 625·감쇠 0의
+    # acceleration 드라이브를 박는다. MuJoCo와 같은 게인이 되도록 isaac.yaml 값으로 덮어쓴다.
+    # 다리 maxForce는 URDF(1 N·m) 대신 실기체 서보 사양을 쓴다
+    from pxr import UsdPhysics as _P
+    drives = 0
+    for prim in stage.Traverse():
+        if prim.IsA(_P.RevoluteJoint) and prim.HasAPI(_P.DriveAPI, 'angular'):
+            drive = _P.DriveAPI.Get(prim, 'angular')
+            drive.GetTypeAttr().Set(cfg['drive'].get('type', 'force'))
+            # USD 각 드라이브 게인은 °당 값이다. rad 기준 설정값에 π/180을 곱한다
+            drive.GetStiffnessAttr().Set(float(cfg['drive']['stiffness']) * math.pi / 180)
+            drive.GetDampingAttr().Set(float(cfg['drive']['damping']) * math.pi / 180)
+            if prim.GetName().startswith(('coxa_', 'femur_', 'tibla_')):
+                drive.GetMaxForceAttr().Set(float(cfg['drive']['leg_max_force']))
+            drives += 1
+    print(f'드라이브 {drives}개: {cfg["drive"]}', flush=True)
 
     world.reset()
     for sensor in sensors.values():
@@ -326,13 +366,15 @@ def main(argv=None):
             world.step(render=(not args.headless) and step % render_every == 0)
             step += 1
             if step % 400 == 0:       # 2초마다 한 줄
-                position, _ = robot.get_world_pose()
+                position, quat = robot.get_world_pose()     # quat = (w, x, y, z)
+                w, qx, qy, qz = map(float, quat)
+                yaw = math.degrees(math.atan2(2 * (w * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz)))
                 if look_at:
                     look_at(position)
                 moved = float(np.linalg.norm(position[:2] - start[:2]))
                 now = time.time()
                 print(f'{step * cfg["physics"]["dt"]:6.1f}s  높이 {position[2]:.3f} m  '
-                      f'이동 {moved:.3f} m  명령 {state["count"]}건  '
+                      f'이동 {moved:.3f} m (x {position[0]:+.3f}, y {position[1]:+.3f}, yaw {yaw:+.0f}°)  명령 {state["count"]}건  '
                       f'실시간계수 {400 * cfg["physics"]["dt"] / (now - wall):.2f}', flush=True)
                 wall = now
     except KeyboardInterrupt:
