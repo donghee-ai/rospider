@@ -15,8 +15,8 @@ isaac:
     type: force
     stiffness: 20.0
     damping: 0.5
-    # 다리 토크 상한 (N·m). URDF는 1 N·m로 적혀 있지만 실기체 서보 HX-35HM은
-    # 35 kg·cm ≈ 3.43 N·m다 (docs/3-사실과출처/확인한사실.md). 실기체 값을 쓴다.
+    # 다리 토크 상한 (N·m). URDF는 1 N·m로 적혀 있지만 실기체 서보 HX-35H는
+    # 정지 최대 35 kg·cm ≈ 3.43 N·m (회전 25 kg·cm) (docs/3-사실과출처/확인한사실.md)
     # 1로 두면 걷기 시작 2초 만에 옆으로 넘어졌다
     leg_max_force: 3.43
     # 팔(joint1~5)만 따로. 다리와 같은 20으로 두면 팔이 중력만큼 0.2 rad

@@ -52,3 +52,6 @@ rosbag2_*/
 .env
 *.pem
 *_token*
+
+# 브라우저 자동화 도구(Playwright MCP) 로그
+.playwright-mcp/

@@ -682,7 +682,7 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 54 | Isaac에서 보행이 느리고 rf2o 속도가 몇 배로 튄다 | `/clock`을 `스텝 수 × dt`로 셌다. 화면 그리는 스텝은 물리를 여러 번 진행한다 | `world.current_time`을 쓴다 |
 | 55 | Isaac 라이다 전 빔이 0.05 m (최소 거리) | 광선 원점이 라이다 하우징·몸통 **볼록 껍질 안**이다 | 발(`end_*`)·손가락 말고는 충돌을 끈다. Gazebo·MuJoCo와 같은 구성이 된다 |
 | 56 | `make_usd.py`에 준 관절 게인이 안 먹는다 | 5.1 임포터가 강성 625·감쇠 0의 acceleration 드라이브로 박는다. 게다가 USD 각 게인은 **°당** 단위다 | 실행 때 DriveAPI로 덮어쓴다. rad 기준 값에 π/180을 곱한다 |
-| 57 | Isaac에서 걷기 시작 2초 만에 옆으로 넘어진다 | URDF 다리 토크 상한이 1 N·m다. 실기체 HX-35HM은 35 kg·cm ≈ 3.43 N·m | 다리 `maxForce`를 실기체 값으로 (`isaac.yaml` `leg_max_force`) |
+| 57 | Isaac에서 걷기 시작 2초 만에 옆으로 넘어진다 | URDF 다리 토크 상한이 1 N·m다. 실기체 HX-35H은 35 kg·cm ≈ 3.43 N·m | 다리 `maxForce`를 실기체 값으로 (`isaac.yaml` `leg_max_force`) |
 | 58 | 직진 명령에 Isaac 로봇이 돈다 (15초에 125°) | 전 링크 볼록 껍질이 바닥에 걸려 앞다리 관절이 명령에서 1 rad 넘게 밀렸다 | 55번과 같은 조치. 곧게 걷는다 (y 오차 5 mm 이내) |
 | 59 | EKF가 "반대로 간다"고 한참 스캔 방향만 의심했다 | 추정기가 아니라 **로봇이 실제로 돌고 있었다**. 로그에 이동 거리만 찍고 방향은 안 찍었다 | 추정을 의심하기 전에 참값의 x·y·yaw부터 찍는다 |
 | 60 | 인스턴스 prim의 충돌을 끄려다 `Iterator points to expired instance proxy`로 죽는다 | 인스턴스 안쪽은 못 고친다. 순회하면서 인스턴스를 풀면 순회 중인 프록시가 사라진다 | 경로를 먼저 모으고 → `SetInstanceable(False)` → 그 경로로 고친다 |
@@ -726,7 +726,7 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | --- | --- |
 | `<gazebo>` 태그, 센서, 다리용 `ros2_control`이 **하나도 없다** | Gazebo에 그냥 띄우면 모델만 뜨고 아무것도 안 움직인다. 래퍼가 필요하다 |
 | 공식 `ros2_control`은 팔 5축 + 그리퍼 1축짜리 `mock_components`뿐이다 | 다리 18축은 우리가 정의해야 한다 |
-| 질량 합계가 1.662 kg이다. 공시는 3.2 kg("Product weight, Ultimate Kit") | 그대로 비교할 수 없다. URDF에는 **배터리·컨트롤러 링크가 없고**, 다리 서보 18개(HX-35HM 71 g × 18 = 1.278 kg)보다 다리 전체 질량(0.424 kg)이 가볍다. 물리 결과를 실제 성능으로 말하면 안 된다 |
+| 질량 합계가 1.662 kg이다. 공시는 3.2 kg("Product weight, Ultimate Kit") | 그대로 비교할 수 없다. URDF에는 **배터리·컨트롤러 링크가 없고**, 다리 서보 18개(HX-35H 52 g × 18 = 0.936 kg)보다 다리 전체 질량(0.424 kg)이 가볍다. 물리 결과를 실제 성능으로 말하면 안 된다 |
 | 다리 관절 토크 상한이 1 N·m, 팔은 1000 N·m로 적혀 있다 | 형식적인 값이다. 조절이 필요하다 |
 | 충돌 메시가 시각 메시와 같다. 삼각형 158만 개 | 물리 계산이 무겁다. 느리면 단순화해야 한다 |
 | 메시 경로가 `package://`가 아니라 `file://` 절대경로다 | MuJoCo는 `file://`를 못 읽는다. 벗겨야 한다 |

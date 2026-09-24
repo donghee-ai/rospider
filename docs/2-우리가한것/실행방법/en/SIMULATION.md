@@ -693,7 +693,7 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 54 | Walking is slow in Isaac and rf2o velocities spike several-fold | `/clock` was counted as `steps × dt`. A rendered step advances physics several times | Use `world.current_time` |
 | 55 | Every Isaac lidar beam reads 0.05 m (the minimum) | The ray origin is **inside the convex hull** of the lidar housing and body | Disable every collision except feet (`end_*`) and fingers. This matches Gazebo and MuJoCo |
 | 56 | Joint gains passed to `make_usd.py` have no effect | The 5.1 importer hard-codes acceleration drives with stiffness 625 and damping 0. USD angular gains are also **per degree** | Override with DriveAPI at run time; multiply rad-based values by π/180 |
-| 57 | In Isaac the robot falls on its side 2 s after it starts walking | The URDF leg torque limit is 1 N·m. The real HX-35HM is 35 kg·cm ≈ 3.43 N·m | Set leg `maxForce` to the real value (`isaac.yaml` `leg_max_force`) |
+| 57 | In Isaac the robot falls on its side 2 s after it starts walking | The URDF leg torque limit is 1 N·m. The real HX-35H is 35 kg·cm ≈ 3.43 N·m | Set leg `maxForce` to the real value (`isaac.yaml` `leg_max_force`) |
 | 58 | The Isaac robot turns under a straight command (125° in 15 s) | Full-link convex hulls catch the ground; front leg joints were pushed more than 1 rad off their commands | Same fix as 55. It now walks straight (y error within 5 mm) |
 | 59 | I spent a long time suspecting the scan orientation because the EKF "went the wrong way" | It was not the estimator — **the robot really was turning**. The log printed distance only, not direction | Before doubting the estimate, log the ground-truth x, y and yaw |
 | 60 | Disabling collisions on instanced prims dies with `Iterator points to expired instance proxy` | You cannot edit inside an instance, and de-instancing while iterating removes the proxy being visited | Collect paths first → `SetInstanceable(False)` → edit by path |
@@ -737,7 +737,7 @@ Facts confirmed by opening the official URDF.
 | --- | --- |
 | There is **not a single** `<gazebo>` tag, sensor, or leg `ros2_control` block | Spawning it in Gazebo gives you a model that does nothing. A wrapper is required |
 | The official `ros2_control` is `mock_components` for 5 arm joints + 1 gripper joint only | We have to define the 18 leg joints ourselves |
-| Total mass is 1.662 kg; the published figure is 3.2 kg ("Product weight, Ultimate Kit") | Not directly comparable. The URDF has **no battery and no controller link**, and the whole leg mass (0.424 kg) is lighter than the 18 leg servos alone (HX-35HM, 71 g × 18 = 1.278 kg). Do not present physics results as real performance |
+| Total mass is 1.662 kg; the published figure is 3.2 kg ("Product weight, Ultimate Kit") | Not directly comparable. The URDF has **no battery and no controller link**, and the whole leg mass (0.424 kg) is lighter than the 18 leg servos alone (HX-35H, 52 g × 18 = 0.936 kg). Do not present physics results as real performance |
 | Leg joint effort limits are 1 N·m; the arm is 1000 N·m | Placeholder values. They need tuning |
 | Collision meshes are the visual meshes: 1.58M triangles | Physics is heavy. Simplify if it runs slow |
 | Mesh paths are absolute `file://` URIs, not `package://` | MuJoCo cannot read `file://`. It has to be stripped |
