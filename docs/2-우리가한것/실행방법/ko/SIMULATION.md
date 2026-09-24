@@ -548,7 +548,7 @@ EKF가 rf2o보다 낫다. IMU의 yaw가 방향을 잡아 주기 때문이다.
 | `/scan` | 필터 통과분 (0.2~15 m, 앞 240°) | 10 Hz | `lidar_frame` |
 | `/imu_corrected` | IMU 원본 (실기체의 보정 출력 자리) | 50 Hz | `imu_link` |
 | `/imu` | madgwick 필터 결과 | 50 Hz | `imu_link` |
-| `/depth_cam/rgb/image_raw` | 컬러 640×480 | 15 Hz | `depth_cam_link` |
+| `/depth_cam/rgb/image_raw` | 컬러 640×400, 수평 71° | 15 Hz | `depth_cam_link` |
 | `/depth_cam/depth/points` | 포인트클라우드 | 15 Hz | `depth_cam_link` |
 | `/odom_rf2o` | 라이다 오도메트리 | 5 Hz | `odom` |
 | `/odom` | **EKF 추정** | 30 Hz | `odom` |
@@ -561,7 +561,7 @@ EKF가 rf2o보다 낫다. IMU의 yaw가 방향을 잡아 주기 때문이다.
 | 각도 크롭 | 드라이버가 120~240°를 버린다 (`enable_angle_crop_func`) | `laser_filters`에서 같은 구간을 버린다 |
 | 거리 필터 | `laser_filters` 0.2~15 m | 같은 설정 파일 |
 | IMU | `ros_robot_controller`가 0.02초마다 발행 (50 Hz) | 50 Hz |
-| 깊이 카메라 | Aurora930, RGB 15 fps (해상도는 **미확인**) | 640×480 15 fps |
+| 깊이 카메라 | Aurora930, 640×400, 수평 71°, 5~15 fps, 깊이 **30~300 cm** (설명서·위키) | 같음 (2026-09-25부터). 센서 렌더러는 **ogre2** — ogre는 빈 장면만 냈다 (막힌 곳 90) |
 
 **딱 한 군데만 실기체와 다르다.** 라이다 최소 거리를 0.02가 아니라 **0.05 m**로 뒀다.
 시뮬에서는 라이다가 **자기 하우징**(반경 약 3 cm)을 보기 때문이다 — 450빔 중 204개가
