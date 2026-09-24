@@ -38,6 +38,10 @@ import numpy as np
 # 원본 삼각형 중 남길 비율과 메시당 최소 삼각형 수
 DEFAULT_KEEP_RATIO: Final[float] = 0.02
 MIN_TRIANGLES: Final[int] = 100
+# 이보다 작은 메시는 줄이지 않는다 (손가락·손목 등 9개, 삼각형 1.6만 개).
+# 줄이면 닫힌 면에 구멍이 나서 (손가락 모서리 닫힘 83~89%) 손가락이 블록
+# 안으로 5 mm씩 파고들고 마찰로 못 들었다
+KEEP_BELOW: Final[int] = 6000
 DEFAULT_FOOT_RADIUS: Final[float] = 0.012
 # --feet-only에서 충돌을 남길 링크 (그리퍼 손가락)
 FINGER_LINKS: Final = frozenset(
@@ -104,6 +108,8 @@ def simplify(triangles: np.ndarray, keep_ratio: float) -> np.ndarray:
 		np.round(triangles.reshape(-1, 3), 9), axis=0, return_inverse=True
 	)
 	faces = faces.reshape(-1, 3)
+	if len(faces) <= KEEP_BELOW:
+		return triangles
 	target = max(MIN_TRIANGLES, int(len(faces) * keep_ratio))
 	if target >= len(faces):
 		return triangles
@@ -131,7 +137,8 @@ def simplify_collision(collision: ET.Element, keep_ratio: float) -> int:
 		return 0
 	source = pathlib.Path(filename[len('file://'):])
 	key = hashlib.sha1(
-		f'{source}:{source.stat().st_mtime_ns}:{keep_ratio}'.encode()
+		f'{source}:{source.stat().st_mtime_ns}:{keep_ratio}:{KEEP_BELOW}'.
+		encode()
 	).hexdigest()[:12]
 	cached = CACHE_DIR / f'{source.stem}_{key}.stl'
 	if not cached.exists():
@@ -142,17 +149,18 @@ def simplify_collision(collision: ET.Element, keep_ratio: float) -> int:
 
 def selftest() -> None:
 	"""촘촘한 평면을 줄여도 크기가 그대로인지, STL 왕복이 맞는지 본다."""
-	# 1 m × 1 m 평면을 40×40 칸으로 나눈 삼각형 3200개
-	grid = np.linspace(0.0, 1.0, 41)
+	# 1 m × 1 m 평면을 60×60 칸으로 나눈 삼각형 7200개
+	grid = np.linspace(0.0, 1.0, 61)
 	triangles = []
-	for i in range(40):
-		for j in range(40):
+	for i in range(60):
+		for j in range(60):
 			a, b = (grid[i], grid[j], 0), (grid[i + 1], grid[j], 0)
 			c, d = (grid[i + 1], grid[j + 1], 0), (grid[i], grid[j + 1], 0)
 			triangles += [(a, b, c), (a, c, d)]
 	triangles = np.array(triangles)
 	reduced = simplify(triangles, 0.05)
-	assert len(reduced) <= 3200 * 0.05 + 10, len(reduced)
+	assert len(reduced) <= 7200 * 0.05 + 10, len(reduced)
+	assert len(simplify(triangles[:KEEP_BELOW], 0.05)) == KEEP_BELOW  # 작은 메시
 	flat = reduced.reshape(-1, 3)
 	assert np.allclose(flat.min(axis=0), [0, 0, 0], atol=1e-6)
 	assert np.allclose(flat.max(axis=0), [1, 1, 0], atol=1e-6)  # 모서리 유지
