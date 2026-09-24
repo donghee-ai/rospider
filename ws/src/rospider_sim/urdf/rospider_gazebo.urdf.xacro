@@ -117,6 +117,12 @@
   <xacro:graspable model="jenga_0"/>
   <xacro:graspable model="jenga_1"/>
   <xacro:graspable model="jenga_2"/>
+  <xacro:graspable model="jenga_3"/>
+  <xacro:graspable model="jenga_4"/>
+  <xacro:graspable model="jenga_5"/>
+  <xacro:graspable model="jenga_6"/>
+  <xacro:graspable model="jenga_7"/>
+  <xacro:graspable model="jenga_8"/>
 
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">

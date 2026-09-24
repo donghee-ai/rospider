@@ -20,7 +20,7 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 | --- | --- |
 | `gait_node` | 삼각보행. `/cmd_vel` → 다리 18축 궤적. IK는 공식 `kinematics.so`(ARM64 IK 서버) |
 | `teleop_wasd_node` | WASD 키보드 → `/cmd_vel` |
-| `arm_pick_node` | 블록 하나를 집어 옮긴다 (9단계). IK는 `arm_ik.py` (URDF 해석해) |
+| `arm_pick_node` | 블록 하나를 집어 옮긴다 (13단계, 옆 이동은 안전 높이에서, 선택으로 밀어 붙이기). IK는 `arm_ik.py` (해석해 + URDF 순기구학 보정) |
 
 ### gait_node
 
@@ -54,7 +54,7 @@ ros2 param set /gait_node stance_feet_mm "[100.0, 200.0, -70.0, 0.0, 183.535, -7
 
 ### arm_pick_node
 
-- 구독: `/odom` (nav_msgs/Odometry, `use_odom:=true`일 때)
+- 구독: `/odom` (nav_msgs/Odometry, `use_odom:=true`일 때), `/joint_states` (쥠 판정)
 - 발행: `/arm_controller/joint_trajectory`, `/gripper_controller/joint_trajectory`
   (trajectory_msgs/JointTrajectory), `/rospider/<블록>/attach`·`detach` (std_msgs/Empty, 파지 보조)
 
@@ -62,11 +62,16 @@ ros2 param set /gait_node stance_feet_mm "[100.0, 200.0, -70.0, 0.0, 183.535, -7
 | --- | --- | --- |
 | `target`, `place` | — | 집을 곳·놓을 곳 블록 중심 (월드, m) |
 | `target_yaw`, `place_yaw` | 0.0 | 블록 긴 축 yaw (rad). 손목으로 맞춘다 |
-| `robot_xy`, `use_odom` | [0, 0], true | 로봇 위치를 직접 주거나 `/odom`에서 |
-| `base_height` | 0.065 | 서 있을 때 base_footprint 높이 (m) |
+| `robot_xy`, `robot_yaw`, `use_odom` | [0, 0], 0, true | 로봇 위치·방향을 직접 주거나 `/odom`에서 |
+| `base_height` | −0.048 | 서 있을 때 base_footprint 높이 (m, 공식 기본 자세) |
 | `tool_offset` | 0.082 | 손바닥 → 손가락 패드 (m) |
-| `grip_open`, `grip_close` | 0.0, −0.62 | 그리퍼 열림·닫힘 명령 |
-| `grasp_model`, `all_models` | `jenga_1`, 블록 셋 | 파지 보조 대상 |
+| `grasp_height` | 0.019 | 잡을 때 공구점을 블록 중심 위 (m). 닫힌 손끝이 블록 바닥 3.5 mm 위 |
+| `grip_open`, `grip_close`, `release_open` | 0.2, −0.25, −0.16 | 그리퍼 열기(44 mm)·닫기·놓기 명령. 표면 값은 `tools/gripper_geometry.py` |
+| `hold_margin` | 0.01 | 쥠 판정 — 안쪽 손가락 관절이 명령보다 덜 닫힌 양(rad)이 이보다 커야 파지 보조를 붙인다 |
+| `safe_height` | 0.08 | 옆으로 옮길 때 올리는 높이 (m) |
+| `push`, `push_from`, `push_to`, `push_height` | false, —, —, 0.012 | 놓은 뒤 밀기. 미는 **손가락 면**의 시작·끝 (월드) |
+| `grasp_model`, `all_models` | `jenga_1`, `jenga_0~8` | 파지 보조 대상 |
+| `use_sim_time` | false | 켜면 단계 사이를 시뮬 시계로 기다린다 (Gazebo에서 켤 것 — [이슈-0003](../../../docs/5-막힌것/이슈-0003-손가락-접촉이-시뮬을-느리게.md)) |
 
 ## 런치
 
@@ -86,7 +91,10 @@ Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
 
 | 파일 | 무엇 |
 | --- | --- |
-| `make_sim_urdf.py` | 충돌 형상을 발끝 구로 단순화 (Gazebo). 없으면 시뮬이 사실상 멈춘다 |
+| `make_sim_urdf.py` | 충돌 메시 삼각형 줄이기(작은 메시는 원본) + 팔·그리퍼 관절 한계를 실기체 서보 값으로 (Gazebo) |
+| `jenga_task.py` | 바닥 젠가 3층: 작업 자세·공급 더미 준비(`setup`), 9번 옮기기(`build`), 판정(`check`) |
+| `gripper_geometry.py` | 그리퍼 명령값별 손가락 표면 간격·손끝 깊이 (URDF 순기구학) |
+| `terrain_test.py` | 험지 시험장(`worlds/rospider_terrain.sdf`) 줄마다 걷기 판정 — 만들기만, 아직 안 돌림 |
 | `ik_server.py` | 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 |
 | `make_mjcf.py` · `mj_check.py` · `mj_view.py` · `mj_teleop.py` | MuJoCo: 변환·점검·뷰어·ROS 연결 |
 | `make_usd.py` · `isaac_check.py` · `isaac_teleop.py` · `isaac_sim.sh` | Isaac Sim 5.1: 변환·점검·ROS 연결·실행 |

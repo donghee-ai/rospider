@@ -35,7 +35,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 # 방 월드의 젠가 블록 (worlds/rospider_room.sdf, urdf의 파지 보조와 같은 이름)
-JENGA_BLOCKS: Final[tuple[str, ...]] = ('jenga_0', 'jenga_1', 'jenga_2')
+JENGA_BLOCKS: Final = tuple(f'jenga_{i}' for i in range(9))
 # 파지 보조 토픽 (우리가 만든 것이라 /rospider/ 아래)
 TOPIC_GRASP: Final[str] = '/rospider/{block}/{action}'
 # 스폰 직후 파지 보조를 푸는 시점 [s]
