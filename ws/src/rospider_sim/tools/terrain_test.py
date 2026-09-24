@@ -138,9 +138,14 @@ def judge(
 	오른 값으로 본다. 마지막 값만 보면 장애물 끝을 지나 내려온 뒤라 낮게 나왔다.
 	"""
 	x = max(sample[1] for sample in track)
+	# 기울기는 몸이 위 구간 끝(앞면 +0.65 m)에 닿기 전까지만 본다. 경사 위
+	# 평지가 0.6 m라 그 뒤로 걸어가면 17~21 cm 아래로 떨어져 뒤집혔다
+	end = next(
+		(i for i, s in enumerate(track) if s[1] > ON_TOP_X + 0.3), len(track)
+	)
 	tilt = max(
 		max(abs(math.degrees(r)), abs(math.degrees(p)))
-		for _, _, _, _, r, p, _ in track
+		for _, _, _, _, r, p, _ in track[:max(end, 1)]
 	)
 	on_top = [s[3] for s in track if ON_TOP_X <= s[1] <= ON_TOP_X + 0.3]
 	rise = (max(on_top) if on_top else track[-1][3]) - stance_z
@@ -166,7 +171,9 @@ def selftest() -> None:
 	# 올라갔다가 끝을 지나 내려와도 통과 (위에 있던 구간으로 본다)
 	assert judge(step, up + [(20, 1.6, 0, STANCE_Z, 0, 0, 0)])[0]
 	assert not judge(step, stuck)[0]
-	flipped = up + [(10, 0.9, 0, STANCE_Z + 0.03, 1.2, 0, 0)]
+	flipped = up[:1] + [(5, 0.7, 0, STANCE_Z + 0.03, 1.2, 0, 0)] + up[1:]
+	# 위 구간을 지나 떨어져 뒤집힌 것은 오르기 실패가 아니다
+	assert judge(step, up + [(20, 1.6, 0, STANCE_Z, 3.0, 0, 0)])[0]
 	assert not judge(step, flipped)[0]
 	assert len({lane.y for lane in LANES}) == len(LANES)  # 줄이 겹치지 않는다
 	print('selftest OK')

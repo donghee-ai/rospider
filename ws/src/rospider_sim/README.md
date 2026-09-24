@@ -109,6 +109,7 @@ Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
 | 파일 | 무엇 |
 | --- | --- |
 | `config/gait.yaml` | 보행 (`gait_node`) |
+| `config/gait_rough.yaml` | 험지 보행 (gait.yaml 뒤에 겹쳐 씀): 발 들기 45 mm, 주기 2.4 s |
 | `config/ros2_controllers.yaml` | leg(18) / arm(5) / gripper(6) / joint_state_broadcaster |
 | `config/lidar_filters.yaml`, `ekf.yaml`, `slam.yaml`, `nav2.yaml` | 공식 설정 (시뮬 조정은 파일 안에 표시) |
 | `config/mujoco.yaml`, `isaac.yaml` | 시뮬 도구용 (ROS 파라미터 파일 아님) |

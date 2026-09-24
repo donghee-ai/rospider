@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- 험지 보행 설정 `config/gait_rough.yaml` (발 들기 45 mm, 주기 2.4 s) — 시뮬 단 40 mm·계단 30 mm×3·경사 25° (실험-0010)
 - 팔 카메라 컬러 영상으로 블록 찾기(`tools/block_finder.py`)와 위치를 주지 않고 집기(`tools/vision_pick.py`) — 실험-0009
 - 실험-0008 (바닥 젠가 3층), 이슈-0003 (손가락 접촉이 시뮬을 30배 느리게), 막힌 곳 78~89 (ko·en)
 - 험지 시험장 `worlds/rospider_terrain.sdf`(단 20~60 mm, 계단 30 mm×3, 경사 10~25°)과 판정 도구 `tools/terrain_test.py`.

@@ -1,0 +1,10 @@
+# 험지 보행 — gait.yaml 뒤에 겹쳐 쓴다 (둘 다 공식 범위 안):
+#   ros2 run rospider_sim gait_node --ros-args \
+#     --params-file config/gait.yaml --params-file config/gait_rough.yaml
+# 시뮬 험지 시험(docs/2-우리가한것/실험-0010)에서 단 40 mm·계단 30 mm×3·경사 25°까지
+# 올랐다. 기본(발 들기 25 mm, 주기 1.6 s)은 단 20 mm·경사 20°까지. 평지 속도는
+# 63 → 52 mm/s로 느려진다.
+gait_node:
+  ros__parameters:
+    step_height_mm: 45.0       # 공식 범위 0~50. 단 앞면에 앞발이 걸리지 않게
+    cycle_seconds: 2.4         # 느리게 — 발이 단 위에 올라설 시간
