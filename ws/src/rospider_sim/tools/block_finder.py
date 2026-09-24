@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""팔 카메라 **컬러 영상**으로 바닥의 젠가 블록 위치·방향을 찾는다.
+
+깊이는 쓰지 않는다. 실기체 깊이 카메라(Aurora930)는 0.3 m 안을 못 재는데, 팔
+카메라와 작업 영역 거리는 관절 한계 안에서 최대 0.29 m다 (막힌 곳 91). 대신:
+
+1. 나무색 픽셀을 고른다 (R·G가 B보다 뚜렷이 큰 곳)
+2. 덩어리마다 윗면 픽셀(덩어리 안에서 밝은 쪽 — 위에서 빛을 받는다)을 고른다
+3. 각 픽셀의 광선을 카메라 자세(TF + 로봇 자세)로 월드에 옮겨 **블록 윗면
+   높이의 평면**과 만나는 점을 구한다
+4. 그 점들의 중심과 주축 → 블록 중심 (x, y), 긴 축 yaw
+5. 층을 모르면(더미) 1~MAX_LAYER층 높이를 다 해 보고 윗면이 75×25 mm에 가장
+   가깝게 나오는 층을 고른다 — 잘못된 높이로 옮기면 크기가 틀린다
+
+    python3 block_finder.py              # 한 장 찍어 찾은 블록을 찍는다
+    python3 block_finder.py --truth      # 시뮬 참값과 비교
+    python3 block_finder.py --selftest
+
+로봇 자세는 지금 Gazebo 참값이다 (jenga_task와 같다). 실기체라면 상태 추정으로.
+"""
+import argparse
+import math
+import sys
+from typing import Final, NamedTuple
+
+import numpy as np
+
+BLOCK_LENGTH: Final[float] = 0.075
+BLOCK_WIDTH: Final[float] = 0.025
+BLOCK_HEIGHT: Final[float] = 0.015
+TOPIC_IMAGE: Final[str] = '/depth_cam/rgb/image_raw'
+TOPIC_INFO: Final[str] = '/depth_cam/rgb/camera_info'
+CAMERA_FRAME: Final[str] = 'depth_cam_link'  # Gazebo 센서 틀: x 앞, y 왼, z 위
+BASE_FRAME: Final[str] = 'base_footprint'
+# 나무색 판정 (0~255). 바닥·로봇은 회색(R≈G≈B), 바닥 네모는 빨강(G 낮음)
+MIN_RED_OVER_BLUE: Final[int] = 30
+MIN_GREEN_OVER_BLUE: Final[int] = 15
+MIN_GREEN: Final[int] = 90
+MIN_PIXELS: Final[int] = 150  # 이보다 작은 덩어리는 버린다 (조각·가장자리)
+MAX_LAYER: Final[int] = 6
+# 윗면 크기가 75×25 mm에서 이만큼(길이 차 + 폭 차) 넘게 벗어나면 가려졌거나
+# 잘린 것으로 보고 버린다 (손끝에 가린 블록이 31×25 mm로 나왔다)
+MAX_MISFIT: Final[float] = 0.012
+
+
+class Found(NamedTuple):
+	"""찾은 블록 하나 (월드)."""
+
+	x: float
+	y: float
+	yaw: float  # 긴 축, [−π/2, π/2)
+	pixels: int
+	layer: int  # 윗면 높이로 고른 층 (1부터)
+	length: float  # 윗면 점들로 잰 길이·폭 (m) — 가려졌는지 판단용
+	width: float
+
+
+def wood_mask(rgb: np.ndarray) -> np.ndarray:
+	"""나무색 픽셀 마스크."""
+	r, g, b = (rgb[:, :, i].astype(int) for i in range(3))
+	return (
+		(r - b > MIN_RED_OVER_BLUE) & (g - b > MIN_GREEN_OVER_BLUE) &
+		(g > MIN_GREEN)
+	)
+
+
+def pixel_rays(
+	us: np.ndarray, vs: np.ndarray, fx: float, fy: float, cx: float, cy: float
+) -> np.ndarray:
+	"""픽셀 → 카메라 틀(x 앞, y 왼, z 위) 광선 방향 (N, 3)."""
+	return np.stack([np.full(us.shape, 1.0), -(us - cx) / fx, -(vs - cy) / fy],
+					axis=1)
+
+
+def on_plane(
+	origin: np.ndarray, rays: np.ndarray, height: float
+) -> np.ndarray:
+	"""월드 광선들이 z = height 평면과 만나는 점 (N, 3). 위를 향하면 nan."""
+	t = (height - origin[2]) / rays[:, 2]
+	t[t <= 0] = np.nan
+	return origin + rays * t[:, None]
+
+
+def fit_block(points: np.ndarray) -> tuple[float, float, float, float, float]:
+	"""평면 위 점들 → (중심 x, 중심 y, 긴 축 yaw, 길이, 폭)."""
+	xy = points[:, :2]
+	center = xy.mean(axis=0)
+	_, vectors = np.linalg.eigh(np.cov((xy - center).T))
+	axis = vectors[:, 1]  # 가장 큰 고윳값
+	yaw = math.atan2(axis[1], axis[0])
+	yaw = (yaw + math.pi / 2) % math.pi - math.pi / 2
+	along = (xy - center) @ axis
+	across = (xy - center) @ np.array([-axis[1], axis[0]])
+	# 끝 1%를 버린 길이 (가장자리 흐림 무시)
+	length = float(np.percentile(along, 99) - np.percentile(along, 1))
+	width = float(np.percentile(across, 99) - np.percentile(across, 1))
+	# 윗면이 잘렸으면 중심을 모양의 가운데(최소·최대 중간)로
+	middle = (np.percentile(along, 99) + np.percentile(along, 1)) / 2
+	center = center + axis * middle
+	return float(center[0]), float(center[1]), yaw, length, width
+
+
+def find_blocks(
+	rgb: np.ndarray,
+	intrinsics: tuple[float, float, float, float],
+	camera_to_world: tuple[np.ndarray, np.ndarray],
+	layers: tuple[int, ...] = tuple(range(1, MAX_LAYER + 1)),
+) -> list[Found]:
+	"""영상에서 블록을 찾는다.
+
+	Args:
+		rgb: (H, W, 3) uint8.
+		intrinsics: (fx, fy, cx, cy).
+		camera_to_world: (회전 3×3, 위치 3) — 카메라 틀 → 월드.
+		layers: 해 볼 층들. 윗면 크기가 가장 맞는 층을 고른다.
+	"""
+	from scipy import ndimage
+
+	labels, count = ndimage.label(wood_mask(rgb))
+	rotation, origin = camera_to_world
+	brightness = rgb.astype(int).sum(axis=2)
+	found = []
+	for index in range(1, count + 1):
+		vs, us = np.nonzero(labels == index)
+		if len(us) < MIN_PIXELS:
+			continue
+		# 영상 가장자리에 닿은 덩어리는 잘렸다 — 크기·중심을 믿을 수 없다
+		rows, cols = labels.shape
+		if min(us) == 0 or min(vs) == 0 or max(us) == cols - 1 or max(
+			vs
+		) == rows - 1:
+			continue
+		# 윗면: 덩어리 안에서 밝은 절반 (옆면은 빛을 덜 받는다)
+		level = np.median(brightness[vs, us])
+		top = brightness[vs, us] >= level
+		rays = pixel_rays(us[top].astype(float), vs[top].astype(float),
+							*intrinsics) @ rotation.T
+		best = None
+		for layer in layers:
+			points = on_plane(origin, rays, BLOCK_HEIGHT * layer)
+			points = points[np.isfinite(points).all(axis=1)]
+			if len(points) < MIN_PIXELS // 2:
+				continue
+			x, y, yaw, length, width = fit_block(points)
+			misfit = abs(length - BLOCK_LENGTH) + abs(width - BLOCK_WIDTH)
+			if best is None or misfit < best[0]:
+				block = Found(x, y, yaw, int(len(us)), layer, length, width)
+				best = (misfit, block)
+		if best is not None and best[0] <= MAX_MISFIT:
+			found.append(best[1])
+	return found
+
+
+def rpy_matrix(roll: float, pitch: float, yaw: float) -> np.ndarray:
+	"""Rz(yaw)·Ry(pitch)·Rx(roll)."""
+	cr, sr = math.cos(roll), math.sin(roll)
+	cp, sp = math.cos(pitch), math.sin(pitch)
+	cy, sy = math.cos(yaw), math.sin(yaw)
+	return np.array([
+		[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+		[sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+		[-sp, cp * sr, cp * cr],
+	])
+
+
+def capture() -> tuple[np.ndarray, tuple, tuple[np.ndarray, np.ndarray]]:
+	"""영상 한 장, 내부 파라미터, 카메라 → 월드 변환을 받는다 (ROS + Gazebo)."""
+	import rclpy
+	import tf2_ros
+	from rclpy.node import Node
+	from sensor_msgs.msg import CameraInfo, Image
+
+	from terrain_test import robot_state
+
+	rclpy.init()
+	node = Node('block_finder')
+	got = {}
+	node.create_subscription(
+		Image, TOPIC_IMAGE, lambda m: got.setdefault('image', m), 1
+	)
+	node.create_subscription(
+		CameraInfo, TOPIC_INFO, lambda m: got.setdefault('info', m), 1
+	)
+	buffer = tf2_ros.Buffer()
+	tf2_ros.TransformListener(buffer, node)
+	transform = None
+	while len(got) < 2 or transform is None:
+		rclpy.spin_once(node, timeout_sec=0.1)
+		try:
+			transform = buffer.lookup_transform(
+				BASE_FRAME, CAMERA_FRAME, rclpy.time.Time()
+			).transform
+		except Exception:  # noqa: BLE001 — TF가 아직 없음
+			pass
+	image, info = got['image'], got['info']
+	rgb = np.frombuffer(image.data, np.uint8).reshape(
+		image.height, image.width, -1
+	)[:, :, :3]
+	k = info.k
+	q, t = transform.rotation, transform.translation
+	w, x, y, z = q.w, q.x, q.y, q.z
+	camera_in_base = np.array([
+		[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+		[2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+		[2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+	])
+	rx, ry, rz, roll, pitch, yaw = robot_state()
+	base_rotation = rpy_matrix(roll, pitch, yaw)
+	rotation = base_rotation @ camera_in_base
+	origin = np.array([rx, ry, rz]) + base_rotation @ np.array([t.x, t.y, t.z])
+	node.destroy_node()
+	rclpy.shutdown()
+	return rgb, (k[0], k[4], k[2], k[5]), (rotation, origin)
+
+
+def selftest() -> None:
+	"""가짜 카메라로 평면 위 블록을 그려 되찾는지 본다."""
+	fx = fy = 448.7
+	cx, cy = 320.0, 200.0
+	# 카메라: 높이 0.3 m, 아래로 60° 숙임, 월드 원점 위
+	pitch = math.radians(60)
+	rotation = rpy_matrix(0, pitch, 0)
+	origin = np.array([0.0, 0.0, 0.3])
+	truth = (0.17, 0.02, math.radians(25))
+	# 윗면(z 0.015) 위 격자점 → 픽셀
+	rgb = np.full((400, 640, 3), 180, np.uint8)
+	c, s = math.cos(truth[2]), math.sin(truth[2])
+	for a in np.linspace(-0.0375, 0.0375, 120):
+		for b in np.linspace(-0.0125, 0.0125, 40):
+			world = np.array(
+				[truth[0] + a * c - b * s, truth[1] + a * s + b * c, 0.015]
+			)
+			cam = rotation.T @ (world - origin)
+			u = cx - fx * cam[1] / cam[0]
+			v = cy - fy * cam[2] / cam[0]
+			rgb[int(round(v)), int(round(u))] = (215, 190, 140)
+	found = find_blocks(rgb, (fx, fy, cx, cy), (rotation, origin))
+	assert len(found) == 1, found
+	assert found[0].layer == 1, found
+	block = found[0]
+	assert math.hypot(block.x - truth[0], block.y - truth[1]) < 0.002, block
+	assert abs(block.yaw - truth[2]) < math.radians(2), block
+	assert abs(block.length - BLOCK_LENGTH) < 0.006, block
+	print('selftest OK')
+
+
+def main() -> int:
+	"""한 장 찍어 찾은 블록을 낸다 (--truth면 참값과 비교)."""
+	if sys.argv[1:] == ['--selftest']:
+		selftest()
+		return 0
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument(
+		'--layer', type=int, help='층을 알면 (모르면 윗면 크기로 고른다)'
+	)
+	parser.add_argument('--truth', action='store_true', help='시뮬 참값과 비교')
+	parser.add_argument('--save', help='영상을 이 경로(PNG)에 저장')
+	args = parser.parse_args()
+	rgb, intrinsics, camera = capture()
+	if args.save:
+		from PIL import Image as PImage
+		PImage.fromarray(rgb).save(args.save)
+	layers = (args.layer, ) if args.layer else tuple(range(1, MAX_LAYER + 1))
+	found = find_blocks(rgb, intrinsics, camera, layers)
+	poses = {}
+	if args.truth:
+		from jenga_task import model_poses
+		poses = {
+			k: v for k, v in model_poses().items() if k.startswith('jenga_')
+		}
+	for block in found:
+		line = (
+			f'블록 ({block.x:.4f}, {block.y:.4f}) yaw '
+			f'{math.degrees(block.yaw):+.1f}°  {block.layer}층  '
+			f'픽셀 {block.pixels}  '
+			f'윗면 {block.length * 1000:.0f}×{block.width * 1000:.0f} mm'
+		)
+		if poses:
+			name, (tx, ty, _, tyaw) = min(
+				poses.items(),
+				key=lambda kv: math.
+				hypot(kv[1][0] - block.x, kv[1][1] - block.y)
+			)
+			error_yaw = (math.degrees(block.yaw - tyaw) + 90) % 180 - 90
+			line += (
+				f'  | {name} 오차 '
+				f'{math.hypot(tx - block.x, ty - block.y) * 1000:.1f} mm, '
+				f'{error_yaw:+.1f}°'
+			)
+		print(line)
+	if not found:
+		print('블록을 못 찾았다')
+	return 0 if found else 1
+
+
+if __name__ == '__main__':
+	sys.exit(main())
