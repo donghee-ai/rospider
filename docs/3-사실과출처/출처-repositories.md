@@ -5,7 +5,7 @@ type: reference
 status: active
 updated: 2026-09-22
 tags: [repo, source, code]
-related: [index-sources, doc-facts, index-sources, pkg-sim]
+related: [index-sources, doc-facts, index-sources, pkg-sim, ref-hexapod-research]
 ---
 
 # 저장소

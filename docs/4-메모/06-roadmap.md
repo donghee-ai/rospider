@@ -5,7 +5,7 @@ type: design
 status: draft
 updated: 2026-09-22
 tags: [schedule, milestone, risk]
-related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-m0-brief]
+related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-m0-brief, doc-night-log]
 ---
 
 # 06. 로드맵

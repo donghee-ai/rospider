@@ -5,7 +5,7 @@ type: reference
 status: active
 updated: 2026-09-24
 tags: [price, spec, source]
-related: [index-sources, doc-kit-comparison, doc-controller-comparison, doc-hardware, doc-facts]
+related: [index-sources, doc-kit-comparison, doc-controller-comparison, doc-hardware, doc-facts, ref-hexapod-research]
 ---
 
 # 상품·부품 페이지
@@ -33,7 +33,8 @@ related: [index-sources, doc-kit-comparison, doc-controller-comparison, doc-hard
 
 | 부품 | 주소 | 여기서 얻은 값 |
 | --- | --- | --- |
-| HX-35HM 버스 서보 (다리 18축) | https://www.hiwonder.com/products/hx-35hm | 무게 71 g, 45.2×24.7×35 mm, 9–12.6 V |
+| ~~HX-35HM~~ → **HX-35H** 버스 서보 (다리 18축) | https://openelab.io/products/hx-35h-bus-servo (2026-09-24) | 52 g, 45.2×24.7×35 mm, 회전 25 · 정지 35 kg·cm, 0.18 s/60°. 예전에 적은 HX-35HM(71 g)은 다른 모델이었다 |
+| HX-12H 버스 서보 (팔·그리퍼 일부) | https://openelab.io/products/hx-12h-bus-servo (2026-09-24) | 36.3 g, 12 kg·cm, 0.20 s/60° |
 | HTS-20H 버스 서보 (팔) | https://www.hiwonder.com/products/hts-20h · https://openelab.io/products/hts-20h-bus-servo (2026-09-24) | 무게 58 g, 54.38×20.04×45.50 mm, 9–12.6 V, **20 kg·cm (11.1 V), 0.18 s/60°**, 0~240° |
 | Aurora930 Pro 뎁스카메라 | https://wiki.hiwonder.com/projects/Aurora930-Pro/en/latest/index.html | 4장 본문. 해상도는 **미확인** |
 
