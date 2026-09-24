@@ -35,7 +35,7 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 | `cycle_seconds` | 1.6 | 한 걸음 주기 [s] |
 | `step_length_mm_per_mps` | 700.0 | 속도 1 m/s → 보폭 [mm] |
 | `step_height_mm` | 25.0 | 스윙 다리를 드는 높이 |
-| `max_step_mm` | 120.0 (yaml) | 보폭 상한 |
+| `max_step_mm` | 65.0 (yaml) | 보폭 상한 (공식 범위 0~65 mm) |
 | `turn_gain` | 1.0 | 회전 세기 배율 |
 | `stance_feet_mm` | 공식 `DEFAULT_POSE` | 기본 자세 발끝 [mm]. 서 있을 때 바꾸면 다리를 하나씩 옮긴다 |
 | `crouch_mm` | 0.0 | 몸통을 낮추는 양 [mm] |
