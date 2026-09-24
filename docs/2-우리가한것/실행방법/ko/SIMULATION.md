@@ -3,7 +3,7 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-09-24
+updated: 2026-09-25
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009]
 ---
@@ -717,6 +717,8 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 89 | Gazebo가 "월드 이름 요청"에 18분째 응답이 없다 | 재시작 스크립트가 `parameter_bridge`를 안 꺼서 7개가 쌓였다 | 끄는 목록에 `parameter_bridge` 추가 |
 | 90 | 카메라 토픽은 15 Hz로 잘 나오는데 영상이 회색 한 색, 깊이 0% | 센서 렌더러 ogre(1)가 **빈 장면**을 그렸다 — 178은 Gazebo 배경색 0.7. 확인 도구가 수신량만 봐서 몰랐다 | 월드의 센서 렌더러를 ogre2로 (GPU가 붙은 컨테이너에선 된다). `gz_check.py`가 영상이 한 색인지도 본다 |
 | 91 | 팔 카메라로 작업 영역을 0.3 m 밖에서 볼 수 없다 | 카메라가 link4에 붙어 있어, 관절 한계 안에서 작업 영역과의 거리가 최대 0.29 m. 실기체 깊이 카메라는 0.3 m 안을 못 잰다 | 작업 영역은 **컬러 영상 + 알려진 블록 높이**로 위치를 계산한다 (깊이는 못 쓴다) |
+| 92 | 회전 명령 0.25 rad/s에서 로봇이 반대로 도는 것처럼 보인다 | **측정 오류** — 15 s 동안 3 rad 넘게 돌아 처음·끝 yaw 차를 ±π로 감았다 | yaw를 0.5 s마다 펼쳐 더한다. 실제는 0.25 → 0.249 rad/s |
+| 93 | 제자리 회전하며 SLAM을 돌리면 벽이 여러 겹, 방이 돌아간 지도 | 회전 중 방향 추정이 틀리다: **/odom 128~145%, 원시 자이로 적분 143%, rf2o 70%** (참값 대비). 자이로 설정에 잡음·편향은 없다 | **미해결.** 지도는 예전 것(돌아다니며 만든 것)을 쓴다. 다음: 자이로 값과 참값 각속도를 샘플마다 비교 |
 
 ---
 

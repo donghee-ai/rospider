@@ -3,7 +3,7 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-09-24
+updated: 2026-09-25
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim]
 ---
@@ -728,6 +728,8 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 89 | Gazebo does not answer "request world names" for 18 minutes | The restart script did not stop `parameter_bridge`; 7 had piled up | Add `parameter_bridge` to the stop list |
 | 90 | The camera topic arrives at 15 Hz but the image is one flat grey and depth is 0% | The ogre(1) sensor renderer drew an **empty scene** — 178 is Gazebo's background colour 0.7. The check tool only counted messages | Use ogre2 as the sensor renderer (works in a container with the GPU attached). `gz_check.py` now also checks the image is not one colour |
 | 91 | The arm camera cannot view the work area from beyond 0.3 m | The camera sits on link4; within the joint limits the work area is at most 0.29 m away. The real depth camera cannot measure closer than 0.3 m | Locate blocks in the work area from the **colour image + known block height** (depth is unusable there) |
+| 92 | At a 0.25 rad/s turn command the robot seems to turn backwards | **Measurement error** — over 15 s it turned more than 3 rad and the start/end yaw difference wrapped at ±π | Unwrap yaw every 0.5 s. Actual: 0.25 → 0.249 rad/s |
+| 93 | SLAM while turning in place gives doubled walls and a rotated room | Heading estimation is wrong while turning: **/odom 128–145%, raw gyro integral 143%, rf2o 70%** of ground truth. The gyro has no noise or bias configured | **Unresolved.** Keep the old map (made while driving around). Next: compare gyro rate with true angular rate sample by sample |
 
 ---
 

@@ -225,4 +225,4 @@ Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f r
 | Symptom | Look at |
 | --- | --- |
 | The sim seems frozen at 100% CPU | [docs/5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — collision meshes |
-| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (91 entries) |
+| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (93 entries) |
