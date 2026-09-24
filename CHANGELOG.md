@@ -111,6 +111,8 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- Gazebo: 팔·그리퍼 관절 한계를 실기체 서보 사양으로 (1000 N·m·10 rad/s → HTS-20H 1.96 N·m·5.8 rad/s,
+  그리퍼는 두 손가락이 나눠 0.98 N·m — 그리퍼 서보 모델은 미확인이라 추정)
 - 문서 폴더 1~5를 `docs/` 아래로 옮겼다 (`docs/1-따라하기` … `docs/5-막힌것`). 루트에는 표준 파일·코드만 남긴다. `결정기록/`(로컬 전용)은 루트 그대로
 - **RobosEasy 코드 컨벤션 적용** ([출처](docs/3-사실과출처/출처-roboseasy-컨벤션.md)).
   git: `main`/`develop`/`feature/*` 브랜치, `Tag: 한줄 설명` 커밋, SemVer 태그 (CONTRIBUTING).
