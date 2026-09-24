@@ -3,7 +3,7 @@ id: pkg-sim
 title: rospider_sim
 type: package
 status: active
-updated: 2026-09-24
+updated: 2026-09-25
 tags: [simulation, mujoco, gazebo, isaac-sim, teleop]
 related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation]
 ---
@@ -94,11 +94,13 @@ Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
 | `make_sim_urdf.py` | 충돌 메시 삼각형 줄이기(작은 메시는 원본) + 팔·그리퍼 관절 한계를 실기체 서보 값으로 (Gazebo) |
 | `jenga_task.py` | 바닥 젠가 3층: 작업 자세·공급 더미 준비(`setup`), 9번 옮기기(`build`), 판정(`check`) |
 | `gripper_geometry.py` | 그리퍼 명령값별 손가락 표면 간격·손끝 깊이 (URDF 순기구학) |
-| `terrain_test.py` | 험지 시험장(`worlds/rospider_terrain.sdf`) 줄마다 걷기 판정 — 만들기만, 아직 안 돌림 |
+| `terrain_test.py` | 험지 시험장(`worlds/rospider_terrain.sdf`) 줄마다 걷기 판정 (몸이 장애물 위에 있는 구간 최고 높이) |
+| `block_finder.py` | 팔 카메라 **컬러 영상**으로 블록 위치·yaw·층 찾기 (깊이는 0.3 m 안이라 안 씀) |
+| `vision_pick.py` | 위치를 주지 않고 집기: 관찰 자세 → 찾기 → 옮기기 (참값은 채점에만) |
 | `ik_server.py` | 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 |
 | `make_mjcf.py` · `mj_check.py` · `mj_view.py` · `mj_teleop.py` | MuJoCo: 변환·점검·뷰어·ROS 연결 |
 | `make_usd.py` · `isaac_check.py` · `isaac_teleop.py` · `isaac_sim.sh` | Isaac Sim 5.1: 변환·점검·ROS 연결·실행 |
-| `gz_check.py` | Gazebo 토픽 수신량 점검 |
+| `gz_check.py` | Gazebo 토픽 수신량 점검 + 카메라 영상이 한 색(빈 장면)인지 |
 | `calibrate_signs.py` · `calibrate_arm.py` | 공식 IK ↔ URDF 부호 맞춤 |
 | `stop_sim.sh` | 남은 시뮬 프로세스 정리 |
 
