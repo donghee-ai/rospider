@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- 실험-0008 (바닥 젠가 3층), 이슈-0003 (손가락 접촉이 시뮬을 30배 느리게), 막힌 곳 78~89 (ko·en)
 - 험지 시험장 `worlds/rospider_terrain.sdf`(단 20~60 mm, 계단 30 mm×3, 경사 10~25°)과 판정 도구 `tools/terrain_test.py`.
   만들기만 했고 **아직 안 돌렸다**
 - 바닥 젠가 3층 작업 (`tools/jenga_task.py`): 작업 자세(앞다리 벌리기) → 몸 앞 초승달에 탑(45° 회전)·공급 더미 두 곳 →

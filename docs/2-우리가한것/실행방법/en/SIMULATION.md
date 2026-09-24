@@ -3,7 +3,7 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-09-23
+updated: 2026-09-24
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim]
 ---
@@ -714,6 +714,18 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 75 | After teleporting in front of the table the robot hangs at z 0.12 and the arm cannot pick | At the teleport height 0.12 m (6 cm above standing) the front legs end up inside the tabletop and wedge | Teleport near standing height (0.065 m). Long term: walk there |
 | 76 | The layer-3 block goes down tilted and falls (even with grip angle = place angle) | A tilted gripper (163°) closing on a flat block **rotates the block into its jaws**; it is then carried and placed at that tilt | Do not grip tilted. Use vertical (180°) grasps only |
 | 77 | On the table, layer 3 cannot be gripped vertically | The arm is short (joint limit ±2.09 rad, tool 82 mm): a vertical grasp only works **down to 2.5 cm below the shoulder**. For the front legs to fit under, the top must be ≥ 0.245 m, which gives layer 1 180°, layer 2 174°, layer 3 163°. Lowering the body lowers the legs too, so the relation is unchanged | Two layers on the table. On the floor between the front legs, lowering the body 3 cm makes layers 1–3 vertical (computed) — not yet tested |
+| 78 | After a host restart the robot stands in the spawn pose (body z 0.06) and every measured foot/finger position is wrong | The IK server container (`rospider-ik`) is down, so the gait node cannot produce the official default pose (`gait.log`: "cannot connect to the IK server") | `docker start rospider-ik`. Before measuring anything, check the robot z is −0.048 |
+| 79 | Closed fingers sink 5 mm into the block | Fingers decimated to 2% have holes in their surface (closed edges 83–89%) | Keep meshes with ≤ 6000 triangles (fingers, wrist etc., 9 meshes) as the original |
+| 80 | Without the grasp assist, friction alone cannot lift the block | A limit of the position-controlled gripper in Gazebo. Commanding far (−0.62) also keeps the tip joints turning after the inner joints stop, tilting the pads 11° (impossible with the real parallel linkage) | Close just past contact (contact −0.22, command −0.25). Attach the assist **only when the fingers are stopped by the block** (grip check: inner joints short of the command by > 0.01 rad — on the real robot, servo position readback) |
+| 81 | The "pad gap" is wrong; at release −0.28 the block is not released | Distances between link origins (TF) were taken as finger surfaces. Surface gap is 34 mm at 0.0 (not 41) and 20 mm at −0.28 (not 30 — still holding a 25 mm block). Fingertips are 21–23 mm below the tool point, not 31 (corrects row 70) | Measure the collision surfaces by forward kinematics with `tools/gripper_geometry.py`. Open +0.2 (44 mm), close −0.25, release −0.10 (31 mm), `grasp_height` 0.019 |
+| 82 | During stacking the arm stalls and the robot turns 10° | The supply piles were beside the body (y ±0.12); the front femurs and hips sit 64–137 mm above the floor there. The wrist, 58 mm above the block, caught on the leg | **Work stance** — spread the front legs out and back (gait node stance change, one leg at a time). Tower and piles go in the crescent in front of the body (x 0.14–0.22 m), chosen by a layout search |
+| 83 | The three blocks of a layer do not fit in the vertical-grasp ring (0.081–0.156 m from the shoulder) | With the tower square to the robot, one layer spans 8 cm in distance from the shoulder | **Rotate the tower 45°** — the span shrinks by 0.7 |
+| 84 | Blocks cannot be placed touching a neighbour | The fingers stick out 11 mm beside the block | Only the first block of a layer goes straight to its place; the others go 20 mm away and are **pushed with the fully closed gripper** |
+| 85 | Real-time factor 0.03 during grip and release; fails with "gripped nothing" | Contact between the original finger meshes and an **unattached** block is expensive (an attached block is part of the robot and skips self-collision, so it is fast). Waiting by wall clock closed the gripper before the arm arrived | Wait on the **sim clock** (`use_sim_time`). Bullet collision made everything slower (0.1); a finger mass floor and `maxContacts` had no effect. With the GUI on it drops to 0.007 — stack headless and attach a GUI client (`ign gazebo -g`) afterwards |
+| 86 | Blocks land 6–10 mm off, always the same way | The analytic arm IK ignores small URDF offsets (joint5 2.8 mm sideways, joint4 tilted 0.83°), so the tool point was off by up to 5.2 mm | Newton-correct the analytic solution against forward kinematics taken straight from the URDF (`forward_exact`) → first block 0.4 mm |
+| 87 | A released block sometimes rides back up with the arm | With a 15 mm gap the gripper could only open a little (−0.16), so one finger stayed against the block and pinched it against the neighbour | 20 mm gap, release −0.10 (3.1 mm each side) |
+| 88 | The kill command kills its own shell (exit 137/143) | The `pgrep -f`/`awk` pattern matches the `bash -c` command line itself | Write patterns as `[g]ait_node` and do not put that name (file names included) in the same command line |
+| 89 | Gazebo does not answer "request world names" for 18 minutes | The restart script did not stop `parameter_bridge`; 7 had piled up | Add `parameter_bridge` to the stop list |
 
 ---
 

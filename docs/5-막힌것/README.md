@@ -3,9 +3,9 @@ id: index-blocked
 title: 알려진 이슈
 type: index
 status: active
-updated: 2026-09-23
+updated: 2026-09-24
 tags: [index, issue, troubleshooting]
-related: [index-docs, index-facts, doc-rules, issue-template, issue-0002]
+related: [index-docs, index-facts, doc-rules, issue-template, issue-0002, issue-0003]
 ---
 
 # docs/5-막힌것/
@@ -21,6 +21,7 @@ related: [index-docs, index-facts, doc-rules, issue-template, issue-0002]
 | --- | --- | --- | --- | --- |
 | [issue-0001](이슈-0001-fortress-멈춤.md) | Fortress에서 gz_ros2_control을 붙이면 시뮬이 멈춘다 | 해결 | simulation | 2026-09-23 |
 | [issue-0002](이슈-0002-로봇이-작업대를-통과.md) | 시뮬 로봇이 작업대 안에 파묻힌 채 쌓기를 했다 (충돌 형상 현실성) | 우회 중 | simulation | 2026-09-23 |
+| [issue-0003](이슈-0003-손가락-접촉이-시뮬을-느리게.md) | 손가락이 블록에 닿으면 Gazebo가 30배 느려진다 (벽시계 기다림과 겹쳐 쌓기가 틀어짐) | 우회 중 | simulation | 2026-09-24 |
 
 ## 파일을 만드는 기준
 
