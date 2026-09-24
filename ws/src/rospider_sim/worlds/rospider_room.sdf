@@ -1,22 +1,17 @@
 <?xml version="1.0"?>
 <!--
-  8×8 m 방 + 기둥 4개 + 작업대 1개.
+  8×8 m 방 + 기둥 4개 + 바닥 네모(젠가 쌓을 자리) + 젠가 9개.
 
   왜 직접 만드나:
   - 빈 월드는 라이다가 볼 것이 없어 스캔매칭(rf2o)이 성립하지 않는다
   - Fuel에서 받는 창고 월드는 인터넷과 캐시에 의존한다. Fortress에서 다운로드가 실패했다
   - 전부 단순 도형이라 물리가 가볍다 (충돌 메시 문제와 같은 맥락)
 
-  젠가 블록 3개(75×25×15 mm, 16 g)가 작업대 위에 있다. 실제 젠가 치수 그대로다.
+  젠가 블록 9개(75×25×15 mm, 16 g). 실제 젠가 치수 그대로다.
 
-  작업대는 젠가 블록을 올려 둘 자리다. **상판(윗면 0.245 m, 두께 15 mm)과 다리
-  4개**로 아래가 비어 있다 — 로봇 앞다리 뿌리 윗면(바닥 위 0.219 m, 충돌 메시로 잼)이
-  상판 밑(0.230 m)으로 들어간다. 상판 밑이 0.205 m였을 땐 앞다리가 상판에 끼어
-  실시간 계수가 0.025로 떨어졌다. 라이다(윗면 0.249 m)와 팔 기둥은 못 들어가므로 로봇은 상판 앞
-  모서리(x 1.25)에서 12 cm 앞(x 1.13)에 선다. 블록은 모서리 안쪽 4 cm(x 1.29).
-  예전엔 꽉 찬 상자였고, 로봇을 x 1.28로 옮겨 **작업대 안에 파묻힌 채** 쌓기를
-  시험했다 (충돌이 발끝뿐이라 몰랐다). 원점에서 1.5 m 앞에 둔다 — 더 가까우면
-  스폰 직후 다리가 걸려 로봇이 못 걷는다 (0.6 m에서 6 mm/s로 떨어졌다).
+  젠가는 **바닥에** 쌓는다. 작업대 위에선 팔이 수직으로 못 내려와 3층을 못
+  쌓았다 (docs/5-막힌것/이슈-0002). 공식 기본 자세에서 어깨가 바닥 위 0.194 m라
+  바닥 블록을 수직으로 집을 수 있다. 로봇은 원점에서 +x를 본다.
 -->
 <sdf version="1.6">
   <world name="rospider">
@@ -142,65 +137,44 @@
         </visual>
       </link>
     </model>
-    <!-- 작업대: 상판 + 다리 4개 (아래가 빈 책상). 앞다리가 상판 밑으로 들어온다.
-         모델마다 상자 하나라 MuJoCo·Isaac 가져오기도 그대로 쓴다 -->
-    <model name="table_top">
+    <!-- 바닥 네모: 젠가를 쌓을 자리 (그림만, 충돌 없음). 로봇 어깨 앞 0.12 m -->
+    <model name="stack_square">
       <static>true</static>
-      <pose>1.5 0.0 0.2375 0 0 0</pose>
-      <link name="link">
-        <collision name="c"><geometry><box><size>0.5 0.6 0.015</size></box></geometry></collision>
+      <pose>0.185 0 0 0 0 0</pose>
+      <link name="edge_0">
         <visual name="v">
-          <geometry><box><size>0.5 0.6 0.015</size></box></geometry>
-          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
+          <pose>0 0.07 0.0005 0 0 0</pose>
+          <geometry><box><size>0.15 0.01 0.001</size></box></geometry>
+          <material><ambient>0.9 0.1 0.1 1</ambient><diffuse>0.9 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="edge_1">
+        <visual name="v">
+          <pose>0 -0.07 0.0005 0 0 0</pose>
+          <geometry><box><size>0.15 0.01 0.001</size></box></geometry>
+          <material><ambient>0.9 0.1 0.1 1</ambient><diffuse>0.9 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="edge_2">
+        <visual name="v">
+          <pose>0.07 0 0.0005 0 0 0</pose>
+          <geometry><box><size>0.01 0.15 0.001</size></box></geometry>
+          <material><ambient>0.9 0.1 0.1 1</ambient><diffuse>0.9 0.1 0.1 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="edge_3">
+        <visual name="v">
+          <pose>-0.07 0 0.0005 0 0 0</pose>
+          <geometry><box><size>0.01 0.15 0.001</size></box></geometry>
+          <material><ambient>0.9 0.1 0.1 1</ambient><diffuse>0.9 0.1 0.1 1</diffuse></material>
         </visual>
       </link>
     </model>
-    <model name="table_leg_0">
-      <static>true</static>
-      <pose>1.265 -0.285 0.115 0 0 0</pose>
-      <link name="link">
-        <collision name="c"><geometry><box><size>0.03 0.03 0.23</size></box></geometry></collision>
-        <visual name="v">
-          <geometry><box><size>0.03 0.03 0.23</size></box></geometry>
-          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
-        </visual>
-      </link>
-    </model>
-    <model name="table_leg_1">
-      <static>true</static>
-      <pose>1.265 0.285 0.115 0 0 0</pose>
-      <link name="link">
-        <collision name="c"><geometry><box><size>0.03 0.03 0.23</size></box></geometry></collision>
-        <visual name="v">
-          <geometry><box><size>0.03 0.03 0.23</size></box></geometry>
-          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
-        </visual>
-      </link>
-    </model>
-    <model name="table_leg_2">
-      <static>true</static>
-      <pose>1.735 -0.285 0.115 0 0 0</pose>
-      <link name="link">
-        <collision name="c"><geometry><box><size>0.03 0.03 0.23</size></box></geometry></collision>
-        <visual name="v">
-          <geometry><box><size>0.03 0.03 0.23</size></box></geometry>
-          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
-        </visual>
-      </link>
-    </model>
-    <model name="table_leg_3">
-      <static>true</static>
-      <pose>1.735 0.285 0.115 0 0 0</pose>
-      <link name="link">
-        <collision name="c"><geometry><box><size>0.03 0.03 0.23</size></box></geometry></collision>
-        <visual name="v">
-          <geometry><box><size>0.03 0.03 0.23</size></box></geometry>
-          <material><ambient>0.55 0.4 0.3 1</ambient><diffuse>0.55 0.4 0.3 1</diffuse></material>
-        </visual>
-      </link>
-    </model>
+    <!-- 젠가 9개. 처음엔 멀리(x 3 m) 둔다 — 로봇 옆에 두면 스폰 때 높은 자세로
+         떨어지는 다리가 쳐서 로봇이 뒤집히고 블록이 흩어졌다. 로봇이 보행 자세로
+         선 뒤 tools/jenga_task.py setup이 로봇 옆 공급 더미 두 곳으로 옮긴다 -->
     <model name="jenga_0">
-      <pose>1.29 -0.08 0.2525 0 0 0</pose>
+      <pose>3.0 -0.25 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.016</mass>
@@ -217,7 +191,7 @@
       </link>
     </model>
     <model name="jenga_1">
-      <pose>1.29 0.0 0.2525 0 0 0</pose>
+      <pose>3.0 -0.15 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.016</mass>
@@ -234,7 +208,109 @@
       </link>
     </model>
     <model name="jenga_2">
-      <pose>1.29 0.08 0.2525 0 0 0</pose>
+      <pose>3.0 -0.05 0.0075 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.016</mass>
+          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <material><ambient>0.85 0.7 0.4 1</ambient><diffuse>0.85 0.7 0.4 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="jenga_3">
+      <pose>3.0 0.05 0.0075 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.016</mass>
+          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <material><ambient>0.85 0.7 0.4 1</ambient><diffuse>0.85 0.7 0.4 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="jenga_4">
+      <pose>3.0 0.15 0.0075 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.016</mass>
+          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <material><ambient>0.85 0.7 0.4 1</ambient><diffuse>0.85 0.7 0.4 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="jenga_5">
+      <pose>3.0 0.25 0.0075 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.016</mass>
+          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <material><ambient>0.85 0.7 0.4 1</ambient><diffuse>0.85 0.7 0.4 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="jenga_6">
+      <pose>3.1 -0.1 0.0075 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.016</mass>
+          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <material><ambient>0.85 0.7 0.4 1</ambient><diffuse>0.85 0.7 0.4 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="jenga_7">
+      <pose>3.1 0.0 0.0075 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.016</mass>
+          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
+          <material><ambient>0.85 0.7 0.4 1</ambient><diffuse>0.85 0.7 0.4 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="jenga_8">
+      <pose>3.1 0.1 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
           <mass>0.016</mass>
