@@ -26,8 +26,9 @@
     <plugin filename="ignition-gazebo-contact-system" name="ignition::gazebo::systems::Contact"/>
     <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu"/>
     <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
-      <!-- ogre2는 이 컨테이너에서 EGL 생성에 실패하고 서버가 멈춘다. 기본 월드도 ogre를 쓴다 -->
-      <render_engine>ogre</render_engine>
+      <!-- ogre2. ogre(1)는 이 컨테이너에서 카메라가 **빈 장면**(배경색 0.7 한 색, 깊이 0%)만
+           냈다 — 토픽은 나와서 몰랐다. GPU가 붙은 컨테이너에선 ogre2가 된다 (예전엔 EGL 실패) -->
+      <render_engine>ogre2</render_engine>
     </plugin>
 
     <light type="directional" name="sun">

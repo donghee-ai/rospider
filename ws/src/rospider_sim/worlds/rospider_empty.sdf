@@ -90,10 +90,9 @@
     <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu"/>
     <!-- LiDAR와 카메라는 렌더링이 필요하다. headless에서도 이 플러그인이 돌아야 한다 -->
     <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors">
-      <!-- Fortress 기본 월드도 ogre(1)를 쓴다. ogre2는 이 컨테이너에서 EGL dri2 생성에
-           실패하고 서버가 그대로 멈춘다 (오류를 내지 않아 원인을 찾기 어렵다).
-           Harmonic에서는 ogre2가 정상이었다 -->
-      <render_engine>ogre</render_engine>
+      <!-- ogre2. ogre(1)는 카메라가 빈 장면(배경색 한 색)만 냈다. 예전엔 ogre2가 EGL dri2
+           생성에 실패해 서버가 멈췄는데, GPU가 붙은 컨테이너에선 된다 (2026-09-24) -->
+      <render_engine>ogre2</render_engine>
     </plugin>
 
     <light type="directional" name="sun">
