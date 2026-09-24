@@ -32,6 +32,8 @@ import sys
 import time
 from typing import Final, NamedTuple
 
+from terrain_test import robot_state
+
 BLOCK_WIDTH: Final[float] = 0.025
 BLOCK_HEIGHT: Final[float] = 0.015
 TOWER_CENTER: Final[tuple[float, float]] = (0.185, 0.0)  # 어깨 앞 0.12
@@ -50,6 +52,9 @@ GAP: Final[float] = 0.020
 RELEASE_OPEN: Final[float] = -0.10  # 안쪽 간격 31.2 mm (블록 양옆 3.1 mm)
 # 밀기 전 손가락 면이 블록 옆면에서 떨어질 거리
 PUSH_CLEARANCE: Final[float] = 0.004
+# 최종 자리보다 이만큼 더 민다 (이웃에 닿아 면이 맞도록). 블록이 밀리며 옆으로
+# 미끄러져 20 mm 중 14 mm만 가고 이웃에 못 닿은 채 돌아 있었다
+OVERPUSH: Final[float] = 0.002
 # 공구점에서 미는 손가락 면까지 최대 (arm_pick_node FINGER_BACK). 닿는지 볼 때만
 FINGER_BACK: Final[float] = 0.0061
 # 공급 더미 (중심 x, y, 블록 긴 축 yaw, 블록 수). 앞다리·몸통을 피한 앞쪽
@@ -153,9 +158,10 @@ def plan() -> list[Move]:
 				# 블록 바깥 옆면에서 조금 떨어져 시작해 최종 자리 옆면까지
 				side = BLOCK_WIDTH / 2
 				start = side + PUSH_CLEARANCE
+				end = side - OVERPUSH
 				push = (
 					(place[0] + start * u[0], place[1] + start * u[1], z),
-					(final[0] + side * u[0], final[1] + side * u[1], z),
+					(final[0] + end * u[0], final[1] + end * u[1], z),
 				)
 			block = next(blocks)
 			pick, pick_yaw = supply[block]
@@ -296,8 +302,9 @@ def build(first: int = 1, last: int = 9) -> int:
 	for number, move in enumerate(moves, start=1):
 		if not first <= number <= last:
 			continue
-		# 옮기기마다 로봇 자세를 새로 읽는다 (조금 밀려도 다음 옮기기에 반영)
-		x, y, yaw = robot_pose()
+		# 옮기기마다 로봇 자세를 새로 읽는다 (조금 밀려도 다음 옮기기에 반영).
+		# 높이·롤·피치까지 — 작업 자세에서 몸통이 4 mm 높고 1.6° 숙는다
+		x, y, height, roll, pitch, yaw = robot_state()
 		pick, place = to_world(move.pick, layout), to_world(move.place, layout)
 		arguments = {
 			# 단계 사이 기다림을 시뮬 시계로 (시뮬이 느려져도 팔이 도착한 뒤)
@@ -305,6 +312,8 @@ def build(first: int = 1, last: int = 9) -> int:
 			'use_odom': 'false',
 			'robot_xy': f'[{x}, {y}]',
 			'robot_yaw': yaw,
+			'base_height': height,
+			'robot_tilt': f'[{roll}, {pitch}]',
 			'grasp_model': move.block,
 			'target': vector(pick),
 			'target_yaw': move.pick_yaw + layout[2],
@@ -383,7 +392,7 @@ def selftest() -> None:
 			assert abs(math.dist(move.place, move.final) - GAP) < 1e-9
 			start, end = move.push
 			travel = math.dist(start, end)
-			assert abs(travel - GAP - PUSH_CLEARANCE) < 1e-9
+			assert abs(travel - GAP - PUSH_CLEARANCE - OVERPUSH) < 1e-9
 			assert math.dist(end, move.final) < math.dist(start, move.final)
 	assert moves[0].yaw == moves[6].yaw != moves[3].yaw  # 층마다 90°
 	# 공급 더미는 위에서부터 집는다
