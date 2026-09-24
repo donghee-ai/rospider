@@ -24,6 +24,7 @@ EDGE_X: Final[float] = 0.5  # 장애물 앞면 (월드 파일과 같게)
 ON_TOP_X: Final[float] = EDGE_X + 0.35  # 몸 전체가 올라선 것으로 볼 x
 FLIP_DEG: Final[float] = 45.0
 STANCE_Z: Final[float] = -0.048  # 평지에 선 base_footprint 높이
+RISE_SLACK: Final[float] = 0.005
 
 
 class Lane(NamedTuple):
@@ -79,7 +80,7 @@ def robot_state() -> tuple[float, float, float, float, float, float]:
 	raise RuntimeError('로봇 자세를 못 읽었다')
 
 
-def place_robot(y: float) -> None:
+def place_robot(y: float, stance_z: float = STANCE_Z) -> None:
 	"""로봇을 줄 시작점(x 0)에 +x를 보게 놓는다."""
 	subprocess.run(
 		[
@@ -87,7 +88,7 @@ def place_robot(y: float) -> None:
 			'ignition.msgs.Pose', '--reptype', 'ignition.msgs.Boolean',
 			'--timeout', '3000', '--req',
 			f'name: "rospider", position: {{x: 0.0, y: {y}, '
-			f'z: {STANCE_Z + 0.01}}}, orientation: {{w: 1.0}}'
+			f'z: {stance_z + 0.01}}}, orientation: {{w: 1.0}}'
 		],
 		check=True,
 		capture_output=True
@@ -126,15 +127,25 @@ def walk(speed: float, seconds: float) -> list[tuple[float, ...]]:
 	return track
 
 
-def judge(lane: Lane, track: list[tuple[float, ...]]) -> tuple[bool, str]:
-	"""기록으로 통과 여부와 한 줄 요약을 낸다."""
-	_, x, _, z, *_ = track[-1]
+def judge(
+	lane: Lane,
+	track: list[tuple[float, ...]],
+	stance_z: float = STANCE_Z,
+) -> tuple[bool, str]:
+	"""기록으로 통과 여부와 한 줄 요약을 낸다.
+
+	높이는 몸 전체가 장애물 위에 있는 구간(앞면에서 0.35~0.65 m)에서 가장 높이
+	오른 값으로 본다. 마지막 값만 보면 장애물 끝을 지나 내려온 뒤라 낮게 나왔다.
+	"""
+	x = max(sample[1] for sample in track)
 	tilt = max(
 		max(abs(math.degrees(r)), abs(math.degrees(p)))
 		for _, _, _, _, r, p, _ in track
 	)
-	rise = z - STANCE_Z
-	is_on_top = x >= ON_TOP_X and rise >= lane.height * 0.7
+	on_top = [s[3] for s in track if ON_TOP_X <= s[1] <= ON_TOP_X + 0.3]
+	rise = (max(on_top) if on_top else track[-1][3]) - stance_z
+	# 평지에서도 몸이 몇 mm 가라앉는다 (−1.7 mm) — 5 mm 여유
+	is_on_top = x >= ON_TOP_X and rise >= lane.height * 0.7 - RISE_SLACK
 	is_ok = is_on_top and tilt < FLIP_DEG
 	summary = (
 		f'x {x:+.2f} m  높이 +{rise * 1000:5.1f} mm (목표 +'
@@ -152,6 +163,8 @@ def selftest() -> None:
 	]
 	assert judge(step, up)[0]
 	stuck = [(9, 0.45, 0, STANCE_Z, 0, 0.2, 0)]  # 앞면에서 멈춤
+	# 올라갔다가 끝을 지나 내려와도 통과 (위에 있던 구간으로 본다)
+	assert judge(step, up + [(20, 1.6, 0, STANCE_Z, 0, 0, 0)])[0]
 	assert not judge(step, stuck)[0]
 	flipped = up + [(10, 0.9, 0, STANCE_Z + 0.03, 1.2, 0, 0)]
 	assert not judge(step, flipped)[0]
@@ -172,6 +185,12 @@ def main() -> int:
 	parser.add_argument(
 		'--seconds', type=float, default=40.0, help='시뮬 시간 [s]'
 	)
+	parser.add_argument(
+		'--stance-z',
+		type=float,
+		default=STANCE_Z,
+		help='평지에 선 base_footprint 높이 (몸을 올린 자세면 바꾼다)'
+	)
 	args = parser.parse_args()
 	chosen = [
 		lane for lane in LANES if not args.lanes or lane.name in args.lanes
@@ -181,9 +200,10 @@ def main() -> int:
 	rclpy.init()
 	failures = 0
 	for lane in chosen:
-		place_robot(lane.y)
+		place_robot(lane.y, args.stance_z)
 		time.sleep(3.0)  # 떨어져 자리 잡기
-		is_ok, summary = judge(lane, walk(args.speed, args.seconds))
+		track = walk(args.speed, args.seconds)
+		is_ok, summary = judge(lane, track, args.stance_z)
 		failures += not is_ok
 		print(f'{"✓" if is_ok else "✗"} {lane.name:14s} {summary}', flush=True)
 	rclpy.shutdown()
