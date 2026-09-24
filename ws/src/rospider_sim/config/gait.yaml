@@ -25,5 +25,10 @@ gait_node:  # 최상위 키 = 노드 이름 (RobosEasy 규칙)
                      -163.6, -140.805, -70.0,
                      0.0, -183.535, -70.0,
                      163.6, -140.805, -70.0]
+    # 몸통을 낮추는 양 (mm). 발끝 z를 그만큼 올린다. 걸을 때 0
+    crouch_mm: 0.0
+    # 서 있을 때 stance_feet_mm·crouch_mm를 바꾸면 (ros2 param set) 다리를 하나씩
+    # 들어 옮긴다. 다리 하나에 걸리는 시간 (s). 한꺼번에 옮기면 몸이 미끄러진다
+    stance_step_seconds: 1.0
     leg_names: ["LF", "LM", "LR", "RR", "RM", "RF"]
     tripod_a: [0, 2, 4]        # 공식 1,3,5번 = LF, LR, RM이 한 조

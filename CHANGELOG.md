@@ -24,6 +24,8 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- gait_node 자세 바꾸기: 서 있을 때 `stance_feet_mm`·`crouch_mm`을 바꾸면 다리를 하나씩 들어 옮긴다
+  (`stance_step_seconds`). 젠가 작업 자세(앞다리를 옆·뒤로)에 쓴다
 - 문서 세트 초안: 개요, 하드웨어, 시나리오, 구조, 시뮬레이션, 로드맵, 참고자료
 - 개발 컨테이너 (ROS2 Humble + Gazebo Fortress + MoveIt2 + MuJoCo)
 - 한국어·영문 재현 가이드

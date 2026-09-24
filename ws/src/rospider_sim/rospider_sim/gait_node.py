@@ -18,7 +18,9 @@ from typing import Final
 import rclpy
 from builtin_interfaces.msg import Duration
 from geometry_msgs.msg import Twist
+from rcl_interfaces.msg import SetParametersResult
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 NODE_NAME: Final[str] = 'gait_node'
@@ -39,6 +41,13 @@ DEFAULT_STANCE_FEET_MM: Final[list[float]] = [
 	163.6, -140.805, -70.0,     # 6 RF
 ]
 # yapf: enable
+
+
+def stance_from(flat: list[float], crouch: float) -> list[list[float]]:
+	"""18개 평평한 목록 → 다리별 발끝 [x, y, z + crouch] (mm)."""
+	return [
+		[flat[i], flat[i + 1], flat[i + 2] + crouch] for i in range(0, 18, 3)
+	]
 
 
 class IkClient:
@@ -105,6 +114,11 @@ class GaitNode(Node):
 				('turn_gain', 1.0),
 				('joint_signs', [1.0, 1.0, 1.0]),
 				('stance_feet_mm', DEFAULT_STANCE_FEET_MM),
+				# 몸통을 이만큼 낮춘다 (mm). 발끝 z를 그만큼 올린다
+				('crouch_mm', 0.0),
+				# 서 있을 때 자세(stance_feet_mm·crouch_mm)를 바꾸면 다리를 하나씩
+				# 들어 옮긴다. 다리 하나에 걸리는 시간 (s)
+				('stance_step_seconds', 1.0),
 				('leg_names', ['LF', 'LM', 'LR', 'RR', 'RM', 'RF']),
 				('tripod_a', [0, 2, 4]),  # 공식 번호 1,3,5 → LF, LR, RM
 			]
@@ -117,8 +131,10 @@ class GaitNode(Node):
 		self._max_step = param('max_step_mm').value
 		self._turn_gain = param('turn_gain').value
 		self._signs = list(param('joint_signs').value)
-		flat = list(param('stance_feet_mm').value)
-		self._stance = [flat[i:i + 3] for i in range(0, 18, 3)]
+		self._flat = list(param('stance_feet_mm').value)
+		self._crouch = param('crouch_mm').value
+		self._stance = stance_from(self._flat, self._crouch)
+		self._stance_step = param('stance_step_seconds').value
 		self._leg_names = list(param('leg_names').value)
 		self._tripod_a = set(param('tripod_a').value)
 
@@ -126,6 +142,9 @@ class GaitNode(Node):
 		self._ik = IkClient(param('ik_host').value, int(param('ik_port').value))
 		self._cmd = Twist()
 		self._phase = 0.0
+		# 발끝이 지금 있는 자세. 목표(_stance)와 다르면 다리 하나씩 옮긴다
+		self._current = [list(foot) for foot in self._stance]
+		self._shift_progress = 0.0
 		self._is_warned = False
 		self._joint_names = []
 		for leg in self._leg_names:
@@ -141,9 +160,27 @@ class GaitNode(Node):
 			JointTrajectory, TOPIC_LEG_TRAJECTORY, 10
 		)
 
+		self.add_on_set_parameters_callback(self.parameters_callback)
+
 		# ── 4) Timer ──
 		self._timer = self.create_timer(1.0 / self._rate, self.timer_callback)
 		self.get_logger().info('보행 노드 시작. /cmd_vel 대기')
+
+	def parameters_callback(
+		self, parameters: list[Parameter]
+	) -> SetParametersResult:
+		"""자세 파라미터가 바뀌면 목표 자세를 새로 정한다 (옮기기는 타이머가)."""
+		for parameter in parameters:
+			if parameter.name == 'stance_feet_mm':
+				if len(parameter.value) != 18:
+					return SetParametersResult(
+						successful=False, reason='발 6개 × (x, y, z) = 18개'
+					)
+				self._flat = list(parameter.value)
+			elif parameter.name == 'crouch_mm':
+				self._crouch = float(parameter.value)
+		self._stance = stance_from(self._flat, self._crouch)
+		return SetParametersResult(successful=True)
 
 	def cmd_vel_callback(self, msg: Twist) -> None:
 		"""속도 명령을 저장한다. 다음 주기에 반영된다."""
@@ -160,6 +197,9 @@ class GaitNode(Node):
 		"""
 		vx, vy, wz = self._cmd.linear.x, self._cmd.linear.y, self._cmd.angular.z
 		is_moving = max(abs(vx), abs(vy), abs(wz)) > MOVING_THRESHOLD
+		if not is_moving and self._current != self._stance:
+			return self._shift_feet(), False  # 걷기 위상은 그대로
+		self._current = [list(foot) for foot in self._stance]
 		feet = []
 		for index, (x0, y0, z0) in enumerate(self._stance):
 			if not is_moving:
@@ -202,6 +242,28 @@ class GaitNode(Node):
 				dz = self._lift * math.sin(math.pi * phase / 0.5)
 			feet.append([x0 + dx, y0 + dy, z0 + dz])
 		return feet, is_moving
+
+	def _shift_feet(self) -> list[list[float]]:
+		"""자세 바꾸기 한 주기: 목표와 다른 첫 다리를 들어 옮긴다.
+
+		나머지 다섯 다리는 그대로 짚고 있다. 한꺼번에 옮기면 몸이 미끄러진다.
+		"""
+		leg = next(
+			i for i, (now, goal) in enumerate(zip(self._current, self._stance))
+			if now != goal
+		)
+		self._shift_progress += 1.0 / (self._rate * self._stance_step)
+		progress = min(1.0, self._shift_progress)
+		start, goal = self._current[leg], self._stance[leg]
+		foot = [a + (b - a) * progress for a, b in zip(start, goal)]
+		foot[2] += self._lift * math.sin(math.pi * progress)
+		feet = [list(f) for f in self._current]
+		feet[leg] = foot
+		if progress >= 1.0:
+			self._current[leg] = list(goal)
+			self._shift_progress = 0.0
+			self.get_logger().info(f'자세 바꾸기: {self._leg_names[leg]} 옮김')
+		return feet
 
 	def timer_callback(self) -> None:
 		"""한 주기: 발끝 목표 → IK → 관절 궤적 발행."""
