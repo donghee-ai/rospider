@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-24
 tags: [draft, staging]
-related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-night-log]
+related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-night-log, doc-rl-judgement]
 ---
 
 # 4. 메모 (확정 전)
@@ -34,6 +34,7 @@ related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-nig
 | [06-roadmap](06-roadmap.md) | 마일스톤·주차 계획 | 날짜가 미확정 |
 | [13-m0-brief](13-m0-brief.md) | 특정 미팅용 요약 | 일회성 |
 | [14-야간자율작업](14-야간자율작업.md) | 야간 자율 작업 시나리오·일지 | 계획은 판단, 결과는 실험 문서로 옮긴다 |
+| [15-강화학습판단](15-강화학습판단.md) | 강화학습 보행을 해 볼 것인가 | 한 사람의 판단 |
 
 ## 상위
 
