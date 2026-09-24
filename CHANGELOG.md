@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-09-23
+updated: 2026-09-24
 tags: [changelog, ledger]
 related: [doc-rules]
 ---
@@ -72,6 +72,8 @@ related: [doc-rules]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- Gazebo 파지: 작은 충돌 메시(삼각형 6000개 이하 — 손가락·손목 등 9개)는 줄이지 않는다.
+  줄인 손가락 메시는 닫힌 면에 구멍이 나(모서리 닫힘 83~89%) 블록 안으로 5 mm씩 파고들었다
 - Gazebo: 로봇 **전 링크에 충돌** — 원본 메시에서 삼각형만 줄인다 (104만 → 7.2만, fast-simplification).
   예전엔 발끝 구·손가락만 남겨 로봇이 작업대 안에 파묻혀도 몰랐다 (이슈-0002). 상자 근사는 모양이 달라 버렸다
 - 방 월드 작업대를 꽉 찬 상자 → 상판(윗면 0.245 m) + 다리 4개. 로봇은 작업대 앞 바닥에 선다
