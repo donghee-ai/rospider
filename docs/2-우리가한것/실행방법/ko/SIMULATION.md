@@ -5,7 +5,7 @@ type: guide
 status: draft
 updated: 2026-09-24
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003]
+related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009]
 ---
 
 # ROSpider 시뮬레이션 올리기 (한국어)
