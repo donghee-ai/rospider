@@ -3,7 +3,7 @@ id: guide-commands-ko
 title: 시뮬레이터별 명령어
 type: guide
 status: active
-updated: 2026-09-24
+updated: 2026-09-25
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
 related: [index-howto, guide-commands-en, guide-simulation-ko, exp-0003, exp-0004, exp-0005, exp-0006]
 ---
@@ -137,6 +137,32 @@ python3 jenga_task.py check    # 블록마다 최종 자리와의 차이
 **아직 9개 한 번에 끝까지 간 적은 없다** — 처음 놓는 블록은 0.3~2.0 mm지만, 밀어 붙인 1층 블록이 5~8° 돈다.
 
 화면은 쌓은 뒤 GUI 클라이언트를 붙여 본다: `ign gazebo -g`
+
+### 팔 카메라로 블록 찾아 집기 (위치를 주지 않고)
+
+깊이는 쓰지 않는다 — 실기체 카메라는 0.3 m 안을 못 재는데 작업 영역까지 최대 0.29 m다
+([실험-0009](../../실험-0009-카메라로찾아집기.md)). 컬러 영상 + 블록 윗면 높이로 계산한다.
+
+```bash
+cd src/rospider_sim/tools
+python3 block_finder.py --truth --save /tmp/view.png   # 지금 팔 자세에서 찾기 (참값과 비교)
+python3 vision_pick.py --place 0.18 0.0 --yaw 90       # 관찰 자세 → 찾기 → 옮기기 (로봇 기준 m, °)
+```
+
+**성공 기준**: `놓인 자리 오차 … (통과)` — 5 mm·5° 안. 시뮬에서 0.7~1.2 mm.
+
+### 험지 시험 (단·계단·경사)
+
+```bash
+ros2 launch rospider_sim gazebo.launch.py gui:=false \
+  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_terrain.sdf
+# 험지 보행: gait.yaml 뒤에 gait_rough.yaml을 겹쳐 쓴다 (발 들기 45 mm, 주기 2.4 s)
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml \
+  --params-file src/rospider_sim/config/gait_rough.yaml -p use_sim_time:=true
+cd src/rospider_sim/tools && python3 terrain_test.py --seconds 45    # 줄 이름을 주면 그 줄만
+```
+
+**성공 기준** ([실험-0010](../../실험-0010-험지보행.md)): 험지 보행으로 단 40 mm·계단 30 mm×3·경사 25°까지 ✓, 50 mm 이상 ✗.
 
 ### 정리
 

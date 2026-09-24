@@ -3,7 +3,7 @@ id: guide-commands-en
 title: Commands per simulator
 type: guide
 status: active
-updated: 2026-09-24
+updated: 2026-09-25
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
 related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006]
 ---
@@ -137,6 +137,32 @@ python3 jenga_task.py check    # each block against its final place
 **All 9 in one run has not happened yet** — first-placed blocks land within 0.3–2.0 mm, but pushed layer-1 blocks turn 5–8°.
 
 To look at the result, attach a GUI client afterwards: `ign gazebo -g`
+
+### Find and pick blocks with the arm camera (no positions given)
+
+Depth is not used — the real camera cannot measure closer than 0.3 m and the work area is at most 0.29 m away
+([experiment 0009](../../실험-0009-카메라로찾아집기.md)). Positions come from the colour image + the block top height.
+
+```bash
+cd src/rospider_sim/tools
+python3 block_finder.py --truth --save /tmp/view.png   # find from the current arm pose (compared with ground truth)
+python3 vision_pick.py --place 0.18 0.0 --yaw 90       # observe → find → move (robot frame, m and °)
+```
+
+**Success**: `놓인 자리 오차 … (통과)` (placement error … pass) — within 5 mm and 5°. 0.7–1.2 mm in sim.
+
+### Rough-terrain test (steps, stairs, ramps)
+
+```bash
+ros2 launch rospider_sim gazebo.launch.py gui:=false \
+  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_terrain.sdf
+# Rough-terrain gait: layer gait_rough.yaml over gait.yaml (foot lift 45 mm, cycle 2.4 s)
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml \
+  --params-file src/rospider_sim/config/gait_rough.yaml -p use_sim_time:=true
+cd src/rospider_sim/tools && python3 terrain_test.py --seconds 45    # pass lane names to run only those
+```
+
+**Success** ([experiment 0010](../../실험-0010-험지보행.md)): with the rough gait, steps up to 40 mm, stairs 30 mm × 3 and ramps up to 25° ✓; 50 mm and above ✗.
 
 ### Clean up
 

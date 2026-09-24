@@ -559,7 +559,7 @@ the official filter does, removes the robot's own legs from the scan. The offici
 | `/scan` | after filtering (0.2–15 m, front 240°) | 10 Hz | `lidar_frame` |
 | `/imu_corrected` | raw IMU (where the real calibration output goes) | 50 Hz | `imu_link` |
 | `/imu` | madgwick filter output | 50 Hz | `imu_link` |
-| `/depth_cam/rgb/image_raw` | colour 640×480 | 15 Hz | `depth_cam_link` |
+| `/depth_cam/rgb/image_raw` | colour 640×400, 71° horizontal | 15 Hz | `depth_cam_link` |
 | `/depth_cam/depth/points` | point cloud | 15 Hz | `depth_cam_link` |
 | `/odom_rf2o` | laser odometry | 5 Hz | `odom` |
 | `/odom` | **EKF estimate** | 30 Hz | `odom` |
@@ -572,7 +572,7 @@ the official filter does, removes the robot's own legs from the scan. The offici
 | Angle crop | the driver discards 120–240° (`enable_angle_crop_func`) | `laser_filters` discards the same sector |
 | Range filter | `laser_filters`, 0.2–15 m | same config file |
 | IMU | `ros_robot_controller` publishes every 0.02 s (50 Hz) | 50 Hz |
-| Depth camera | Aurora930, RGB 15 fps (resolution **unverified**) | 640×480 at 15 fps |
+| Depth camera | Aurora930, 640×400, 71° horizontal, 5–15 fps, depth **30–300 cm** (manual, wiki) | Same (since 2026-09-25). Sensor renderer **ogre2** — ogre produced an empty scene (pitfall 90) |
 
 **Exactly one value differs.** The lidar minimum range is **0.05 m** rather than 0.02. In simulation
 the lidar sees **its own housing** (about 3 cm radius) — 204 of 450 beams stopped at 2–3 cm. The real
