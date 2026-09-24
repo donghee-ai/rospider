@@ -24,6 +24,8 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- 험지 시험장 `worlds/rospider_terrain.sdf`(단 20~60 mm, 계단 30 mm×3, 경사 10~25°)과 판정 도구 `tools/terrain_test.py`.
+  만들기만 했고 **아직 안 돌렸다**
 - 바닥 젠가 3층 작업 (`tools/jenga_task.py`): 작업 자세(앞다리 벌리기) → 몸 앞 초승달에 탑(45° 회전)·공급 더미 두 곳 →
   층의 첫 블록은 제자리, 나머지는 20 mm 떼어 놓고 그리퍼로 밀어 붙인다. 블록 9개, `build --moves`로 이어 하기
 - arm_pick: 쥠 판정(손가락이 블록에 막혔을 때만 파지 보조), 밀어 붙이기(두 손가락 면), 시뮬 시계로 기다리기

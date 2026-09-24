@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""험지 시험 (Gazebo, worlds/rospider_terrain.sdf). 줄마다 로봇을 놓고 앞으로 걷게 한다.
+
+    ros2 launch rospider_sim gazebo.launch.py world:=.../rospider_terrain.sdf
+    ros2 run rospider_sim gait_node ...          # 보행 노드 + IK 서버
+    python3 terrain_test.py                       # 모든 줄
+    python3 terrain_test.py step_30mm ramp_15deg  # 고른 줄만
+    python3 terrain_test.py --selftest
+
+판정 (시뮬 참값): 몸통(base_footprint)이 장애물 위로 올라가 앞면에서 0.35 m
+넘게 갔고(몸 전체가 위), 높이가 장애물 높이만큼 올랐고, 기울기가 45°를 넘은 적이
+없으면 통과. 공식 삼각보행 그대로다 — 몸 기울이기·발 높이 맞추기는 없다.
+"""
+import argparse
+import math
+import re
+import subprocess
+import sys
+import time
+from typing import Final, NamedTuple
+
+WORLD: Final[str] = 'rospider'
+EDGE_X: Final[float] = 0.5  # 장애물 앞면 (월드 파일과 같게)
+ON_TOP_X: Final[float] = EDGE_X + 0.35  # 몸 전체가 올라선 것으로 볼 x
+FLIP_DEG: Final[float] = 45.0
+STANCE_Z: Final[float] = -0.048  # 평지에 선 base_footprint 높이
+
+
+class Lane(NamedTuple):
+	"""시험 줄 하나."""
+
+	name: str
+	y: float
+	height: float  # 올라설 높이 (m)
+
+
+LANES: Final = (
+	Lane('flat', 0.0, 0.0),
+	*(
+		Lane(f'step_{mm}mm', 1.0 + 0.8 * i, mm / 1000)
+		for i, mm in enumerate((20, 30, 40, 50, 60))
+	),
+	Lane('stairs_3x30mm', -1.0, 0.09),
+	*(
+		Lane(
+			f'ramp_{deg}deg', -1.8 - 0.8 * i,
+			0.5 * math.sin(math.radians(deg))
+		) for i, deg in enumerate((10, 15, 20, 25))
+	),
+)
+
+
+def robot_state() -> tuple[float, float, float, float, float, float]:
+	"""로봇 참값 (x, y, z, roll, pitch, yaw) [m, rad]."""
+	out = subprocess.run(
+		['ign', 'topic', '-e', '-n', '1', '-t', f'/world/{WORLD}/pose/info'],
+		capture_output=True,
+		text=True,
+		timeout=20
+	).stdout
+	for block in out.split('pose {')[1:]:
+		if '"rospider"' not in block.split('\n')[1]:
+			continue
+
+		def value(section: str, key: str, default: float = 0.0) -> float:
+			part = re.search(section + r' \{([^}]*)\}', block)
+			found = re.search(
+				key + r': ([-\d.e]+)', part.group(1)
+			) if part else None
+			return float(found.group(1)) if found else default
+
+		x, y, z = (value('position', axis) for axis in 'xyz')
+		w = value('orientation', 'w', 1.0)
+		qx, qy, qz = (value('orientation', axis) for axis in 'xyz')
+		roll = math.atan2(2 * (w * qx + qy * qz), 1 - 2 * (qx * qx + qy * qy))
+		pitch = math.asin(max(-1.0, min(1.0, 2 * (w * qy - qz * qx))))
+		yaw = math.atan2(2 * (w * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+		return x, y, z, roll, pitch, yaw
+	raise RuntimeError('로봇 자세를 못 읽었다')
+
+
+def place_robot(y: float) -> None:
+	"""로봇을 줄 시작점(x 0)에 +x를 보게 놓는다."""
+	subprocess.run(
+		[
+			'ign', 'service', '-s', f'/world/{WORLD}/set_pose', '--reqtype',
+			'ignition.msgs.Pose', '--reptype', 'ignition.msgs.Boolean',
+			'--timeout', '3000', '--req',
+			f'name: "rospider", position: {{x: 0.0, y: {y}, '
+			f'z: {STANCE_Z + 0.01}}}, orientation: {{w: 1.0}}'
+		],
+		check=True,
+		capture_output=True
+	)
+
+
+def walk(speed: float, seconds: float) -> list[tuple[float, ...]]:
+	"""cmd_vel을 seconds(시뮬 시간) 동안 보내며 1 s마다 자세를 기록한다."""
+	import rclpy
+	from geometry_msgs.msg import Twist
+	from rclpy.node import Node
+	from rclpy.parameter import Parameter
+
+	node = Node(
+		'terrain_test',
+		parameter_overrides=[Parameter('use_sim_time', value=True)]
+	)
+	pub = node.create_publisher(Twist, 'cmd_vel', 10)
+	clock = node.get_clock()
+	while clock.now().nanoseconds == 0:
+		rclpy.spin_once(node, timeout_sec=0.05)
+	start = clock.now().nanoseconds
+	command = Twist()
+	command.linear.x = speed
+	track = []
+	next_sample = 0.0
+	while (clock.now().nanoseconds - start) / 1e9 < seconds:
+		pub.publish(command)
+		rclpy.spin_once(node, timeout_sec=0.1)
+		elapsed = (clock.now().nanoseconds - start) / 1e9
+		if elapsed >= next_sample:
+			track.append((elapsed, *robot_state()))
+			next_sample += 1.0
+	pub.publish(Twist())
+	node.destroy_node()
+	return track
+
+
+def judge(lane: Lane, track: list[tuple[float, ...]]) -> tuple[bool, str]:
+	"""기록으로 통과 여부와 한 줄 요약을 낸다."""
+	_, x, _, z, *_ = track[-1]
+	tilt = max(
+		max(abs(math.degrees(r)), abs(math.degrees(p)))
+		for _, _, _, _, r, p, _ in track
+	)
+	rise = z - STANCE_Z
+	is_on_top = x >= ON_TOP_X and rise >= lane.height * 0.7
+	is_ok = is_on_top and tilt < FLIP_DEG
+	summary = (
+		f'x {x:+.2f} m  높이 +{rise * 1000:5.1f} mm (목표 +'
+		f'{lane.height * 1000:.0f})  최대 기울기 {tilt:4.1f}°'
+	)
+	return is_ok, summary
+
+
+def selftest() -> None:
+	"""판정 규칙을 가짜 기록으로 본다."""
+	step = Lane('step', 0.0, 0.03)
+	up = [
+		(0.0, 0.0, 0.0, STANCE_Z, 0, 0, 0),
+		(9, 0.9, 0, STANCE_Z + 0.03, 0.05, 0.1, 0),
+	]
+	assert judge(step, up)[0]
+	stuck = [(9, 0.45, 0, STANCE_Z, 0, 0.2, 0)]  # 앞면에서 멈춤
+	assert not judge(step, stuck)[0]
+	flipped = up + [(10, 0.9, 0, STANCE_Z + 0.03, 1.2, 0, 0)]
+	assert not judge(step, flipped)[0]
+	assert len({lane.y for lane in LANES}) == len(LANES)  # 줄이 겹치지 않는다
+	print('selftest OK')
+
+
+def main() -> int:
+	"""고른 줄(없으면 전부)을 차례로 시험한다."""
+	if sys.argv[1:] == ['--selftest']:
+		selftest()
+		return 0
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument('lanes', nargs='*', help='줄 이름 (없으면 전부)')
+	parser.add_argument(
+		'--speed', type=float, default=0.1, help='cmd_vel [m/s]'
+	)
+	parser.add_argument(
+		'--seconds', type=float, default=40.0, help='시뮬 시간 [s]'
+	)
+	args = parser.parse_args()
+	chosen = [
+		lane for lane in LANES if not args.lanes or lane.name in args.lanes
+	]
+
+	import rclpy
+	rclpy.init()
+	failures = 0
+	for lane in chosen:
+		place_robot(lane.y)
+		time.sleep(3.0)  # 떨어져 자리 잡기
+		is_ok, summary = judge(lane, walk(args.speed, args.seconds))
+		failures += not is_ok
+		print(f'{"✓" if is_ok else "✗"} {lane.name:14s} {summary}', flush=True)
+	rclpy.shutdown()
+	return 1 if failures else 0
+
+
+if __name__ == '__main__':
+	sys.exit(main())
