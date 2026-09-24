@@ -726,6 +726,8 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 87 | A released block sometimes rides back up with the arm | With a 15 mm gap the gripper could only open a little (−0.16), so one finger stayed against the block and pinched it against the neighbour | 20 mm gap, release −0.10 (3.1 mm each side) |
 | 88 | The kill command kills its own shell (exit 137/143) | The `pgrep -f`/`awk` pattern matches the `bash -c` command line itself | Write patterns as `[g]ait_node` and do not put that name (file names included) in the same command line |
 | 89 | Gazebo does not answer "request world names" for 18 minutes | The restart script did not stop `parameter_bridge`; 7 had piled up | Add `parameter_bridge` to the stop list |
+| 90 | The camera topic arrives at 15 Hz but the image is one flat grey and depth is 0% | The ogre(1) sensor renderer drew an **empty scene** — 178 is Gazebo's background colour 0.7. The check tool only counted messages | Use ogre2 as the sensor renderer (works in a container with the GPU attached). `gz_check.py` now also checks the image is not one colour |
+| 91 | The arm camera cannot view the work area from beyond 0.3 m | The camera sits on link4; within the joint limits the work area is at most 0.29 m away. The real depth camera cannot measure closer than 0.3 m | Locate blocks in the work area from the **colour image + known block height** (depth is unusable there) |
 
 ---
 

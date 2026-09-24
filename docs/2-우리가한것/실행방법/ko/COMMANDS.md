@@ -225,4 +225,4 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 | 증상 | 볼 곳 |
 | --- | --- |
 | 시뮬이 CPU 100%로 멈춘 것 같다 | [docs/5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — 충돌 메시 |
-| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (89건) |
+| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (91건) |
