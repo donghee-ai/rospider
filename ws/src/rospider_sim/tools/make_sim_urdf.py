@@ -53,6 +53,22 @@ FINGER_LINKS: Final = frozenset(
 FOOT_LINKS: Final = frozenset(
 	f'end_{leg}' for leg in ('LF', 'LM', 'LR', 'RF', 'RM', 'RR')
 )
+# 실기체 서보 사양으로 덮어쓸 관절 한계 (effort N·m, velocity rad/s).
+# 공식 URDF는 팔·그리퍼를 1000 N·m, 10 rad/s로 적어 둬서 손가락이 블록을
+# 뚫고 닫혔다. 팔 서보 HTS-20H: 20 kg·cm ≈ 1.96 N·m, 0.18 s/60° ≈ 5.8 rad/s
+# (docs/3-사실과출처/출처-product-pages.md). 그리퍼 서보 모델은 미확인 —
+# 같은 서보로 보고 두 손가락이 나눠 쓴다고 본다 (추정)
+ARM_SERVO: Final = (1.96, 5.8)
+GRIPPER_SERVO: Final = (0.98, 5.8)
+SERVO_LIMITS: Final = {
+	**{f'joint{i}': ARM_SERVO for i in range(1, 6)},
+	**{
+		name: GRIPPER_SERVO for name in (
+			'r_joint', 'l_joint', 'l_in_joint', 'l_out_joint', 'r_in_joint',
+			'r_out_joint'
+		)
+	},
+}
 STL_HEADER_BYTES: Final[int] = 80
 STL_TRIANGLE: Final = struct.Struct('<12fH')  # 법선 3 + 꼭짓점 9 + 속성
 # 줄인 메시를 두는 곳. Gazebo 서버가 같은 컨테이너에서 이 경로를 읽는다
@@ -171,6 +187,16 @@ def selftest() -> None:
 	print('selftest OK')
 
 
+def apply_servo_limits(root: ET.Element) -> None:
+	"""관절 한계를 실기체 서보 사양(SERVO_LIMITS)으로 바꾼다."""
+	for joint in root.iter('joint'):
+		limit = joint.find('limit')
+		if limit is not None and joint.get('name') in SERVO_LIMITS:
+			effort, velocity = SERVO_LIMITS[joint.get('name')]
+			limit.set('effort', str(effort))
+			limit.set('velocity', str(velocity))
+
+
 def strip_to_feet(
 	root: ET.Element, foot_radius: float, keep_ratio: float
 ) -> None:
@@ -244,6 +270,7 @@ def main() -> int:
 		return 0
 
 	root = ET.fromstring(urdf)
+	apply_servo_limits(root)
 	if args.feet_only:
 		strip_to_feet(root, args.foot_radius, args.keep_ratio)
 	else:
