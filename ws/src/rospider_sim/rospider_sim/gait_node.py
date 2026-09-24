@@ -234,6 +234,9 @@ class GaitNode(Node):
 			if radius > 1e-6:
 				tangent = (-y0 / radius, x0 / radius)
 				arc = wz * self._cycle * radius * self._turn_gain  # mm
+				# 호도 보폭 상한(공식 범위 65 mm)으로 자른다. 회전은 약 0.25 rad/s
+				# 에서 포화된다 (0.4 명령 → 0.25 실측)
+				arc = max(-limit, min(limit, arc))
 				dx += tangent[0] * arc * travel
 				dy += tangent[1] * arc * travel
 
