@@ -15,8 +15,11 @@ URDF 기하는 단순하다 — 회전축이 전부 축 정렬이고 링크가 z
     joint4  pitch (-y축)     ┘
     joint5  yaw   (z축)      손목 회전 (파지 방향)
 
-그래서 평면 2링크 해석해 + 손목 보정으로 닫힌 해가 나온다. 수치해가 필요
-없다.
+그래서 평면 2링크 해석해 + 손목 보정으로 닫힌 해가 나온다. 다만 실제 URDF에는
+작은 어긋남이 있다 — joint5 원점이 옆으로 2.8 mm, joint4가 0.83° 기울어 있다.
+해석해만 쓰면 공구점이 최대 5.2 mm 틀려 젠가 블록이 6~10 mm 어긋났다. 그래서
+해석해를 시작점으로 **URDF 그대로의 순기구학(`forward_exact`)에 뉴턴 보정**을
+몇 번 한다.
 
 좌표는 **어깨(joint2) 기준 m**이다. 어깨는 base_footprint 기준
 (0.065, 0, 0.2416)에 있다.
@@ -25,7 +28,11 @@ import math
 from collections.abc import Sequence
 from typing import Final
 
+import numpy as np
+
 Point = tuple[float, float, float]
+REFINE_STEPS: Final[int] = 8
+REFINE_TOLERANCE: Final[float] = 1e-5  # m (피치는 0.05 m/rad로 환산)
 
 # URDF에서 읽은 값 (xacro 전개 결과)
 SHOULDER_IN_BASE: Final[Point] = (0.065, 0.0, 0.2416)  # base_footprint 기준
@@ -33,6 +40,20 @@ L1: Final[float] = 0.08000  # joint2 → joint3
 L2: Final[float] = 0.08056  # joint3 → joint4
 L3: Final[float] = 0.05305  # joint4 → gripper_link (0.04955 + 0.0035)
 LIMIT: Final[float] = 2.09  # joint2~4 가동 범위 (rad)
+# URDF 관절 원점 그대로 (xyz, rpy, 회전축). base_link 기준, joint1부터
+# gripper_joint(고정)까지. base_link는 base_footprint 위 BASE_LINK_Z
+BASE_LINK_Z: Final[float] = 0.11609108215767461
+ARM_CHAIN: Final = (
+	((0.065006, 0.0, 0.082583), (0.0, 0.0, 0.0), (0.00040398, 0.0, 1.0)),
+	((-2.7885e-05, 0.00045188, 0.043027), (0.0, 0.0, 0.0), (0.0, -1.0, 0.0)),
+	((0.0, -0.00015386, 0.08), (0.0, 0.0, 1.2291e-05), (0.0, -1.0, 0.0)),
+	(
+		(0.00035733, 0.0010042, 0.080556), (0.0, -0.014429, 0.0),
+		(0.0, -1.0, 0.0)
+	),
+	((-0.0010511, 0.0027762, 0.049547), (0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+	((-5.1766e-05, 0.0, 0.0034996), (0.0, 0.0, 0.0), None),
+)
 
 
 def forward(joints: Sequence[float], tool: float = 0.0) -> tuple[Point, float]:
@@ -109,6 +130,80 @@ def inverse(
 	return [j1, j2, j3, j4, wrist]
 
 
+def _rotation(rpy: Sequence[float]) -> np.ndarray:
+	roll, pitch, yaw = rpy
+	cr, sr = math.cos(roll), math.sin(roll)
+	cp, sp = math.cos(pitch), math.sin(pitch)
+	cy, sy = math.cos(yaw), math.sin(yaw)
+	return np.array([
+		[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+		[sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+		[-sp, cp * sr, cp * cr],
+	])
+
+
+def _about(axis: Sequence[float], angle: float) -> np.ndarray:
+	x, y, z = np.asarray(axis) / np.linalg.norm(axis)
+	k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+	return np.eye(3) + math.sin(angle) * k + (1 - math.cos(angle)) * k @ k
+
+
+def forward_exact(joints: Sequence[float],
+					tool: float = 0.0) -> tuple[Point, float]:
+	"""URDF 관절 원점 그대로 순기구학. 반환 형식은 forward와 같다.
+
+	피치는 공구 축이 +z에서 (어깨에서 본) 수평 방향으로 기운 각이다.
+	"""
+	rotation = np.eye(3)
+	position = np.array([0.0, 0.0, BASE_LINK_Z])
+	for (xyz, rpy, axis), angle in zip(ARM_CHAIN, [*joints[:5], 0.0]):
+		position = position + rotation @ np.asarray(xyz)
+		rotation = rotation @ _rotation(rpy)
+		if axis is not None:
+			rotation = rotation @ _about(axis, angle)
+	tip = position + rotation @ np.array([0.0, 0.0, tool])
+	local = tip - np.asarray(SHOULDER_IN_BASE)
+	direction = rotation[:, 2]
+	heading = math.atan2(local[1], local[0])
+	radial = direction[0] * math.cos(heading) + direction[1] * math.sin(heading)
+	return tuple(local), math.atan2(radial, direction[2])
+
+
+def refine(
+	joints: list[float],
+	target: Point,
+	tip_pitch: float,
+	tool: float,
+) -> list[float] | None:
+	"""해석해를 forward_exact 기준으로 뉴턴 보정한다 (위치 3 + 피치 1).
+
+	Returns:
+	    보정한 관절 5개. 수렴하지 않거나 가동 범위를 넘으면 None.
+	"""
+	q = np.array(joints[:4], dtype=float)
+
+	def residual(values: np.ndarray) -> np.ndarray:
+		point, pitch = forward_exact([*values, joints[4]], tool)
+		turn = (pitch - tip_pitch + math.pi) % (2 * math.pi) - math.pi
+		return np.array([*(np.asarray(point) - target), turn * 0.05])
+
+	for _ in range(REFINE_STEPS):
+		error = residual(q)
+		if np.abs(error).max() < REFINE_TOLERANCE:
+			break
+		jacobian = np.empty((4, 4))
+		for i in range(4):
+			step = np.zeros(4)
+			step[i] = 1e-6
+			jacobian[:, i] = (residual(q + step) - error) / 1e-6
+		q = q - np.linalg.lstsq(jacobian, error, rcond=None)[0]
+	if np.abs(residual(q)).max() >= REFINE_TOLERANCE * 10:
+		return None
+	if any(abs(v) > LIMIT for v in q[1:4]):
+		return None
+	return [*map(float, q), joints[4]]
+
+
 def solve(
 	target: Point,
 	preferred_pitch: float = math.pi,
@@ -142,6 +237,8 @@ def solve(
 	for pitch in tried:
 		joints = inverse(target, pitch, wrist, tool)
 		if joints is not None:
+			joints = refine(joints, target, pitch, tool)
+		if joints is not None:
 			return joints, pitch
 	return None, None
 
@@ -173,14 +270,24 @@ def demo() -> None:
 	joints, pitch = solve((0.105, 0.0, 0.061))
 	assert joints is not None, '탐색해도 해를 못 찾았다'
 	assert abs(pitch - math.pi) < 1.2
-	got, _ = forward(joints)
-	assert math.dist(got, (0.105, 0.0, 0.061)) < 1e-6
+	got, _ = forward_exact(joints)
+	assert math.dist(got, (0.105, 0.0, 0.061)) < 1e-4
 	# 공구 길이를 넣어도 왕복이 맞는지 (손끝을 기울인 자세 포함)
 	for pitch in (math.pi, math.pi * 0.8):
 		joints = inverse((0.10, 0.03, -0.01), pitch, tool=0.082)
 		if joints:
 			got, _ = forward(joints, tool=0.082)
 			assert math.dist(got, (0.10, 0.03, -0.01)) < 1e-6
+	# solve는 URDF 그대로(forward_exact)에서 맞는다. 해석해만 쓰면 수 mm 틀린다
+	for target in (
+		(0.12, 0.0, -0.16), (0.10, 0.095, -0.13), (0.15, -0.05, -0.1)
+	):
+		joints, pitch = solve(target, tool=0.082)
+		got, got_pitch = forward_exact(joints, tool=0.082)
+		assert math.dist(got, target) < 1e-4, (target, got)
+		assert abs(got_pitch - pitch) < 2e-3, (got_pitch, pitch)
+		plain = inverse(target, pitch, tool=0.082)
+		assert math.dist(forward_exact(plain, tool=0.082)[0], target) > 5e-4
 	print(
 		f'IK↔FK 왕복 {checked}개 자세 통과, '
 		f'탐색 해 손끝각 {math.degrees(pitch):.0f}°'
