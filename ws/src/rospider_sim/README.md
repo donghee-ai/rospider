@@ -3,7 +3,7 @@ id: pkg-sim
 title: rospider_sim
 type: package
 status: active
-updated: 2026-09-23
+updated: 2026-09-24
 tags: [simulation, mujoco, gazebo, isaac-sim, teleop]
 related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation]
 ---
@@ -37,7 +37,15 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 | `step_height_mm` | 25.0 | 스윙 다리를 드는 높이 |
 | `max_step_mm` | 120.0 (yaml) | 보폭 상한 |
 | `turn_gain` | 1.0 | 회전 세기 배율 |
-| `stance_feet_mm` | 공식 `DEFAULT_POSE` | 기본 자세 발끝 [mm] |
+| `stance_feet_mm` | 공식 `DEFAULT_POSE` | 기본 자세 발끝 [mm]. 서 있을 때 바꾸면 다리를 하나씩 옮긴다 |
+| `crouch_mm` | 0.0 | 몸통을 낮추는 양 [mm] |
+| `stance_step_seconds` | 1.0 | 자세 바꿀 때 다리 하나에 걸리는 시간 [s] |
+
+자세 바꾸기 (예: 젠가 작업 자세 — 앞다리를 옆·뒤로 벌려 몸 앞을 비운다):
+
+```bash
+ros2 param set /gait_node stance_feet_mm "[100.0, 200.0, -70.0, 0.0, 183.535, -70.0, -163.6, 140.805, -70.0, -163.6, -140.805, -70.0, 0.0, -183.535, -70.0, 100.0, -200.0, -70.0]"
+```
 
 ### teleop_wasd_node
 
