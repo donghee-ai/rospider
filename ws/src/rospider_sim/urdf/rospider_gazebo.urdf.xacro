@@ -178,6 +178,9 @@
     </sensor>
   </gazebo>
 
+  <!-- 깊이 카메라 — 실기체 Aurora930 사양에 맞춘다 (docs/3-사실과출처/출처-6족리서치.md):
+       640×400, 수평 71°(세로는 비율로 약 48°, 공시 46°), 5~15 fps, 깊이 30~300 cm.
+       **0.3 m 안은 깊이가 안 나온다** — 블록을 볼 때 팔을 들어 떨어져서 본다 -->
   <gazebo reference="depth_cam_link">
     <sensor name="depth_cam" type="rgbd_camera">
       <topic>/depth_cam</topic>
@@ -185,15 +188,21 @@
       <update_rate>15</update_rate>
       <always_on>true</always_on>
       <camera>
-        <horizontal_fov>1.204</horizontal_fov>
+        <horizontal_fov>1.239</horizontal_fov>
         <image>
           <width>640</width>
-          <height>480</height>
+          <height>400</height>
         </image>
         <clip>
-          <near>0.1</near>
+          <near>0.05</near>
           <far>10.0</far>
         </clip>
+        <depth_camera>
+          <clip>
+            <near>0.3</near>
+            <far>3.0</far>
+          </clip>
+        </depth_camera>
       </camera>
     </sensor>
   </gazebo>
