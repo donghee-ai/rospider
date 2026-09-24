@@ -3,7 +3,7 @@ id: guide-commands-ko
 title: 시뮬레이터별 명령어
 type: guide
 status: active
-updated: 2026-09-23
+updated: 2026-09-24
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
 related: [index-howto, guide-commands-en, guide-simulation-ko, exp-0003, exp-0004, exp-0005, exp-0006]
 ---
@@ -116,22 +116,27 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 
 **성공 기준**: `SUCCEEDED`. 직진 0.8 m에 약 140초.
 
-### 팔로 블록 집기 · 쌓기
+### 팔로 블록 집기 · 쌓기 (바닥 젠가 3층)
+
+작업대는 치웠다. 바닥 네모 안에 층마다 3개씩, 층마다 90° 돌려 쌓는다 ([실험-0008](../../실험-0008-바닥젠가3층.md)).
+IK 서버와 보행 노드가 떠 있어야 한다. **헤드리스로 띄운다** — GUI까지 켜면 손가락이 블록에 닿을 때
+실시간 계수가 0.007까지 떨어진다 (막힌 곳 85).
 
 ```bash
-# 로봇을 작업대 앞 바닥으로 (시뮬 순간이동). 높이는 서 있는 높이 근처로 —
-# 높게 두면 앞다리가 상판 밑에 끼어 시뮬이 느려진다 (막힌 곳 75)
-ign service -s /world/rospider/set_pose --reqtype ignition.msgs.Pose \
-  --reptype ignition.msgs.Boolean --timeout 3000 \
-  --req 'name: "rospider", position: {x: 1.13, y: 0.0, z: 0.065}'
+ros2 launch rospider_sim gazebo.launch.py gui:=false \
+  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml -p use_sim_time:=true
 
-# 가운데 블록 위에 왼쪽 블록을 2층으로
-ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.13, 0.0]" \
-  -p grasp_model:=jenga_0 -p target:="[1.29, -0.08, 0.2525]" -p place:="[1.29, 0.0, 0.2675]"
+cd src/rospider_sim/tools
+python3 jenga_task.py setup    # 작업 자세(앞다리 벌리기) + 공급 더미 두 곳 + 바닥 네모
+python3 jenga_task.py build    # 9번 옮기기. 실패하면 거기서 멈춘다 — 이어서: --moves 4-9
+python3 jenga_task.py check    # 블록마다 최종 자리와의 차이
 ```
 
-**성공 기준**: 로그 끝이 `완료`, 2층 블록 높이 0.2675.
-**3층은 아직 안 된다** — 팔이 어깨 높이 근처에선 수직으로 못 내려온다 (막힌 곳 76·77).
+**성공 기준**: `check`에서 9개 모두 ✓ (5 mm·5° 안). 블록 하나에 약 70 s.
+**아직 9개 한 번에 끝까지 간 적은 없다** — 처음 놓는 블록은 0.3~2.0 mm지만, 밀어 붙인 1층 블록이 5~8° 돈다.
+
+화면은 쌓은 뒤 GUI 클라이언트를 붙여 본다: `ign gazebo -g`
 
 ### 정리
 
@@ -220,4 +225,4 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 | 증상 | 볼 곳 |
 | --- | --- |
 | 시뮬이 CPU 100%로 멈춘 것 같다 | [docs/5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — 충돌 메시 |
-| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (77건) |
+| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (89건) |

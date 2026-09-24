@@ -3,9 +3,9 @@ id: index-ours
 title: 우리가 해 본 것
 type: index
 status: active
-updated: 2026-09-23
+updated: 2026-09-24
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008]
 ---
 
 # 2. 우리가 해 본 것
@@ -33,6 +33,7 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0005](실험-0005-자율주행.md) | 자율주행 (SLAM 지도 + Nav2) | 목표 10 cm 안 도착. 느리다 | 동작 확인 |
 | [0006](실험-0006-무조코센서.md) | MuJoCo에 센서·방·상태 추정 | EKF 오차 +5.1% | 완료 |
 | [0007](실험-0007-아이작51.md) | Isaac Sim 5.1로 이식 | 0.94 m 직진, EKF 오차 −3.7%, 팔 관절 동작. 집기는 아직 | 부분 완료 |
+| [0008](실험-0008-바닥젠가3층.md) | 바닥 젠가 3층 — 현실에 맞춘 파지·밀기 | 처음 놓는 블록 0.3~2.0 mm, 밀어 붙인 블록은 1층에서 5~8° 돈다. 9개 한 번에는 아직 | 중단 (진행 중) |
 
 자세한 절차는 [docs/2-우리가한것/실행방법/ko/SIMULATION.md](../2-우리가한것/실행방법/ko/SIMULATION.md), 확인된 사실은
 [docs/3-사실과출처/확인한사실.md](../3-사실과출처/확인한사실.md)에 있다. 여기에는 **무엇을 왜 해 봤고 무엇을 알았는지**만 적는다.

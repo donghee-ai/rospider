@@ -3,7 +3,7 @@ id: guide-commands-en
 title: Commands per simulator
 type: guide
 status: active
-updated: 2026-09-23
+updated: 2026-09-24
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
 related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006]
 ---
@@ -116,22 +116,27 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 
 **Success**: `SUCCEEDED`. About 140 s for 0.8 m straight.
 
-### Pick and stack blocks with the arm
+### Pick and stack blocks with the arm (floor Jenga, 3 layers)
+
+The table is gone. Three blocks per layer are stacked inside the floor square, each layer turned 90°
+([experiment 0008](../../실험-0008-바닥젠가3층.md)). The IK server and gait node must be running. **Launch
+headless** — with the GUI on, the real-time factor drops to 0.007 whenever a finger touches a block (pitfall 85).
 
 ```bash
-# Put the robot on the floor in front of the table (sim teleport). Use roughly the
-# standing height — higher and the front legs wedge under the tabletop (pitfall 75)
-ign service -s /world/rospider/set_pose --reqtype ignition.msgs.Pose \
-  --reptype ignition.msgs.Boolean --timeout 3000 \
-  --req 'name: "rospider", position: {x: 1.13, y: 0.0, z: 0.065}'
+ros2 launch rospider_sim gazebo.launch.py gui:=false \
+  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
+ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml -p use_sim_time:=true
 
-# Stack the left block on the middle one (layer 2)
-ros2 run rospider_sim arm_pick_node --ros-args -p use_odom:=false -p robot_xy:="[1.13, 0.0]" \
-  -p grasp_model:=jenga_0 -p target:="[1.29, -0.08, 0.2525]" -p place:="[1.29, 0.0, 0.2675]"
+cd src/rospider_sim/tools
+python3 jenga_task.py setup    # work stance (front legs spread) + two supply piles + floor square
+python3 jenga_task.py build    # 9 moves; stops at the first failure — resume with --moves 4-9
+python3 jenga_task.py check    # each block against its final place
 ```
 
-**Success**: log ends with `완료` (done), layer-2 block height 0.2675.
-**Layer 3 does not work yet** — near shoulder height the arm cannot point straight down (pitfalls 76–77).
+**Success**: `check` marks all 9 blocks ✓ (within 5 mm and 5°). About 70 s per block.
+**All 9 in one run has not happened yet** — first-placed blocks land within 0.3–2.0 mm, but pushed layer-1 blocks turn 5–8°.
+
+To look at the result, attach a GUI client afterwards: `ign gazebo -g`
 
 ### Clean up
 
@@ -220,4 +225,4 @@ Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f r
 | Symptom | Look at |
 | --- | --- |
 | The sim seems frozen at 100% CPU | [docs/5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — collision meshes |
-| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (77 entries) |
+| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (89 entries) |
