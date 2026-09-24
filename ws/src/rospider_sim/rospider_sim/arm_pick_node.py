@@ -85,26 +85,38 @@ def wrist_for(yaw: float, joint1: float) -> float:
 
 
 def world_to_arm(
-	world: Sequence[float], robot_pose: Sequence[float], base_height: float
+	world: Sequence[float],
+	robot_pose: Sequence[float],
+	base_height: float,
+	tilt: Sequence[float] = (0.0, 0.0),
 ) -> Point:
-	"""월드 좌표를 어깨(joint2) 기준으로 바꾼다. 로봇 방향만큼 되돌린다.
+	"""월드 좌표를 어깨(joint2) 기준으로 바꾼다. 로봇 자세만큼 되돌린다.
+
+	작업 자세에서 몸통이 1.6° 앞으로 숙는다. 어깨 아래 0.19 m에서 약 5 mm라
+	롤·피치까지 되돌린다 (실기체에선 IMU 값).
 
 	Args:
 		world: 월드 좌표 [m].
 		robot_pose: 로봇 base_footprint의 월드 (x, y, yaw).
 		base_height: base_footprint가 바닥에서 뜬 높이 [m].
+		tilt: 몸통 (roll, pitch) [rad].
 
 	Returns:
 		어깨 기준 좌표 [m].
 	"""
 	x, y, yaw = robot_pose
-	dx, dy = world[0] - x, world[1] - y
-	cos_yaw, sin_yaw = math.cos(yaw), math.sin(yaw)
-	return (
-		cos_yaw * dx + sin_yaw * dy - SHOULDER_IN_BASE[0],
-		-sin_yaw * dx + cos_yaw * dy - SHOULDER_IN_BASE[1],
-		world[2] - base_height - SHOULDER_IN_BASE[2],
-	)
+	roll, pitch = tilt
+	offset = np.array([world[0] - x, world[1] - y, world[2] - base_height])
+	cr, sr = math.cos(roll), math.sin(roll)
+	cp, sp = math.cos(pitch), math.sin(pitch)
+	cy, sy = math.cos(yaw), math.sin(yaw)
+	rotation = np.array([  # Rz(yaw) · Ry(pitch) · Rx(roll)
+		[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+		[sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+		[-sp, cp * sr, cp * cr],
+	])
+	local = rotation.T @ offset - np.asarray(SHOULDER_IN_BASE)
+	return tuple(float(v) for v in local)
 
 
 def seconds_to_duration(seconds: float) -> Duration:
@@ -188,6 +200,7 @@ class ArmPickNode(Node):
 				# /odom이 없거나 믿기 어려울 때 로봇 위치를 직접 준다
 				('robot_xy', [0.0, 0.0]),
 				('robot_yaw', 0.0),  # 로봇이 보는 방향 (rad, 월드)
+				('robot_tilt', [0.0, 0.0]),  # 몸통 롤·피치 (rad)
 				# 서 있을 때 base_footprint가 바닥에서 뜬 높이 (m). 어깨는
 				# base_footprint 기준 0.2416 위라 월드 높이는 이 값을 더해야 한다.
 				# Gazebo 참값으로 잰 −0.048: 보행 노드가 도는 **공식 기본 자세**
@@ -227,6 +240,7 @@ class ArmPickNode(Node):
 		self._yaw_out = param('place_yaw').value
 		self._grasp_model = param('grasp_model').value
 		self._fixed_pose = (*param('robot_xy').value, param('robot_yaw').value)
+		self._tilt = tuple(param('robot_tilt').value)
 		is_odom_used = param('use_odom').value
 
 		# ── 2) 상태 ──
@@ -282,7 +296,7 @@ class ArmPickNode(Node):
 		self, world: Sequence[float], robot_pose: Sequence[float]
 	) -> Point:
 		"""월드 좌표를 어깨 기준으로 바꾼다."""
-		return world_to_arm(world, robot_pose, self._base_height)
+		return world_to_arm(world, robot_pose, self._base_height, self._tilt)
 
 	def move_arm(
 		self,
@@ -548,6 +562,15 @@ def selftest() -> None:
 		(0.2 - SHOULDER_IN_BASE[0], 0.0, 0.3 - 0.05 - SHOULDER_IN_BASE[2]),
 		atol=1e-9
 	), local
+	# 몸통이 앞으로 숙어도(피치 +) 어깨 기준으로 되돌리면 같은 점
+	pitch = math.radians(1.6)
+	base = np.array([0.2, 0.0, -0.1])
+	world = np.array([
+		base[0] * math.cos(pitch) + base[2] * math.sin(pitch), 0.0,
+		-base[0] * math.sin(pitch) + base[2] * math.cos(pitch) + 0.05
+	])
+	local = world_to_arm(world, (0.0, 0.0, 0.0), 0.05, (0.0, pitch))
+	assert np.allclose(local, base - np.asarray(SHOULDER_IN_BASE), atol=1e-9)
 	print('selftest OK')
 
 
