@@ -164,6 +164,13 @@
           <max>12.0</max>
           <resolution>0.01</resolution>
         </range>
+        <!-- 거리 잡음. LD19 데이터시트 정확도 ±45 mm를 약 2σ로 보고 σ 2 cm (추정).
+             잡음이 없으면 시뮬 스캔매칭·AMCL이 실기체보다 쉽다 -->
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.02</stddev>
+        </noise>
       </lidar>
     </sensor>
   </gazebo>
@@ -177,6 +184,21 @@
       <ignition_frame_id>imu_link</ignition_frame_id>
       <update_rate>250</update_rate>
       <always_on>true</always_on>
+      <!-- 잡음·편향 (추정 — 실기체 IMU 칩 모델 미확인). 자이로 σ 0.001 rad/s, 보정 뒤
+           남는 편향 약 0.001 rad/s (시작할 때 한 번 뽑힌다), 가속도 σ 0.02 m/s².
+           잡음이 없으면 적분·EKF가 실기체보다 쉽다 -->
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.001</stddev><bias_mean>0.001</bias_mean><bias_stddev>0.0005</bias_stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.001</stddev><bias_mean>0.001</bias_mean><bias_stddev>0.0005</bias_stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.001</stddev><bias_mean>0.001</bias_mean><bias_stddev>0.0005</bias_stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean><bias_stddev>0.005</bias_stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean><bias_stddev>0.005</bias_stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean><bias_stddev>0.005</bias_stddev></noise></z>
+        </linear_acceleration>
+      </imu>
     </sensor>
   </gazebo>
 
