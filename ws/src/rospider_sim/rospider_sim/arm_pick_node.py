@@ -223,6 +223,12 @@ class ArmPickNode(Node):
 				# (DetachableJoint). 빈 값이면 안 쓴다
 				('grasp_model', 'jenga_1'),
 				('all_models', [f'jenga_{i}' for i in range(9)]),
+				# 나눠 하기: 'pick'은 집어 들고 멈춘다 (들고 걸어가려고),
+				# 'place'는 든 채로 시작해 놓는다. 'all'은 한 번에
+				('stage', 'all'),
+				# 'pick'일 때 놓을 때의 로봇 자세 (x, y, yaw) — 손끝각과 쥐는
+				# 쪽을 놓는 자세 기준으로 정한다. 비우면 지금 자세
+				('place_robot', [0.0]),
 			]
 		)
 		param = self.get_parameter
@@ -250,6 +256,9 @@ class ArmPickNode(Node):
 		self._grasp_model = param('grasp_model').value
 		self._fixed_pose = (*param('robot_xy').value, param('robot_yaw').value)
 		self._tilt = tuple(param('robot_tilt').value)
+		self._stage = param('stage').value
+		place_robot = list(param('place_robot').value)
+		self._place_robot = place_robot if len(place_robot) == 3 else None
 		is_odom_used = param('use_odom').value
 
 		# ── 2) 상태 ──
@@ -407,15 +416,23 @@ class ArmPickNode(Node):
 		"""
 		# 로봇 위치를 알아야 팔 기준 좌표를 만든다. /odom이 없으면 고정값
 		self.wait(2.0)
-		self.release_all()
+		if self._stage != 'place':  # 'place'는 든 블록을 붙인 채로 시작한다
+			self.release_all()
 		robot_pose = self._robot_pose or self._fixed_pose
+		# 놓을 때 로봇 자세. 'pick'이면 나중에 설 자세, 아니면 지금
+		place_pose = (
+			self._place_robot
+			if self._stage == 'pick' and self._place_robot else robot_pose
+		)
 		self.get_logger().info(
 			f'로봇 위치 {rounded(robot_pose[:2])}, '
 			f'방향 {math.degrees(robot_pose[2]):.1f}°'
 		)
 
 		if self._grip_offset:
-			target, place = self.offset_grip(target, place, robot_pose)
+			target, place = self.offset_grip(
+				target, place, robot_pose, place_pose
+			)
 		# 공구점 목표. 블록 중심보다 grasp_height 위를 잡고 같은 높이로 놓는다
 		lift = self._grasp_height
 		target = [target[0], target[1], target[2] + lift]
@@ -431,7 +448,7 @@ class ArmPickNode(Node):
 		# 블록 끝이 아래층을 쳤다. 어깨 높이 근처(윗층)에선 팔이 수직으로 못
 		# 내려와 놓는 각이 166°까지 기운다 — 그 각으로 집으면 수평으로 놓인다
 		_, grip_pitch = solve(
-			self.to_arm_frame(place, robot_pose), self._pitch, tool=self._tool
+			self.to_arm_frame(place, place_pose), self._pitch, tool=self._tool
 		)
 		grip_pitch = self._pitch if grip_pitch is None else grip_pitch
 		self.get_logger().info(f'잡기·놓기 손끝각 {math.degrees(grip_pitch):.0f}°')
@@ -468,6 +485,8 @@ class ArmPickNode(Node):
 			('잡기', grasp),
 			('들어올리기', to(above, yaw_in)),
 			('블록 위 안전 높이로', to(safe, yaw_in)),
+		]
+		place_steps: list[tuple[str, Callable[[], bool]]] = [
 			('옮길 곳 안전 높이로', to(safe_place, yaw_out)),
 			('옮길 곳 위로', to(above_place, yaw_out)),
 			('내려놓기', to(place, yaw_out)),
@@ -476,7 +495,11 @@ class ArmPickNode(Node):
 			('옮길 곳 안전 높이로', to(safe_place, yaw_out)),
 		]
 		if self._push:
-			steps += self.push_steps(robot_pose, yaw_out)
+			place_steps += self.push_steps(robot_pose, yaw_out)
+		if self._stage == 'place':
+			steps = place_steps
+		elif self._stage != 'pick':
+			steps += place_steps
 		for name, action in steps:
 			self.get_logger().info(f'— {name}')
 			if not action():
@@ -505,6 +528,7 @@ class ArmPickNode(Node):
 		target: Sequence[float],
 		place: Sequence[float],
 		robot_pose: Sequence[float],
+		place_pose: Sequence[float],
 	) -> tuple[list[float], list[float]]:
 		"""블록 끝 쪽을 쥐도록 집기·놓기 공구점을 옮긴다.
 
@@ -520,7 +544,7 @@ class ArmPickNode(Node):
 		tool_place = np.array(place[:2]) + distance * want
 		side = math.copysign(
 			1.0, self.gripper_axis(
-				[*tool_place, place[2]], self._yaw_out, robot_pose
+				[*tool_place, place[2]], self._yaw_out, place_pose
 			) @ want
 		)
 		tool_pick = np.array(target[:2])
