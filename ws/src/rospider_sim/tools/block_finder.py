@@ -32,10 +32,12 @@ TOPIC_IMAGE: Final[str] = '/depth_cam/rgb/image_raw'
 TOPIC_INFO: Final[str] = '/depth_cam/rgb/camera_info'
 CAMERA_FRAME: Final[str] = 'depth_cam_link'  # Gazebo 센서 틀: x 앞, y 왼, z 위
 BASE_FRAME: Final[str] = 'base_footprint'
-# 나무색 판정 (0~255). 바닥·로봇은 회색(R≈G≈B), 바닥 네모는 빨강(G 낮음)
-MIN_RED_OVER_BLUE: Final[int] = 30
-MIN_GREEN_OVER_BLUE: Final[int] = 15
-MIN_GREEN: Final[int] = 90
+# 나무색 판정 (R 대비 비율). 바닥·로봇은 회색(R≈G≈B), 바닥 네모는 빨강(G 낮음).
+# 블록 (215, 197, 153): (R−B)/R 0.29, (G−B)/R 0.20, G/R 0.92
+MIN_RED_OVER_BLUE: Final[float] = 0.18
+MIN_GREEN_OVER_BLUE: Final[float] = 0.10
+MIN_GREEN: Final[float] = 0.75
+MIN_BRIGHTNESS: Final[int] = 40  # 이보다 어두우면 색을 믿을 수 없다
 MIN_PIXELS: Final[int] = 150  # 이보다 작은 덩어리는 버린다 (조각·가장자리)
 # 둘러보기(멀리)에서 블록으로 볼 최소 픽셀. 1.5 m 앞 블록이 약 100 px
 FAR_MIN_PIXELS: Final[int] = 25
@@ -45,6 +47,8 @@ MAX_LAYER: Final[int] = 6
 # 윗면 크기가 75×25 mm에서 이만큼(길이 차 + 폭 차) 넘게 벗어나면 가려졌거나
 # 잘린 것으로 보고 버린다 (손끝에 가린 블록이 31×25 mm로 나왔다)
 MAX_MISFIT: Final[float] = 0.012
+# 먼 모서리로 맞출 때 옆면이 더해져 길이·폭이 이만큼까지 커도 된다 (m)
+SIDE_ALLOWANCE: Final[float] = 0.02
 
 
 class Found(NamedTuple):
@@ -60,11 +64,17 @@ class Found(NamedTuple):
 
 
 def wood_mask(rgb: np.ndarray) -> np.ndarray:
-	"""나무색 픽셀 마스크."""
-	r, g, b = (rgb[:, :, i].astype(int) for i in range(3))
+	"""나무색 픽셀 마스크.
+
+	밝기에 비례해서 본다 (R 대비 차이). 그림자 속 블록(92, 84, 64)은 밝은 곳
+	(215, 197, 153)과 비율이 같다 — 절대 차이로 자르면 그림자 쪽이 빠졌다.
+	"""
+	r, g, b = (rgb[:, :, i].astype(float) for i in range(3))
+	red = np.maximum(r, 1.0)
 	return (
-		(r - b > MIN_RED_OVER_BLUE) & (g - b > MIN_GREEN_OVER_BLUE) &
-		(g > MIN_GREEN)
+		((r - b) / red > MIN_RED_OVER_BLUE) &
+		((g - b) / red > MIN_GREEN_OVER_BLUE) & (g / red > MIN_GREEN) &
+		(r > MIN_BRIGHTNESS)
 	)
 
 
@@ -150,9 +160,58 @@ def find_blocks(
 			if best is None or misfit < best[0]:
 				block = Found(x, y, yaw, int(len(us)), layer, length, width)
 				best = (misfit, block)
+		if best is None or best[0] > MAX_MISFIT:
+			# 밝은 절반이 윗면이 아닐 때 (그림자가 반만 걸림): 덩어리 전체로
+			# 카메라에서 먼 모서리 기준 맞추기
+			all_rays = pixel_rays(us.astype(float), vs.astype(float),
+									*intrinsics) @ rotation.T
+			for layer in layers:
+				points = on_plane(origin, all_rays, BLOCK_HEIGHT * layer)
+				points = points[np.isfinite(points).all(axis=1)]
+				if len(points) < MIN_PIXELS // 2:
+					continue
+				x, y, yaw, length, width = fit_far_edges(points, origin[:2])
+				misfit = (
+					max(0.0, BLOCK_LENGTH - length) +
+					max(0.0, BLOCK_WIDTH - width) +
+					max(0.0, length - BLOCK_LENGTH - SIDE_ALLOWANCE) +
+					max(0.0, width - BLOCK_WIDTH - SIDE_ALLOWANCE)
+				)
+				if best is None or misfit < best[0]:
+					block = Found(x, y, yaw, int(len(us)), layer, length, width)
+					best = (misfit, block)
 		if best is not None and best[0] <= MAX_MISFIT:
 			found.append(best[1])
 	return found
+
+
+def fit_far_edges(
+	points: np.ndarray, camera_xy: np.ndarray
+) -> tuple[float, float, float, float, float]:
+	"""덩어리 전체 점 → (중심 x, y, yaw, 길이, 폭). 먼 모서리에서 크기만큼.
+
+	옆면은 카메라 쪽에만 보이고, 윗면 평면에 투영하면 가까운 모서리 바깥에
+	떨어진다. 그래서 축마다 **카메라에서 먼 모서리**가 진짜 윗면 모서리다.
+	길이·폭은 옆면까지 포함한 폭이라 실제보다 크게 나온다.
+	"""
+	xy = points[:, :2]
+	center = xy.mean(axis=0)
+	_, vectors = np.linalg.eigh(np.cov((xy - center).T))
+	axes = (vectors[:, 1], np.array([-vectors[1, 1], vectors[0, 1]]))
+	result = center.copy()
+	extents = []
+	for axis, size in zip(axes, (BLOCK_LENGTH, BLOCK_WIDTH)):
+		along = (xy - center) @ axis
+		low, high = np.percentile(along, 1), np.percentile(along, 99)
+		extents.append(float(high - low))
+		toward_camera = (camera_xy - center) @ axis
+		# 카메라가 +쪽이면 −쪽 모서리가 멀다
+		far = low if toward_camera > 0 else high
+		middle = far + (size / 2 if toward_camera > 0 else -size / 2)
+		result = result + axis * middle
+	yaw = math.atan2(axes[0][1], axes[0][0])
+	yaw = (yaw + math.pi / 2) % math.pi - math.pi / 2
+	return float(result[0]), float(result[1]), yaw, extents[0], extents[1]
 
 
 def coarse_blocks(
@@ -283,6 +342,21 @@ def selftest() -> None:
 	assert math.hypot(block.x - truth[0], block.y - truth[1]) < 0.002, block
 	assert abs(block.yaw - truth[2]) < math.radians(2), block
 	assert abs(block.length - BLOCK_LENGTH) < 0.006, block
+	# 그림자가 윗면 반에 걸려도 (밝은 절반 = 윗면 규칙이 깨져도) 찾는다
+	shaded = rgb.copy()
+	for a in np.linspace(0.0, 0.0375, 60):
+		for b in np.linspace(-0.0125, 0.0125, 40):
+			world = np.array(
+				[truth[0] + a * c - b * s, truth[1] + a * s + b * c, 0.015]
+			)
+			cam = rotation.T @ (world - origin)
+			u = cx - fx * cam[1] / cam[0]
+			v = cy - fy * cam[2] / cam[0]
+			shaded[int(round(v)), int(round(u))] = (92, 84, 64)
+	found = find_blocks(shaded, (fx, fy, cx, cy), (rotation, origin), (1, ))
+	assert len(found) == 1, found
+	assert math.hypot(found[0].x - truth[0], found[0].y - truth[1]) < 0.003
+	assert abs(found[0].yaw - truth[2]) < math.radians(3), found
 	coarse = coarse_blocks(rgb, (fx, fy, cx, cy), (rotation, origin))
 	assert len(coarse) == 1
 	assert math.hypot(coarse[0][0] - truth[0], coarse[0][1] - truth[1]) < 0.01
