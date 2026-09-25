@@ -195,6 +195,13 @@ class ArmPickNode(Node):
 				# 밀 때 공구점을 블록 중심보다 이만큼 위에 둔다. 벌린(+0.2) 손끝은
 				# 공구점 15 mm 아래 → 블록 중심 3 mm 아래를 민다
 				('push_height', 0.012),
+				# 밀 때 그리퍼 명령값. 긴 옆면은 벌려(+0.2) 두 손가락으로, 끝면(폭
+				# 25 mm)은 다 닫아(−0.62, 바깥 폭 24.7 mm) 민다
+				('push_open', PUSH_OPEN),
+				# 블록 중심이 아니라 긴 축으로 이만큼 떨어진 곳을 쥔다 (m, 부호는
+				# 놓는 블록 긴 축 방향). 손가락이 이웃 블록 끝 너머에 오게 해서
+				# 이웃에 바짝 붙여 놓을 수 있다. 0이면 가운데
+				('grip_offset', 0.0),
 				('tip_pitch', math.pi),  # 손끝 방향. π면 똑바로 아래
 				('move_seconds', 2.5),
 				# /odom이 없거나 믿기 어려울 때 로봇 위치를 직접 준다
@@ -233,6 +240,8 @@ class ArmPickNode(Node):
 			param('push_to').value
 		) if param('push').value else None
 		self._push_height = param('push_height').value
+		self._push_open = param('push_open').value
+		self._grip_offset = param('grip_offset').value
 		self._pitch = param('tip_pitch').value
 		self._seconds = param('move_seconds').value
 		self._base_height = param('base_height').value
@@ -405,6 +414,8 @@ class ArmPickNode(Node):
 			f'방향 {math.degrees(robot_pose[2]):.1f}°'
 		)
 
+		if self._grip_offset:
+			target, place = self.offset_grip(target, place, robot_pose)
 		# 공구점 목표. 블록 중심보다 grasp_height 위를 잡고 같은 높이로 놓는다
 		lift = self._grasp_height
 		target = [target[0], target[1], target[2] + lift]
@@ -476,6 +487,50 @@ class ArmPickNode(Node):
 		return True
 
 
+	def gripper_axis(
+		self, point: Sequence[float], yaw: float, robot_pose: Sequence[float]
+	) -> np.ndarray:
+		"""point에서 블록 yaw에 맞출 때 그리퍼 yaw 방향 (월드 단위 벡터).
+
+		손목은 ±90° 안으로 접히므로(wrist_for) 블록 yaw와 같거나 180° 반대다.
+		"""
+		local = self.to_arm_frame(point, robot_pose)
+		joint1 = math.atan2(local[1], local[0])
+		wrist = wrist_for(yaw - robot_pose[2], joint1)
+		heading = robot_pose[2] + joint1 + WRIST_SIGN * wrist
+		return np.array([math.cos(heading), math.sin(heading)])
+
+	def offset_grip(
+		self,
+		target: Sequence[float],
+		place: Sequence[float],
+		robot_pose: Sequence[float],
+	) -> tuple[list[float], list[float]]:
+		"""블록 끝 쪽을 쥐도록 집기·놓기 공구점을 옮긴다.
+
+		놓을 때 공구점은 place에서 긴 축으로 grip_offset. 블록은 그리퍼에 붙어
+		함께 돌므로, 집을 때 공구점이 블록 중심의 **그리퍼 기준 같은 쪽**에
+		있어야 한다. 손목 접힘으로 그리퍼 yaw가 집기·놓기에서 180° 다를 수 있어
+		그리퍼 축으로 쪽을 정한다.
+		"""
+		distance = abs(self._grip_offset)
+		want = math.copysign(1.0, self._grip_offset) * np.array(
+			[math.cos(self._yaw_out), math.sin(self._yaw_out)]
+		)
+		tool_place = np.array(place[:2]) + distance * want
+		side = math.copysign(
+			1.0, self.gripper_axis(
+				[*tool_place, place[2]], self._yaw_out, robot_pose
+			) @ want
+		)
+		tool_pick = np.array(target[:2])
+		for _ in range(2):  # 공구점을 옮기면 어깨각이 조금 바뀐다 — 한 번 더
+			axis = self.gripper_axis(
+				[*tool_pick, target[2]], self._yaw_in, robot_pose
+			)
+			tool_pick = np.array(target[:2]) + distance * side * axis
+		return [*tool_pick, target[2]], [*tool_place, place[2]]
+
 	def push_steps(
 		self, robot_pose: Sequence[float], block_yaw: float
 	) -> list[tuple[str, Callable[[], bool]]]:
@@ -507,7 +562,7 @@ class ArmPickNode(Node):
 			)
 
 		def spread() -> bool:
-			self.grip(PUSH_OPEN)
+			self.grip(self._push_open)
 			return True
 
 		lift = np.array([0.0, 0.0, self._safe])

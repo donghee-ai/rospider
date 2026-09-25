@@ -50,6 +50,20 @@ PITCH: Final[float] = 0.0255
 # 이웃과 사이에 낀 블록을 마찰로 다시 들어 올렸다
 GAP: Final[float] = 0.020
 RELEASE_OPEN: Final[float] = -0.10  # 안쪽 간격 31.2 mm (블록 양옆 3.1 mm)
+# 2층부터 셋째 블록: GAP만큼 떨어뜨리면 중심이 25.5 + 20 mm로 아래층 끝(37.5 mm)
+# 밖이라 기울어 떨어졌다 (실험-0008). 대신 **긴 축으로 SLIDE 비켜** 이웃 옆에
+# 바로 놓고(손가락은 이웃 끝 너머), 끝면을 다 닫은 그리퍼로 밀어 맞춘다.
+# 쥐는 곳은 블록 중심에서 END_GRIP (손가락 x −6.1~+3.0 mm가 블록 안이고, 이웃
+# 끝 37.5 mm보다 3 mm 이상 바깥)
+HALF_LENGTH: Final[float] = 0.0375
+SLIDE: Final[float] = 0.016
+END_GRIP: Final[float] = 0.031
+ACROSS_CLEAR: Final[float] = 0.001  # 이웃과 틈 0.5 → 1.5 mm (놓기 오차 여유)
+END_PUSH_OPEN: Final[float] = -0.62  # 바깥 폭 24.7 mm = 블록 끝면
+# 닫은 손끝은 공구점 26.2 mm 아래 → 블록 중심 3.2 mm 아래 (아래층 위 4 mm)
+END_PUSH_HEIGHT: Final[float] = 0.023
+# 층마다 셋째 블록을 비킬 쪽 (블록 긴 축 +1/−1, 1층은 GAP 밀기라 안 씀)
+SLIDE_SIGNS: Final = (0, -1, -1)
 # 밀기 전 손가락 면이 블록 옆면에서 떨어질 거리
 PUSH_CLEARANCE: Final[float] = 0.004
 # 최종 자리보다 이만큼 더 민다 (이웃에 닿아 면이 맞도록). 블록이 밀리며 옆으로
@@ -102,6 +116,8 @@ class Move(NamedTuple):
 	pick_yaw: float  # 더미 블록 긴 축 (로봇 기준)
 	yaw: float  # 놓을 블록 긴 축 (로봇 기준)
 	push: tuple[Point, Point] | None  # 미는 손가락 면 시작·끝
+	grip: float = 0.0  # 쥐는 곳: 블록 중심에서 긴 축으로 (m, 부호는 yaw 방향)
+	end_push: bool = False  # 끝면을 닫은 그리퍼로 민다
 
 
 def layer_z(layer: int) -> float:
@@ -149,11 +165,32 @@ def plan() -> list[Move]:
 			sign * math.cos(yaw + math.pi / 2),
 			sign * math.sin(yaw + math.pi / 2)
 		)
+		v = (math.cos(yaw), math.sin(yaw))  # 블록 긴 축
 		for k in (-1, 0, 1):
 			final = (cx + k * PITCH * u[0], cy + k * PITCH * u[1], z)
 			gap = 0.0 if k == -1 else GAP
 			place = (final[0] + gap * u[0], final[1] + gap * u[1], z)
 			push = None
+			grip = 0.0
+			slide = SLIDE_SIGNS[layer - 1] if k == 1 else 0
+			if slide:
+				# 이웃 옆(틈 1.5 mm)에 긴 축으로 비켜 놓고 끝면을 민다
+				final = (
+					final[0] + ACROSS_CLEAR * u[0],
+					final[1] + ACROSS_CLEAR * u[1], z
+				)
+				place = (
+					final[0] + slide * SLIDE * v[0],
+					final[1] + slide * SLIDE * v[1], z
+				)
+				start = slide * (SLIDE + HALF_LENGTH + PUSH_CLEARANCE)
+				end = slide * HALF_LENGTH
+				push = (
+					(final[0] + start * v[0], final[1] + start * v[1], z),
+					(final[0] + end * v[0], final[1] + end * v[1], z),
+				)
+				grip = slide * END_GRIP
+				gap = 0.0
 			if gap:
 				# 블록 바깥 옆면에서 조금 떨어져 시작해 최종 자리 옆면까지
 				side = BLOCK_WIDTH / 2
@@ -173,7 +210,9 @@ def plan() -> list[Move]:
 					place=place,
 					final=final,
 					yaw=yaw,
-					push=push
+					push=push,
+					grip=grip,
+					end_push=bool(slide),
 				)
 			)
 	return moves
@@ -325,6 +364,11 @@ def build(first: int = 1, last: int = 9) -> int:
 			arguments['push'] = 'true'
 			arguments['push_from'] = vector(to_world(move.push[0], layout))
 			arguments['push_to'] = vector(to_world(move.push[1], layout))
+		if move.end_push:
+			arguments['push_open'] = END_PUSH_OPEN
+			arguments['push_height'] = END_PUSH_HEIGHT
+		if move.grip:
+			arguments['grip_offset'] = move.grip
 		command = ['ros2', 'run', 'rospider_sim', 'arm_pick_node', '--ros-args']
 		for key, value in arguments.items():
 			command += ['-p', f'{key}:={value}']
@@ -388,12 +432,33 @@ def selftest() -> None:
 		assert abs(math.dist(trio[0].final, trio[1].final) - PITCH) < 1e-9
 		assert trio[0].push is None and trio[1].push and trio[2].push
 		for move in trio[1:]:
-			# 놓는 자리는 이웃에서 GAP 더 떨어져 있고, 밀면 최종 자리로 온다
-			assert abs(math.dist(move.place, move.final) - GAP) < 1e-9
 			start, end = move.push
 			travel = math.dist(start, end)
-			assert abs(travel - GAP - PUSH_CLEARANCE - OVERPUSH) < 1e-9
 			assert math.dist(end, move.final) < math.dist(start, move.final)
+			if move.end_push:
+				# 긴 축으로 SLIDE 비켜 놓고 끝면을 민다. 손가락은 블록 안이고
+				# 이웃 끝보다 2 mm 넘게 바깥
+				assert abs(math.dist(move.place, move.final) - SLIDE) < 1e-9
+				assert abs(travel - SLIDE - PUSH_CLEARANCE) < 1e-9
+				assert abs(move.grip) + FINGER_BACK <= HALF_LENGTH
+				outer = SLIDE + abs(move.grip) - FINGER_BACK
+				assert outer >= HALF_LENGTH + 0.002
+				continue
+			# 놓는 자리는 이웃에서 GAP 더 떨어져 있고, 밀면 최종 자리로 온다
+			assert abs(math.dist(move.place, move.final) - GAP) < 1e-9
+			assert abs(travel - GAP - PUSH_CLEARANCE - OVERPUSH) < 1e-9
+		# 2층부터: 놓은 블록 중심이 아래층 위에 있어야 선다 (아래층은 층 방향 u로
+		# 블록 긴 축 반, 긴 축 v로 블록 셋 폭까지)
+		if layer:
+			yaw = trio[0].yaw
+			u = (-math.sin(yaw), math.cos(yaw))
+			v = (math.cos(yaw), math.sin(yaw))
+			for move in trio:
+				dx = move.place[0] - TOWER_CENTER[0]
+				dy = move.place[1] - TOWER_CENTER[1]
+				assert abs(dx * u[0] + dy * u[1]) <= HALF_LENGTH - 0.005, move
+				along = abs(dx * v[0] + dy * v[1])
+				assert along <= PITCH + BLOCK_WIDTH / 2 - 0.005, move
 	assert moves[0].yaw == moves[6].yaw != moves[3].yaw  # 층마다 90°
 	# 공급 더미는 위에서부터 집는다
 	supply = supply_positions()
@@ -404,7 +469,23 @@ def selftest() -> None:
 	assert len(WORK_STANCE_MM) == 18
 	# 수직으로 집고 놓는다. 밀기는 조금 기울어도 된다 (블록을 쥐지 않는다)
 	for move in moves:
-		for point in (move.pick, move.place):
+		points = [move.pick, move.place]
+		if move.grip:
+			# 쥐는 곳은 블록 끝 쪽. 더미 쪽 끝은 로봇 쪽만 수직으로 닿는다
+			# (반대 끝은 174°). 더미 yaw가 층 yaw와 같아 손목이 집기·놓기에서
+			# 같게 접히므로, arm_pick_node가 놓기와 같은 쪽(로봇 쪽)을 쥔다
+			assert math.isclose(move.pick_yaw, move.yaw), move
+
+			def along(point: Point, yaw: float, offset: float) -> Point:
+				return (
+					point[0] + offset * math.cos(yaw),
+					point[1] + offset * math.sin(yaw), point[2]
+				)
+			points = [
+				along(move.pick, move.pick_yaw, move.grip),
+				along(move.place, move.yaw, move.grip),
+			]
+		for point in points:
 			pitch = reach_pitch(point, GRASP_HEIGHT)
 			assert pitch == math.pi, (move.block, point, pitch)
 		for face in move.push or ():
@@ -415,7 +496,8 @@ def selftest() -> None:
 				face[0] + FINGER_BACK * away[0] / norm,
 				face[1] + FINGER_BACK * away[1] / norm, face[2]
 			)
-			pitch = reach_pitch(point, PUSH_HEIGHT)
+			height = END_PUSH_HEIGHT if move.end_push else PUSH_HEIGHT
+			pitch = reach_pitch(point, height)
 			assert pitch is not None and abs(pitch - math.pi) < 0.35, (
 				move.block, point, pitch
 			)
