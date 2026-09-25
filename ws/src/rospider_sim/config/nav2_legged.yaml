@@ -11,6 +11,8 @@
 #   - robot_radius 0.01 → 0.22, inflation 0.15 → 0.45 (몸+다리 폭 약 0.4~0.5 m)
 #   - AMCL update_min_d 0.1 → 0.05 (3 mm/s로 가면 30 s에 한 번 갱신됐다)
 #   - 진행 검사 20 s → 30 s
+#   - 장애물 최소 거리 0 → 0.3 m: 라이다 잡음(σ 2 cm)으로 자기 다리(약 0.15 m) 반사가 0.2 m
+#     필터를 가끔 넘어 몸 안에 장애물이 찍혔고, 몸 안은 광선으로 지워지지 않아 계획이 막혔다
 amcl:
   ros__parameters:
     use_sim_time: true
@@ -114,7 +116,7 @@ local_costmap:
         observation_sources: scan
         scan: {topic: /scan, max_obstacle_height: 2.0, clearing: true, marking: true,
           data_type: LaserScan, raytrace_max_range: 3.0, raytrace_min_range: 0.0,
-          obstacle_max_range: 2.5, obstacle_min_range: 0.0}
+          obstacle_max_range: 2.5, obstacle_min_range: 0.3}
       static_layer: {plugin: 'nav2_costmap_2d::StaticLayer', map_subscribe_transient_local: true}
       always_send_full_costmap: true
   local_costmap_rclcpp_node:
@@ -139,7 +141,7 @@ global_costmap:
         observation_sources: scan
         scan: {topic: /scan, max_obstacle_height: 2.0, clearing: true, marking: true,
           data_type: LaserScan, raytrace_max_range: 3.0, raytrace_min_range: 0.0,
-          obstacle_max_range: 2.5, obstacle_min_range: 0.0}
+          obstacle_max_range: 2.5, obstacle_min_range: 0.3}
       static_layer: {plugin: 'nav2_costmap_2d::StaticLayer', map_subscribe_transient_local: true}
       inflation_layer: {plugin: 'nav2_costmap_2d::InflationLayer', cost_scaling_factor: 5.0,
         inflation_radius: 0.45}
