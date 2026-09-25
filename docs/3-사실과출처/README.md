@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-25
 tags: [index, facts, sources]
-related: [index-docs, index-root, index-follow, index-ours, index-notes, doc-facts, index-sources, ref-repositories, ref-official-wiki, ref-product-pages, ref-datasets, ref-roboseasy-convention, ref-hexapod-research, ref-sim-fidelity-nav]
+related: [index-docs, index-root, index-follow, index-ours, index-notes, doc-facts, index-sources, ref-repositories, ref-official-wiki, ref-product-pages, ref-datasets, ref-roboseasy-convention, ref-hexapod-research, ref-sim-fidelity-nav, ref-sim2real-constants]
 ---
 
 # 3. 사실과 출처
@@ -42,6 +42,7 @@ related: [index-docs, index-root, index-follow, index-ours, index-notes, doc-fac
 | [출처-roboseasy-컨벤션](출처-roboseasy-컨벤션.md) | 팀 코드 컨벤션 (git·Python·ROS2) |
 | [출처-6족리서치](출처-6족리서치.md) | 서보·카메라 사양 정정, 시연 저장소, 6족 강화학습 (2026-09-24) |
 | [리서치-시뮬충실도와자율주행](리서치-시뮬충실도와자율주행.md) | 시뮬이 쉬운/어려운 곳, sim-to-real 모델링, 밀기 역학, 자율주행 실패 원인과 우선순위 (2026-09-25) |
+| [리서치-simtoreal실무와상수](리서치-simtoreal실무와상수.md) | 실무자들의 sim-to-real 절차와 현실에 가까운 상수 (서보·무작위화·마찰·센서 노이즈), 우리 시뮬 교정표 (2026-09-25) |
 
 ## 상위
 
