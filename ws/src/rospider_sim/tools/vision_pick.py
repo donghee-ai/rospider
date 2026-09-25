@@ -30,8 +30,8 @@ ARM_JOINTS: Final = ('joint1', 'joint2', 'joint3', 'joint4', 'joint5')
 SETTLE_SECONDS: Final[float] = 4.0
 
 
-def observe() -> None:
-	"""팔을 관찰 자세로 보내고 멈출 때까지 기다린다."""
+def observe(joints: tuple[float, ...] = OBSERVE_JOINTS) -> None:
+	"""팔을 관찰 자세(joints)로 보내고 멈출 때까지 기다린다."""
 	import rclpy
 	from builtin_interfaces.msg import Duration
 	from rclpy.node import Node
@@ -46,7 +46,7 @@ def observe() -> None:
 	message = JointTrajectory()
 	message.joint_names = list(ARM_JOINTS)
 	point = JointTrajectoryPoint()
-	point.positions = [float(v) for v in OBSERVE_JOINTS]
+	point.positions = [float(v) for v in joints]
 	point.time_from_start = Duration(sec=2)
 	message.points = [point]
 	pub.publish(message)

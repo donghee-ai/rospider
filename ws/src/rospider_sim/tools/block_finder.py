@@ -37,6 +37,10 @@ MIN_RED_OVER_BLUE: Final[int] = 30
 MIN_GREEN_OVER_BLUE: Final[int] = 15
 MIN_GREEN: Final[int] = 90
 MIN_PIXELS: Final[int] = 150  # 이보다 작은 덩어리는 버린다 (조각·가장자리)
+# 둘러보기(멀리)에서 블록으로 볼 최소 픽셀. 1.5 m 앞 블록이 약 100 px
+FAR_MIN_PIXELS: Final[int] = 25
+# 주축 길이비가 이보다 커야 방향을 믿는다 (블록 윗면 3:1)
+COARSE_ELONGATION: Final[float] = 1.6
 MAX_LAYER: Final[int] = 6
 # 윗면 크기가 75×25 mm에서 이만큼(길이 차 + 폭 차) 넘게 벗어나면 가려졌거나
 # 잘린 것으로 보고 버린다 (손끝에 가린 블록이 31×25 mm로 나왔다)
@@ -151,6 +155,44 @@ def find_blocks(
 	return found
 
 
+def coarse_blocks(
+	rgb: np.ndarray,
+	intrinsics: tuple[float, float, float, float],
+	camera_to_world: tuple[np.ndarray, np.ndarray],
+	min_pixels: int = FAR_MIN_PIXELS,
+) -> list[tuple[float, float, float | None]]:
+	"""멀리 보이는 바닥 블록의 대략 위치·방향 (x, y, yaw 또는 None) — 둘러보기용.
+
+	멀면 윗면이 몇 픽셀로 눌려 크기로 가려낼 수 없다. 나무색 덩어리 전체를
+	블록 윗면 높이 평면에 투영해 가운데를 쓴다 (옆면 픽셀 때문에 카메라 쪽으로
+	1~2 cm 당겨진다). 다가가서 find_blocks로 다시 찾는다.
+	"""
+	from scipy import ndimage
+
+	labels, count = ndimage.label(wood_mask(rgb))
+	rotation, origin = camera_to_world
+	found = []
+	for index in range(1, count + 1):
+		vs, us = np.nonzero(labels == index)
+		if len(us) < min_pixels:
+			continue
+		rays = pixel_rays(us.astype(float), vs.astype(float),
+							*intrinsics) @ rotation.T
+		points = on_plane(origin, rays, BLOCK_HEIGHT)
+		points = points[np.isfinite(points).all(axis=1)]
+		if len(points) < 3:
+			continue
+		x, y = np.median(points[:, :2], axis=0)
+		# 방향: 평면 위 점들의 주축. 길쭉하지 않으면(멀어서 뭉개짐) 모른다
+		values, vectors = np.linalg.eigh(np.cov((points[:, :2] - (x, y)).T))
+		yaw = None
+		if values[1] > COARSE_ELONGATION**2 * max(values[0], 1e-12):
+			yaw = math.atan2(vectors[1, 1], vectors[0, 1])
+			yaw = (yaw + math.pi / 2) % math.pi - math.pi / 2
+		found.append((float(x), float(y), yaw))
+	return found
+
+
 def rpy_matrix(roll: float, pitch: float, yaw: float) -> np.ndarray:
 	"""Rz(yaw)·Ry(pitch)·Rx(roll)."""
 	cr, sr = math.cos(roll), math.sin(roll)
@@ -241,6 +283,10 @@ def selftest() -> None:
 	assert math.hypot(block.x - truth[0], block.y - truth[1]) < 0.002, block
 	assert abs(block.yaw - truth[2]) < math.radians(2), block
 	assert abs(block.length - BLOCK_LENGTH) < 0.006, block
+	coarse = coarse_blocks(rgb, (fx, fy, cx, cy), (rotation, origin))
+	assert len(coarse) == 1
+	assert math.hypot(coarse[0][0] - truth[0], coarse[0][1] - truth[1]) < 0.01
+	assert abs(coarse[0][2] - truth[2]) < math.radians(5), coarse
 	print('selftest OK')
 
 
