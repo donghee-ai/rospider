@@ -44,6 +44,7 @@ setup(
 				'gait_node = rospider_sim.gait_node:main',
 				'teleop_wasd_node = rospider_sim.teleop_wasd_node:main',
 				'arm_pick_node = rospider_sim.arm_pick_node:main',
+				'imu_lowpass_node = rospider_sim.imu_lowpass_node:main',
 			],
 	},
 )

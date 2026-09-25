@@ -135,10 +135,19 @@ def generate_launch_description() -> LaunchDescription:
 				'/scan_raw', 'sensor_msgs/msg/LaserScan',
 				'ignition.msgs.LaserScan'
 			),
-			bridge_arg(
-				'/imu_corrected', 'sensor_msgs/msg/Imu', 'ignition.msgs.IMU'
-			),
+			# gz IMU는 250 Hz 순간값 → imu_lowpass_node가 평균 내 /imu_corrected 50 Hz
+			bridge_arg('/imu_sim', 'sensor_msgs/msg/Imu', 'ignition.msgs.IMU'),
 		],
+	)
+
+	imu_lowpass = Node(
+		package='rospider_sim',
+		executable='imu_lowpass_node',
+		name='imu_lowpass_node',
+		output='screen',
+		parameters=[{
+			'use_sim_time': True
+		}],
 	)
 
 	camera_bridge = Node(
@@ -251,6 +260,7 @@ def generate_launch_description() -> LaunchDescription:
 			gz_sim_headless,
 			rsp,
 			sensor_bridge,
+			imu_lowpass,
 			camera_bridge,
 			grasp_bridge,
 			spawn,

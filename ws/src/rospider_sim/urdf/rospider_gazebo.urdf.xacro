@@ -170,10 +170,12 @@
 
   <gazebo reference="imu_link">
     <sensor name="imu" type="imu">
-      <topic>/imu_corrected</topic>
+      <!-- 250 Hz로 재서 imu_lowpass_node가 5개씩 평균 내 /imu_corrected 50 Hz로 낸다
+           (실기체 ros_robot_controller는 0.02초마다 = 50 Hz). 50 Hz 순간값을 그대로
+           쓰면 50 Hz 보행과 위상이 묶여 회전을 141%로 재었다 -->
+      <topic>/imu_sim</topic>
       <ignition_frame_id>imu_link</ignition_frame_id>
-      <!-- 실기체 ros_robot_controller는 0.02초마다 발행한다 (50Hz) -->
-      <update_rate>50</update_rate>
+      <update_rate>250</update_rate>
       <always_on>true</always_on>
     </sensor>
   </gazebo>
