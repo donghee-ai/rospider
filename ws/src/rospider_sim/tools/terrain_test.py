@@ -19,6 +19,8 @@ import sys
 import time
 from typing import Final, NamedTuple
 
+import terrain_lanes
+
 WORLD: Final[str] = 'rospider'
 EDGE_X: Final[float] = 0.5  # 장애물 앞면 (월드 파일과 같게)
 ON_TOP_X: Final[float] = EDGE_X + 0.35  # 몸 전체가 올라선 것으로 볼 x
@@ -33,6 +35,10 @@ class Lane(NamedTuple):
 	name: str
 	y: float
 	height: float  # 올라설 높이 (m)
+	# 몸이 위에 있다고 볼 구간 시작 x (0.3 m 폭). 계단 오르내리기는 꼭대기 평지
+	top_x: float = ON_TOP_X
+	# 0이 아니면 이 x까지 가야 통과 (내려오기·울퉁불퉁한 바닥 끝까지)
+	end_x: float = 0.0
 
 
 LANES: Final = (
@@ -47,6 +53,21 @@ LANES: Final = (
 			f'ramp_{deg}deg', -1.8 - 0.8 * i,
 			0.5 * math.sin(math.radians(deg))
 		) for i, deg in enumerate((10, 15, 20, 25))
+	),
+	# 오르고 꼭대기 평지를 지나 내려와 뒷다리까지 바닥에 (몸 중심 +0.25 m)
+	*(
+		Lane(
+			name, y, terrain_lanes.STAIR_STEPS * rise,
+			terrain_lanes.FRONT_X +
+			terrain_lanes.STAIR_STEPS * terrain_lanes.TREAD + 0.15,
+			terrain_lanes.stair_end() + 0.25
+		) for name, y, rise in terrain_lanes.STAIRS
+	),
+	*(
+		Lane(
+			name, y, 0.0, ON_TOP_X,
+			terrain_lanes.FRONT_X + terrain_lanes.ROUGH_LENGTH + 0.25
+		) for name, y, _ in terrain_lanes.ROUGH
 	),
 )
 
@@ -95,8 +116,14 @@ def place_robot(y: float, stance_z: float = STANCE_Z) -> None:
 	)
 
 
-def walk(speed: float, seconds: float) -> list[tuple[float, ...]]:
-	"""cmd_vel을 seconds(시뮬 시간) 동안 보내며 1 s마다 자세를 기록한다."""
+def walk(
+	speed: float, seconds: float, heading_gain: float = 0.0
+) -> list[tuple[float, ...]]:
+	"""cmd_vel을 seconds(시뮬 시간) 동안 보내며 1 s마다 자세를 기록한다.
+
+	heading_gain이 0보다 크면 방향을 +x로 붙든다 (wz = −gain·yaw, 참값 yaw —
+	실기체라면 IMU yaw). 0이면 열린 루프 (조종하지 않는다).
+	"""
 	import rclpy
 	from geometry_msgs.msg import Twist
 	from rclpy.node import Node
@@ -119,8 +146,12 @@ def walk(speed: float, seconds: float) -> list[tuple[float, ...]]:
 		pub.publish(command)
 		rclpy.spin_once(node, timeout_sec=0.1)
 		elapsed = (clock.now().nanoseconds - start) / 1e9
+		if heading_gain or elapsed >= next_sample:
+			state = robot_state()
+			yaw = state[5]
+			command.angular.z = max(-0.25, min(0.25, -heading_gain * yaw))
 		if elapsed >= next_sample:
-			track.append((elapsed, *robot_state()))
+			track.append((elapsed, *state))
 			next_sample += 1.0
 	pub.publish(Twist())
 	node.destroy_node()
@@ -139,18 +170,22 @@ def judge(
 	"""
 	x = max(sample[1] for sample in track)
 	# 기울기는 몸이 위 구간 끝(앞면 +0.65 m)에 닿기 전까지만 본다. 경사 위
-	# 평지가 0.6 m라 그 뒤로 걸어가면 17~21 cm 아래로 떨어져 뒤집혔다
-	end = next(
-		(i for i, s in enumerate(track) if s[1] > ON_TOP_X + 0.3), len(track)
+	# 평지가 0.6 m라 그 뒤로 걸어가면 17~21 cm 아래로 떨어져 뒤집혔다.
+	# 끝까지 가야 하는 줄(end_x)은 내려오는 것까지 시험이라 전부 본다
+	end = len(track) if lane.end_x else next(
+		(i for i, s in enumerate(track) if s[1] > lane.top_x + 0.3), len(track)
 	)
 	tilt = max(
 		max(abs(math.degrees(r)), abs(math.degrees(p)))
 		for _, _, _, _, r, p, _ in track[:max(end, 1)]
 	)
-	on_top = [s[3] for s in track if ON_TOP_X <= s[1] <= ON_TOP_X + 0.3]
+	on_top = [s[3] for s in track if lane.top_x <= s[1] <= lane.top_x + 0.3]
 	rise = (max(on_top) if on_top else track[-1][3]) - stance_z
 	# 평지에서도 몸이 몇 mm 가라앉는다 (−1.7 mm) — 5 mm 여유
-	is_on_top = x >= ON_TOP_X and rise >= lane.height * 0.7 - RISE_SLACK
+	is_on_top = (
+		x >= max(lane.top_x, lane.end_x) and
+		rise >= lane.height * 0.7 - RISE_SLACK
+	)
 	is_ok = is_on_top and tilt < FLIP_DEG
 	summary = (
 		f'x {x:+.2f} m  높이 +{rise * 1000:5.1f} mm (목표 +'
@@ -176,6 +211,16 @@ def selftest() -> None:
 	assert judge(step, up + [(20, 1.6, 0, STANCE_Z, 3.0, 0, 0)])[0]
 	assert not judge(step, flipped)[0]
 	assert len({lane.y for lane in LANES}) == len(LANES)  # 줄이 겹치지 않는다
+	# 오르내리기: 꼭대기를 지나 끝까지 가야 하고, 내려오며 뒤집히면 실패
+	updown = next(lane for lane in LANES if lane.name == 'updown_30mm')
+	over = [
+		(0.0, 0.0, 0, STANCE_Z, 0, 0, 0),
+		(20, updown.top_x + 0.1, 0, STANCE_Z + 0.09, 0, 0, 0),
+	]
+	assert not judge(updown, over)[0]  # 꼭대기에서 멈춤
+	down = over + [(40, updown.end_x + 0.01, 0, STANCE_Z, 0, 0, 0)]
+	assert judge(updown, down)[0]
+	assert not judge(updown, down + [(45, 3.0, 0, STANCE_Z, 1.2, 0, 0)])[0]
 	print('selftest OK')
 
 
@@ -198,6 +243,12 @@ def main() -> int:
 		default=STANCE_Z,
 		help='평지에 선 base_footprint 높이 (몸을 올린 자세면 바꾼다)'
 	)
+	parser.add_argument(
+		'--heading-gain',
+		type=float,
+		default=0.0,
+		help='방향 붙들기 세기 (0이면 열린 루프). 조종하는 사람·IMU 대신'
+	)
 	args = parser.parse_args()
 	chosen = [
 		lane for lane in LANES if not args.lanes or lane.name in args.lanes
@@ -209,7 +260,7 @@ def main() -> int:
 	for lane in chosen:
 		place_robot(lane.y, args.stance_z)
 		time.sleep(3.0)  # 떨어져 자리 잡기
-		track = walk(args.speed, args.seconds)
+		track = walk(args.speed, args.seconds, args.heading_gain)
 		is_ok, summary = judge(lane, track, args.stance_z)
 		failures += not is_ok
 		print(f'{"✓" if is_ok else "✗"} {lane.name:14s} {summary}', flush=True)
