@@ -131,6 +131,7 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- 다리 오도메트리 미끄러짐 배율 0.76·0.58 → 0.68·0.51 (3.2 kg에서 두 번 잰 평균)
 - 시뮬 하드웨어 정의 `tools/hardware.py` (Gazebo·MuJoCo·Isaac 공통): 관절별 서보 한계 (다리·어깨 HX-35H 3.43 N·m, 팔 몸통 회전 HTS-20H 1.96, 팔꿈치·손목·그리퍼 HX-12H 1.18), joint1 ±120°, 공식 URDF 중복 질량(leg_center·end, 0.62 kg) 제거, 서보·배터리 질량을 제자리에, 총 3.2 kg. 젠가 9개 다시 통과 (2.8 mm·2.5° 안)
 - 젠가 2·3층 셋째 블록: 20 mm 떼어 놓으면 아래층 끝 밖이라 떨어졌다. 끝 쪽(31 mm)을 쥐고 긴 축으로 16 mm 비켜 이웃 옆에 놓은 뒤, 닫은 그리퍼로 끝면을 민다 (`arm_pick_node` `grip_offset`·`push_open`) — 9개 모두 2.1 mm·2.2° 안
 - Nav2 기본 제어기를 Rotation Shim + RPP로 (`nav2_legged.yaml`, DWB는 `DWB` 블록에 남김) — 같은 지도·목표에서 23 s / 67 s, DWB 38 s / 97~116 s
