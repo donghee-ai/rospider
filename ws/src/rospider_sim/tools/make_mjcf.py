@@ -23,6 +23,8 @@ from typing import TYPE_CHECKING, Any, Final
 
 import yaml
 
+import hardware
+
 if TYPE_CHECKING:
 	import mujoco
 
@@ -88,8 +90,10 @@ def prepare_urdf(
 	"""
 	text = urdf_path.read_text(encoding='utf-8')
 	text = re.sub(r'filename="file://', 'filename="', text)
+	# 실제 서보 한계·질량 (Gazebo와 같은 정의, tools/hardware.py)
+	text = hardware.apply_text(text)
 	# <robot ...> 바로 다음에 넣는다
-	text = re.sub(r'(<robot\b[^>]*>\n)', r'\1' + MUJOCO_COMPILER, text, count=1)
+	text = re.sub(r'(<robot\b[^>]*>)', r'\1\n' + MUJOCO_COMPILER, text, count=1)
 	out_path.write_text(text, encoding='utf-8')
 	return out_path
 
