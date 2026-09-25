@@ -5,7 +5,7 @@ type: reference
 status: active
 updated: 2026-09-25
 tags: [research, sim-to-real, system-identification, domain-randomization, servo, friction, sensor-noise]
-related: [index-facts, ref-sim-fidelity-nav, exp-0008, exp-0011, issue-0004, ref-hexapod-research]
+related: [index-facts, ref-sim-fidelity-nav, exp-0008, exp-0011, issue-0004, ref-hexapod-research, exp-0012]
 ---
 
 # 서보를 먼저 재고, 마찰은 낮추고, 노이즈는 키운다

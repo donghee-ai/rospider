@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-09-25
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012]
 ---
 
 # 2. 우리가 해 본 것
@@ -37,6 +37,7 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0009](실험-0009-카메라로찾아집기.md) | 위치를 주지 않고 팔 카메라로 찾아 집기 | 컬러 영상 + 블록 높이로 찾기 0.4~1.3 mm, 옮기기 0.7~1.2 mm (깊이는 0.3 m 안이라 못 씀) | 통과 (시뮬) |
 | [0010](실험-0010-험지보행.md) | 험지 보행 — 단·계단·경사 | 기본은 단 20 mm·경사 20°, 발 45 mm + 느리게로 단 40 mm·계단 30×3·경사 25° | 완료 (시뮬) |
 | [0011](실험-0011-자율주행개선.md) | 자율주행 개선 — 상태 추정·지도·Nav2를 참값으로 | IMU 앨리어싱·rf2o 가짜 전진을 고쳐 회전 100 %·가짜 이동 0 cm, Nav2 목표 392 s 실패 → 82~86 s 성공 (3 cm) | 부분 완료 (지도 유령 벽) |
+| [0012](실험-0012-하드웨어정의.md) | 하드웨어 정의 — 관절별 서보 확정, 실제 질량 3.2 kg | 공식 CAD 메시로 서보 24개 위치 확정 (어깨는 HX-35H), URDF 중복 질량 0.62 kg 발견, 시뮬 네 과제 다시 통과 | 완료 (시뮬) |
 
 자세한 절차는 [docs/2-우리가한것/실행방법/ko/SIMULATION.md](../2-우리가한것/실행방법/ko/SIMULATION.md), 확인된 사실은
 [docs/3-사실과출처/확인한사실.md](../3-사실과출처/확인한사실.md)에 있다. 여기에는 **무엇을 왜 해 봤고 무엇을 알았는지**만 적는다.
