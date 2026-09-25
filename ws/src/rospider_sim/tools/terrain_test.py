@@ -27,6 +27,10 @@ ON_TOP_X: Final[float] = EDGE_X + 0.35  # 몸 전체가 올라선 것으로 볼 
 FLIP_DEG: Final[float] = 45.0
 STANCE_Z: Final[float] = -0.048  # 평지에 선 base_footprint 높이
 RISE_SLACK: Final[float] = 0.005
+# 방향을 /odom으로 붙들 때 출발 전 기다림 (순간이동 뒤 추정이 가라앉기를)
+SETTLE_SECONDS: Final[float] = 3.0
+SETTLE_DEG: Final[float] = 0.5
+SETTLE_TIMEOUT: Final[float] = 40.0
 
 
 class Lane(NamedTuple):
@@ -117,15 +121,21 @@ def place_robot(y: float, stance_z: float = STANCE_Z) -> None:
 
 
 def walk(
-	speed: float, seconds: float, heading_gain: float = 0.0
+	speed: float,
+	seconds: float,
+	heading_gain: float = 0.0,
+	heading_source: str = 'truth',
 ) -> list[tuple[float, ...]]:
 	"""cmd_vel을 seconds(시뮬 시간) 동안 보내며 1 s마다 자세를 기록한다.
 
-	heading_gain이 0보다 크면 방향을 +x로 붙든다 (wz = −gain·yaw, 참값 yaw —
-	실기체라면 IMU yaw). 0이면 열린 루프 (조종하지 않는다).
+	heading_gain이 0보다 크면 방향을 출발 방향으로 붙든다 (wz = −gain·틀어진 각).
+	heading_source: 'truth'는 시뮬 참값 yaw, 'odom'은 로봇 자체 추정 /odom
+	(EKF: IMU + 다리 오도메트리 — 실기체와 같은 체인, localization.launch.py가
+	떠 있어야 한다). 0이면 열린 루프 (조종하지 않는다).
 	"""
 	import rclpy
 	from geometry_msgs.msg import Twist
+	from nav_msgs.msg import Odometry
 	from rclpy.node import Node
 	from rclpy.parameter import Parameter
 
@@ -134,9 +144,25 @@ def walk(
 		parameter_overrides=[Parameter('use_sim_time', value=True)]
 	)
 	pub = node.create_publisher(Twist, 'cmd_vel', 10)
+	odom_yaw: list[float] = []
+
+	def on_odom(msg: Odometry) -> None:
+		q = msg.pose.pose.orientation
+		odom_yaw[:] = [
+			math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y**2 + q.z**2))
+		]
+
+	if heading_source == 'odom':
+		node.create_subscription(Odometry, '/odom', on_odom, 10)
 	clock = node.get_clock()
-	while clock.now().nanoseconds == 0:
+	while clock.now().nanoseconds == 0 or (
+		heading_source == 'odom' and not odom_yaw
+	):
 		rclpy.spin_once(node, timeout_sec=0.05)
+	if heading_source == 'odom':
+		wait_settled(node, odom_yaw)
+	# 출발 방향 (순간이동 뒤라 /odom의 절대 yaw는 참값과 다르다 — 차이만 본다)
+	aim = odom_yaw[0] if heading_source == 'odom' else 0.0
 	start = clock.now().nanoseconds
 	command = Twist()
 	command.linear.x = speed
@@ -148,14 +174,41 @@ def walk(
 		elapsed = (clock.now().nanoseconds - start) / 1e9
 		if heading_gain or elapsed >= next_sample:
 			state = robot_state()
-			yaw = state[5]
-			command.angular.z = max(-0.25, min(0.25, -heading_gain * yaw))
+			yaw = odom_yaw[0] if heading_source == 'odom' else state[5]
+			error = (yaw - aim + math.pi) % (2 * math.pi) - math.pi
+			command.angular.z = max(-0.25, min(0.25, -heading_gain * error))
 		if elapsed >= next_sample:
 			track.append((elapsed, *state))
 			next_sample += 1.0
 	pub.publish(Twist())
 	node.destroy_node()
 	return track
+
+
+def wait_settled(node: 'Node', odom_yaw: list[float]) -> None:
+	"""/odom yaw가 SETTLE_SECONDS 동안 SETTLE_DEG 안에 머물 때까지 (시뮬 시간).
+
+	순간이동 직후 로봇은 서 있는데 /odom yaw가 몇 초 동안 +2° → +66°로 튀었다
+	(스캔이 끊겨 레이저 오도메트리가 회전으로 읽는 것으로 본다 — 실기체엔 없는
+	시험 도구의 인공물). 그때 출발 방향을 잡으면 틀어진 쪽으로 붙든다.
+	"""
+	import rclpy
+
+	clock = node.get_clock()
+	deadline = clock.now().nanoseconds + int(SETTLE_TIMEOUT * 1e9)
+	window: list[tuple[int, float]] = []
+	while clock.now().nanoseconds < deadline:
+		rclpy.spin_once(node, timeout_sec=0.05)
+		now = clock.now().nanoseconds
+		window = [w for w in window if now - w[0] <= SETTLE_SECONDS * 1e9]
+		window.append((now, math.degrees(odom_yaw[0])))
+		span = now - window[0][0]
+		values = [w[1] for w in window]
+		if span >= SETTLE_SECONDS * 1e9 * 0.95 and (
+			max(values) - min(values) < SETTLE_DEG
+		):
+			return
+	print('  /odom yaw가 가라앉지 않았다 — 그대로 출발', flush=True)
 
 
 def judge(
@@ -249,6 +302,12 @@ def main() -> int:
 		default=0.0,
 		help='방향 붙들기 세기 (0이면 열린 루프). 조종하는 사람·IMU 대신'
 	)
+	parser.add_argument(
+		'--heading-source',
+		choices=('truth', 'odom'),
+		default='truth',
+		help='붙들 방향을 어디서 읽나 (odom = EKF, 실기체와 같다)'
+	)
 	args = parser.parse_args()
 	chosen = [
 		lane for lane in LANES if not args.lanes or lane.name in args.lanes
@@ -260,7 +319,9 @@ def main() -> int:
 	for lane in chosen:
 		place_robot(lane.y, args.stance_z)
 		time.sleep(3.0)  # 떨어져 자리 잡기
-		track = walk(args.speed, args.seconds, args.heading_gain)
+		track = walk(
+			args.speed, args.seconds, args.heading_gain, args.heading_source
+		)
 		is_ok, summary = judge(lane, track, args.stance_z)
 		failures += not is_ok
 		print(f'{"✓" if is_ok else "✗"} {lane.name:14s} {summary}', flush=True)
