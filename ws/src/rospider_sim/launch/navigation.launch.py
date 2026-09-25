@@ -29,7 +29,9 @@ def generate_launch_description() -> LaunchDescription:
 	share = get_package_share_directory('rospider_sim')
 	bringup = get_package_share_directory('nav2_bringup')
 	default_map = os.path.join(share, 'maps', 'room.yaml')
-	default_params = os.path.join(share, 'config', 'nav2.yaml')
+	# 다리 로봇용 조정판이 기본 (실험-0011: 목표 도착 392 s 실패 → 82~86 s 성공).
+	# 공식 값 그대로는 params:=.../nav2.yaml
+	default_params = os.path.join(share, 'config', 'nav2_legged.yaml')
 
 	return LaunchDescription(
 		[
