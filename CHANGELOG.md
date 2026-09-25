@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- `tools/finger_boxes.py`: 바깥 손가락 충돌을 원본 메시에 맞춘 상자 16 + 원기둥 2로 (`config/finger_boxes.yaml`, 쥐는 면 0.23 mm 안). `make_sim_urdf.py --finger-mesh`로 원본 비교 — 접촉점 250 → 4~5, 실시간 계수 0.27 → 1.0 (실험-0013)
 - `tools/servo_locate.py`: 공식 CAD 메시에서 서보 케이스를 찾아 링크별 서보 모델·위치를 낸다 (관절별 서보 확정의 근거)
 - `tools/map_check.py`: 저장한 지도를 월드 참값(정적 상자)과 비교 — 유령 칸 비율, 거리 분포, 면 덮음
 - 다리 오도메트리: gait_node가 보폭 × 미끄러짐 배율(앞 0.76, 옆 0.58)로 `/odom_gait`를 낸다. EKF 덮어쓰기 `ekf_legged.yaml`(기본)이 이것과 IMU·rf2o yaw rate만 쓴다 — 제자리 회전 가짜 이동 217 → 0 cm, 옆걸음 5 → 88% (`tools/odom_check.py`)
@@ -87,6 +88,7 @@ related: [doc-rules]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- 공식 URDF 발끝 링크 `end_*`가 정강이 충돌 메시를 겹쳐 담던 것을 `make_sim_urdf.py`에서 제거 — 쥐는 순간 몸통이 8.5~16 mm 꺼지던 원인 (실험-0013)
 - 밀린 젠가 블록이 긴 축으로 11 mm 미끄러지던 것 — Gazebo 마찰 피라미드 축이 월드 x·y라 45° 탑에서 월드 x로만 미끄러졌다. 블록 마찰 방향(fdir1)을 긴 축에
 - 밀기 동안 그리퍼 yaw가 어깨 회전(6.7°)을 따라 돌아 밀린 블록이 7.7° 돌던 것 — 손목을 걸음마다 되돌린다
 - Gazebo IMU 앨리어싱: 50 Hz 순간값이 50 Hz 보행과 위상이 묶여 회전을 141%로 쟀다 → gz IMU 250 Hz + `imu_lowpass_node`가 5개 평균해 50 Hz (99%)
@@ -131,6 +133,8 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- 그리퍼 손가락 관절(`*_out_joint`) 힘 상한 0.59 → 5 N·m (평행사변형 구조 흉내), 젠가 블록 16 → 13 g (나무 밀도 추정), 젠가 집는 높이 19 → 24 mm·닫는 명령 −0.25 → −0.235 (실험-0013)
+- 이슈-0003 해결로 닫음. Fortress의 DART 판을 6.13 → 6.12.1로 바로잡음
 - 다리 오도메트리 미끄러짐 배율 0.76·0.58 → 0.68·0.51 (3.2 kg에서 두 번 잰 평균)
 - 시뮬 하드웨어 정의 `tools/hardware.py` (Gazebo·MuJoCo·Isaac 공통): 관절별 서보 한계 (다리·어깨 HX-35H 3.43 N·m, 팔 몸통 회전 HTS-20H 1.96, 팔꿈치·손목·그리퍼 HX-12H 1.18), joint1 ±120°, 공식 URDF 중복 질량(leg_center·end, 0.62 kg) 제거, 서보·배터리 질량을 제자리에, 총 3.2 kg. 젠가 9개 다시 통과 (2.8 mm·2.5° 안)
 - 젠가 2·3층 셋째 블록: 20 mm 떼어 놓으면 아래층 끝 밖이라 떨어졌다. 끝 쪽(31 mm)을 쥐고 긴 축으로 16 mm 비켜 이웃 옆에 놓은 뒤, 닫은 그리퍼로 끝면을 민다 (`arm_pick_node` `grip_offset`·`push_open`) — 9개 모두 2.1 mm·2.2° 안

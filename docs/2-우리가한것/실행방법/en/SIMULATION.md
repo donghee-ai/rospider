@@ -3,9 +3,9 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-09-25
+updated: 2026-09-26
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim]
+related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013]
 ---
 
 # Bringing Up the ROSpider Simulation (English)
@@ -741,6 +741,9 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 102 | A pushed block slides **along world −x** instead of the push direction (−140°), 11 mm along its long axis | Gazebo (DART) friction is a **pyramid aligned with world x/y**, not a cone. A diagonal push saturates x first, so the block moves along x. A tower rotated 45° is the worst case | `<fdir1>1 0 0</fdir1>` on the block collision aligns the pyramid with the block's long axis. Real friction is isotropic, so this is only right for pushes along block axes |
 | 103 | From layer 2 up, the third block tips off (z −10 mm) | The fingers stick out 11.4 mm, so the pre-push gap is 20 mm; the block centre lands at 25.5 + 20 = 45.5 mm, beyond the lower layer's end (37.5 mm). Layer 1 hid it because the floor supports it | Grip near the end (31 mm from centre), place it next to the neighbour but shifted 16 mm along its long axis (fingers beyond the neighbour's end), then push the end face with the closed gripper (24.7 mm wide) |
 | 104 | The sim robot weighs half the real one (1.66 kg), yet leg mass is counted twice | In the official URDF, `leg_center_*` (an invisible link) holds the three leg links again (70.7 g) and `end_*` (foot) holds the shin again at the same place (32.3 g), 0.62 kg in total. Conversely the CAD link masses leave out the servos (52 g) | `tools/hardware.py` removes the duplicates and puts each servo at its place in the mesh; servo positions from `tools/servo_locate.py` (exp-0012) |
+| 105 | The sim slows down 30–50× whenever a finger touches a block (250 contacts per pair) | Contact between the original finger meshes (5k triangles). dartsim passes every mesh as a triangle mesh and returns up to 250 contacts per pair; `max_contacts` is not implemented in Fortress | Replace the collision of the two outer finger links with 16 boxes + 2 cylinders fitted to the original (`tools/finger_boxes.py`, grasp face within 0.23 mm). 4–5 contacts, real-time factor 1.0 (exp-0013) |
+| 106 | After switching to shape fingers, the whole body drops 8.5–16 mm at the moment of grasping and recovers at 1 mm/s (every other run) | The official URDF foot links `end_*` hold the shin collision mesh **again at the same place**. Fixed joints merge them into the shin, so every foot has doubled contacts, and the LCP fails when fingers and block join the same solve (1 mm/s = DART's penetration recovery cap) | `make_sim_urdf.py` drops the `end_*` collisions. 4/4 runs without a drop (exp-0013) |
+| 107 | When the fingers stall on a block, the whole arm is pressed down 16 mm | The real fingers are a parallelogram and stay upright; the sim drives the finger joints separately with the servo share (0.59 N·m), so they tilt when blocked and wedge the arm down | Give the finger joints a structural effort limit of 5 N·m (`tools/hardware.py` `LINKAGE_EFFORT`) |
 
 ---
 

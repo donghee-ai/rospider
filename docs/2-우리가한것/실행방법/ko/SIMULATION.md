@@ -3,9 +3,9 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-09-25
+updated: 2026-09-26
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004]
+related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013]
 ---
 
 # ROSpider 시뮬레이션 올리기 (한국어)
@@ -730,6 +730,9 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 102 | 밀린 블록이 미는 방향(−140°)이 아니라 **월드 −x로만** 미끄러진다 (긴 축으로 11 mm) | Gazebo(DART)의 마찰은 원뿔이 아니라 **월드 x·y 축 피라미드**다. 대각선으로 밀면 x 성분이 먼저 한계에 닿아 x로만 간다. 45° 돌린 탑이 가장 나쁜 경우다 | 블록 충돌에 `<fdir1>1 0 0</fdir1>` — 피라미드 축을 블록 긴 축에 맞춘다. 실제 마찰은 방향이 없으니 블록 축 방향 밀기에서만 맞다 |
 | 103 | 2층부터 셋째 블록이 기울어 떨어진다 (z −10 mm) | 손가락이 블록 옆으로 11.4 mm 나와 떼어 놓는 틈이 20 mm다. 중심이 25.5 + 20 = 45.5 mm라 아래층 끝(37.5 mm) 밖이다. 1층은 바닥이 받쳐 안 보였다 | 끝 쪽(중심에서 31 mm)을 쥐고 긴 축으로 16 mm 비켜 이웃 옆에 놓는다 (손가락은 이웃 끝 너머). 닫은 그리퍼(폭 24.7 mm)로 끝면을 민다 |
 | 104 | 시뮬 로봇이 실물의 절반 무게(1.66 kg)인데 다리 질량은 오히려 두 번 들어 있다 | 공식 URDF의 `leg_center_*`(보이지 않는 링크)가 다리 셋(70.7 g)을, `end_*`(발끝)가 정강이(32.3 g)를 **같은 자리에 한 번 더** 담았다 (0.62 kg). 반대로 CAD 링크 질량에는 서보(52 g)가 빠져 있다 | `tools/hardware.py`가 중복을 지우고 서보를 메시 속 제자리에 넣는다. 서보 위치는 `tools/servo_locate.py` (실험-0012) |
+| 105 | 손가락이 블록에 닿으면 시뮬이 30~50배 느려진다 (접촉점 한 쌍 250개) | 원본 손가락 메시(삼각형 5천 개)끼리의 접촉. dartsim은 모든 메시를 삼각형 메시로 넘기고 한 쌍에 접촉점 250개까지 낸다. Fortress에는 `max_contacts`가 구현돼 있지 않다 | 바깥 손가락 두 링크 충돌을 원본에 맞춘 상자 16 + 원기둥 2로 (`tools/finger_boxes.py`, 쥐는 면 0.23 mm 안). 접촉점 4~5, 실시간 계수 1.0 (실험-0013) |
+| 106 | 도형 손가락으로 바꾼 뒤, 쥐는 순간 몸통 전체가 8.5~16 mm 꺼지고 1 mm/s로 돌아온다 (두 번에 한 번) | 공식 URDF 발끝 링크 `end_*`가 정강이 충돌 메시를 **같은 자리에 한 벌 더** 담는다. 고정 관절이라 정강이에 합쳐져 발마다 겹친 접촉이 생기고, 손가락·블록까지 한 풀이로 묶이는 순간 LCP가 실패한다 (1 mm/s = DART 파고듦 복귀 상한) | `make_sim_urdf.py`가 `end_*` 충돌을 지운다. 4/4회 꺼짐 없음 (실험-0013) |
+| 107 | 손가락이 블록에 막히면 팔 전체가 16 mm 눌려 내려간다 | 실물은 평행사변형이라 손가락이 곧게 서지만, 시뮬은 손가락 관절을 서보 몫(0.59 N·m)으로 따로 구동해 막히면 기운다 — 쐐기처럼 팔을 누른다 | 손가락 관절 힘 상한을 구조처럼 5 N·m (`tools/hardware.py` `LINKAGE_EFFORT`) |
 
 ---
 
