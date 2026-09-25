@@ -1,0 +1,11 @@
+# slam.yaml(공식 그대로) 위에 겹쳐 쓰는 다리 로봇용 값. slam.launch.py가 함께 읽는다.
+# 근거: docs/3-사실과출처/리서치-시뮬충실도와자율주행.md (B5)
+#
+# Humble slam_toolbox는 새 스캔을 **이동 거리로만** 받는다 (minimum_travel_heading을
+# 안 본다, 이슈 #499·PR #888). 제자리 회전에선 몸이 우연히 3 cm 흔들려야 스캔이
+# 들어가, 그 사이 회전이 매칭 창(±20°)을 넘어 지도가 여러 겹으로 번졌다.
+/**:
+  ros__parameters:
+    minimum_travel_distance: 0.0      # 공식 0.03 — 회전만 해도 스캔을 받는다
+    minimum_time_interval: 0.5        # 공식 0.01 — 대신 0.5 s마다 하나 (0.12 rad/s면 3.4°)
+    link_match_minimum_response_fine: 0.1   # 공식 1.0 — slam_toolbox 기본값

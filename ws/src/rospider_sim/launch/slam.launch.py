@@ -50,6 +50,8 @@ def generate_launch_description() -> LaunchDescription:
 
 	params = [
 		os.path.join(share, 'config', 'slam.yaml'),
+		# 다리 로봇용 덮어쓰기 (제자리 회전 지도 번짐 방지)
+		os.path.join(share, 'config', 'slam_legged.yaml'),
 		{
 			'use_sim_time': use_sim_time
 		},
