@@ -18,6 +18,7 @@ from typing import Final
 import rclpy
 from builtin_interfaces.msg import Duration
 from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
 from rcl_interfaces.msg import SetParametersResult
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -27,6 +28,8 @@ NODE_NAME: Final[str] = 'gait_node'
 # ROS 표준·ros2_control 이름 그대로 (규칙.md 3부 예외)
 TOPIC_CMD_VEL: Final[str] = 'cmd_vel'
 TOPIC_LEG_TRAJECTORY: Final[str] = '/leg_controller/joint_trajectory'
+# 다리 오도메트리: 보행이 내는 보폭으로 잰 몸 속도 (EKF가 받는다)
+TOPIC_GAIT_ODOM: Final[str] = '/odom_gait'
 # 이보다 작은 속도 명령은 멈춤으로 본다 (m/s, rad/s)
 MOVING_THRESHOLD: Final[float] = 1e-3
 
@@ -121,6 +124,11 @@ class GaitNode(Node):
 				('stance_step_seconds', 1.0),
 				('leg_names', ['LF', 'LM', 'LR', 'RR', 'RM', 'RF']),
 				('tripod_a', [0, 2, 4]),  # 공식 번호 1,3,5 → LF, LR, RM
+				# 다리 오도메트리 배율 = 실제 속도 / 보폭 이론 속도 (미끄러짐).
+				# 시뮬 평지 실측: 앞뒤 0.74~0.77, 옆 0.58. 실기체는 다시 잰다
+				('odom_scale_x', 0.76),
+				('odom_scale_y', 0.58),
+				('odom_velocity_stddev', 0.02),  # m/s
 			]
 		)
 		param = self.get_parameter
@@ -137,6 +145,10 @@ class GaitNode(Node):
 		self._stance_step = param('stance_step_seconds').value
 		self._leg_names = list(param('leg_names').value)
 		self._tripod_a = set(param('tripod_a').value)
+		self._odom_scale = (
+			param('odom_scale_x').value, param('odom_scale_y').value
+		)
+		self._odom_variance = param('odom_velocity_stddev').value**2
 
 		# ── 2) 상태 ──
 		self._ik = IkClient(param('ik_host').value, int(param('ik_port').value))
@@ -155,6 +167,9 @@ class GaitNode(Node):
 		# ── 3) Sub / Pub ──
 		self._cmd_sub = self.create_subscription(
 			Twist, TOPIC_CMD_VEL, self.cmd_vel_callback, 10
+		)
+		self._gait_odom_pub = self.create_publisher(
+			Odometry, TOPIC_GAIT_ODOM, 10
 		)
 		self._trajectory_pub = self.create_publisher(
 			JointTrajectory, TOPIC_LEG_TRAJECTORY, 10
@@ -268,6 +283,41 @@ class GaitNode(Node):
 			self.get_logger().info(f'자세 바꾸기: {self._leg_names[leg]} 옮김')
 		return feet
 
+	def gait_velocity(self) -> tuple[float, float]:
+		"""지금 명령으로 내는 보폭에서 몸 속도를 추정한다 (m/s, 몸 기준).
+
+		보폭(발이 딛고 미는 거리)은 스탠스 반 주기 동안 몸을 그만큼 민다.
+		미끄러짐 배율을 곱한다. 제자리 회전은 0 — 라이다 오도메트리(rf2o)는
+		회전 중 전진 20 cm/s(±48)를 냈다 (라이다가 회전 중심에서 10 cm 앞).
+		"""
+		vx, vy = self._cmd.linear.x, self._cmd.linear.y
+		if max(abs(vx), abs(vy), abs(self._cmd.angular.z)) <= MOVING_THRESHOLD:
+			return 0.0, 0.0
+		limit = self._max_step
+		half = self._cycle / 2.0
+		step_x = max(-limit, min(limit, vx * self._step_scale))
+		step_y = max(-limit, min(limit, vy * self._step_scale))
+		return (
+			step_x / half / 1000.0 * self._odom_scale[0],
+			step_y / half / 1000.0 * self._odom_scale[1],
+		)
+
+	def publish_gait_odom(self) -> None:
+		"""다리 오도메트리를 낸다 (속도만, 공분산 포함)."""
+		vx, vy = self.gait_velocity()
+		message = Odometry()
+		message.header.stamp = self.get_clock().now().to_msg()
+		message.header.frame_id = 'odom'
+		message.child_frame_id = 'base_footprint'
+		message.twist.twist.linear.x = vx
+		message.twist.twist.linear.y = vy
+		covariance = [0.0] * 36
+		covariance[0] = covariance[7] = self._odom_variance
+		for i in (14, 21, 28, 35):  # z·롤·피치·yaw 속도는 모른다
+			covariance[i] = 1e3
+		message.twist.covariance = covariance
+		self._gait_odom_pub.publish(message)
+
 	def timer_callback(self) -> None:
 		"""한 주기: 발끝 목표 → IK → 관절 궤적 발행."""
 		feet, is_moving = self._foot_targets()
@@ -298,6 +348,7 @@ class GaitNode(Node):
 		message.points = [point]
 		self._trajectory_pub.publish(message)
 
+		self.publish_gait_odom()
 		if is_moving:
 			self._phase = (self._phase + step / self._cycle) % 1.0
 
