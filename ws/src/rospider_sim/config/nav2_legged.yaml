@@ -11,6 +11,10 @@
 #   - robot_radius 0.01 → 0.22, inflation 0.15 → 0.45 (몸+다리 폭 약 0.4~0.5 m)
 #   - AMCL update_min_d 0.1 → 0.05 (3 mm/s로 가면 30 s에 한 번 갱신됐다)
 #   - 진행 검사 20 s → 30 s
+#   - 제어기 DWB → Rotation Shim + RPP (리서치 B8): 같은 지도·목표에서 23 s / 67~68 s,
+#     DWB는 38~40 s / 97~116 s. 오차는 비슷하다 (4~14 cm 대 8~10 cm). MPPI Omni는 목표
+#     하나를 700 s 안에 못 갔다 (실험-0011 7절). DWB 설정은 아래 DWB에 남긴다
+#     (위의 DWB 항목 넷은 그 블록 얘기다). 쓰려면 BT의 controller_id를 DWB로
 #   - 장애물 최소 거리 0 → 0.3 m: 라이다 잡음(σ 2 cm)으로 자기 다리(약 0.15 m) 반사가 0.2 m
 #     필터를 가끔 넘어 몸 안에 장애물이 찍혔고, 몸 안은 광선으로 지워지지 않아 계획이 막혔다
 amcl:
@@ -221,12 +225,12 @@ controller_server:
     failure_tolerance: 0.3
     progress_checker_plugin: progress_checker
     goal_checker_plugins: [general_goal_checker]
-    controller_plugins: [FollowPath]
+    controller_plugins: [FollowPath, DWB]   # BT는 FollowPath를 쓴다. DWB는 비교용
     progress_checker: {plugin: 'nav2_controller::SimpleProgressChecker', required_movement_radius: 0.1,
       movement_time_allowance: 30.0}
     general_goal_checker: {stateful: true, plugin: 'nav2_controller::SimpleGoalChecker',
       xy_goal_tolerance: 0.1, yaw_goal_tolerance: 0.2}
-    FollowPath:
+    DWB:
       plugin: dwb_core::DWBLocalPlanner
       debug_trajectory_details: true
       min_vel_x: 0.0
@@ -268,3 +272,28 @@ controller_server:
       RotateToGoal.scale: 32.0
       RotateToGoal.slowing_factor: 5.0
       RotateToGoal.lookahead_time: -1.0
+    FollowPath:
+      plugin: nav2_rotation_shim_controller::RotationShimController
+      primary_controller: nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+      angular_dist_threshold: 0.6
+      forward_sampling_distance: 0.3
+      rotate_to_heading_angular_vel: 0.25
+      max_angular_accel: 0.3
+      simulate_ahead_time: 1.0
+      desired_linear_vel: 0.05
+      lookahead_dist: 0.25
+      min_lookahead_dist: 0.15
+      max_lookahead_dist: 0.35
+      lookahead_time: 1.5
+      transform_tolerance: 0.2
+      use_velocity_scaled_lookahead_dist: false
+      min_approach_linear_velocity: 0.02
+      approach_velocity_scaling_dist: 0.2
+      use_collision_detection: true
+      max_allowed_time_to_collision_up_to_carrot: 2.0
+      use_regulated_linear_velocity_scaling: false
+      use_cost_regulated_linear_velocity_scaling: false
+      allow_reversing: false
+      use_rotate_to_heading: true
+      rotate_to_heading_min_angle: 0.6
+      max_robot_pose_search_dist: 10.0

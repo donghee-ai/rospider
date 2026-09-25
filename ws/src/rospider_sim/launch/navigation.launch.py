@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""저장한 지도로 목표점 주행을 한다 (Nav2). 공식과 같은 DWB 구성이다.
+"""저장한 지도로 목표점 주행을 한다 (Nav2).
 
-    지도(map_server) + AMCL ─→ planner ─→ DWB controller ─/cmd_vel→ gait_node
+    지도(map_server) + AMCL ─→ planner ─→ controller ─/cmd_vel→ gait_node
+
+제어기는 기본 설정(`nav2_legged.yaml`)에서 Rotation Shim + RPP, 공식
+`nav2.yaml`은 DWB다 (실험-0011: RPP가 DWB보다 1.7배 빨리 도착).
 
 먼저 떠 있어야 하는 것: gazebo.launch.py,
 localization.launch.py(odom→base_footprint TF), gait_node. SLAM은 끈다 —
