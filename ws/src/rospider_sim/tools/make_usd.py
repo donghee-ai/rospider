@@ -30,6 +30,8 @@ from typing import Final
 
 import yaml
 
+import hardware
+
 HERE: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parent
 DEFAULT_CONFIG: Final[pathlib.Path] = HERE.parent / 'config' / 'isaac.yaml'
 
@@ -48,9 +50,9 @@ def prepare_urdf(
 	    out_path 그대로.
 	"""
 	text = urdf_path.read_text(encoding='utf-8')
-	out_path.write_text(
-		re.sub(r'filename="file://', 'filename="', text), encoding='utf-8'
-	)
+	text = re.sub(r'filename="file://', 'filename="', text)
+	# 실제 서보 한계·질량 (Gazebo와 같은 정의, tools/hardware.py)
+	out_path.write_text(hardware.apply_text(text), encoding='utf-8')
 	return out_path
 
 
