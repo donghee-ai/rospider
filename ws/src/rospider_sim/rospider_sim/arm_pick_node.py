@@ -497,8 +497,13 @@ class ArmPickNode(Node):
 		count = max(1, math.ceil(np.linalg.norm(end - start) / PUSH_STEP))
 
 		def to(point: Sequence[float]) -> Callable[[], bool]:
+			# 어깨가 도는 만큼 손목을 되돌려 그리퍼 yaw를 밀기 내내 같게 둔다.
+			# 손목을 시작값에 묶어 두면 26 mm 미는 동안 어깨가 6.7° 돌아 그리퍼도
+			# 같이 돌고, 두 손가락이 블록을 그만큼 돌렸다 (실험-0008, −7.7°)
+			local = self.to_arm_frame(point, robot_pose)
+			held = hold_yaw(wrist, joint1, math.atan2(local[1], local[0]))
 			return lambda: self.move_arm(
-				list(point), robot_pose, heading, wrist=wrist
+				list(point), robot_pose, heading, wrist=held
 			)
 
 		def spread() -> bool:
@@ -517,6 +522,14 @@ class ArmPickNode(Node):
 		]
 		steps.append(('밀고 올라가기', to(end + lift)))
 		return steps
+
+
+def hold_yaw(wrist: float, joint1_from: float, joint1_to: float) -> float:
+	"""어깨가 joint1_from → joint1_to로 돌 때 그리퍼 yaw를 그대로 두는 joint5.
+
+	그리퍼 yaw = joint1 + WRIST_SIGN × joint5 (wrist_for의 역).
+	"""
+	return wrist + (joint1_from - joint1_to) / WRIST_SIGN
 
 
 def push_wrist(heading: float, joint1: float) -> tuple[float, float]:
@@ -554,6 +567,11 @@ def selftest() -> None:
 	wrist, offset = push_wrist(0.0, 0.0)
 	assert abs(wrist) < 1e-9 and offset == FINGER_BACK
 	wrist, offset = push_wrist(math.pi - 0.1, 0.0)  # 뒷면이면 2.9 rad라 한계 밖
+	# 밀기 동안 어깨가 9.85° → 3.15° 돌아도 그리퍼 yaw는 그대로
+	j1_from, j1_to = math.radians(9.85), math.radians(3.15)
+	held = hold_yaw(wrist, j1_from, j1_to)
+	yaw_from = j1_from + WRIST_SIGN * wrist
+	assert abs(j1_to + WRIST_SIGN * held - yaw_from) < 1e-12
 	assert offset == FINGER_FRONT and abs(wrist) < 0.2, (wrist, offset)
 	# 로봇이 (1, 2)에서 +y(90°)를 볼 때, 앞 0.2 m 점은 어깨 앞 0.2 − 0.065 m
 	local = world_to_arm((1.0, 2.2, 0.3), (1.0, 2.0, math.pi / 2), 0.05)

@@ -86,6 +86,7 @@ related: [doc-rules]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- 밀기 동안 그리퍼 yaw가 어깨 회전(6.7°)을 따라 돌아 밀린 블록이 7.7° 돌던 것 — 손목을 걸음마다 되돌린다
 - Gazebo IMU 앨리어싱: 50 Hz 순간값이 50 Hz 보행과 위상이 묶여 회전을 141%로 쟀다 → gz IMU 250 Hz + `imu_lowpass_node`가 5개 평균해 50 Hz (99%)
 - Gazebo 카메라가 빈 장면(배경색 한 색, 깊이 0%)만 내던 문제 — 센서 렌더러 ogre → ogre2. `gz_check.py`가 한 색 영상을 잡는다
 - 험지 판정: 장애물 위 구간의 최고 높이로, 끝에서 떨어진 뒤 기울기 제외
