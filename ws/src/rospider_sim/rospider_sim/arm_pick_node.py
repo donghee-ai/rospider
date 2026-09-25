@@ -323,6 +323,7 @@ class ArmPickNode(Node):
 		yaw: float = 0.0,
 		pitch: float | None = None,
 		wrist: float | None = None,
+		fold: bool = True,
 	) -> bool:
 		"""손가락 패드를 월드 목표로 보낸다.
 
@@ -348,8 +349,10 @@ class ArmPickNode(Node):
 			)
 			return False
 		# 블록 yaw는 월드 기준, 손목은 로봇 기준이라 로봇 방향을 뺀다
-		if wrist is None:
+		if wrist is None and fold:
 			wrist = wrist_for(yaw - robot_pose[2], joints[0])
+		elif wrist is None:  # yaw가 그리퍼 yaw 그대로 (뒤집지 않는다)
+			wrist = unfolded_wrist(yaw - robot_pose[2], joints[0])
 		joints = list(joints[:4]) + [wrist]
 		message = JointTrajectory()
 		message.joint_names = ARM_JOINTS
@@ -429,8 +432,11 @@ class ArmPickNode(Node):
 			f'방향 {math.degrees(robot_pose[2]):.1f}°'
 		)
 
+		# 그리퍼 yaw (손목을 ±90°로 접지 않고 이대로). 끝을 쥘 때만 정해 둔다 —
+		# 접기에 맡기면 어깨각이 조금 바뀔 때 그리퍼가 180° 뒤집혀 반대 끝을 쥔다
+		heading_in = heading_out = None
 		if self._grip_offset:
-			target, place = self.offset_grip(
+			target, place, heading_in, heading_out = self.offset_grip(
 				target, place, robot_pose, place_pose
 			)
 		# 공구점 목표. 블록 중심보다 grasp_height 위를 잡고 같은 높이로 놓는다
@@ -474,25 +480,31 @@ class ArmPickNode(Node):
 			self.grip(self._open)
 			return True
 
-		def to(point: list[float], yaw: float) -> Callable[[], bool]:
-			return lambda: self.move_arm(point, robot_pose, yaw, grip_pitch)
+		def to(
+			point: list[float], yaw: float, heading: float | None
+		) -> Callable[[], bool]:
+			if heading is None:
+				return lambda: self.move_arm(point, robot_pose, yaw, grip_pitch)
+			return lambda: self.move_arm(
+				point, robot_pose, heading, grip_pitch, fold=False
+			)
 
 		steps: list[tuple[str, Callable[[], bool]]] = [
-			('블록 위 안전 높이로', to(safe, yaw_in)),
-			('블록 위로', to(above, yaw_in)),
+			('블록 위 안전 높이로', to(safe, yaw_in, heading_in)),
+			('블록 위로', to(above, yaw_in, heading_in)),
 			('그리퍼 열기', open_gripper),
-			('내려가기', to(target, yaw_in)),
+			('내려가기', to(target, yaw_in, heading_in)),
 			('잡기', grasp),
-			('들어올리기', to(above, yaw_in)),
-			('블록 위 안전 높이로', to(safe, yaw_in)),
+			('들어올리기', to(above, yaw_in, heading_in)),
+			('블록 위 안전 높이로', to(safe, yaw_in, heading_in)),
 		]
 		place_steps: list[tuple[str, Callable[[], bool]]] = [
-			('옮길 곳 안전 높이로', to(safe_place, yaw_out)),
-			('옮길 곳 위로', to(above_place, yaw_out)),
-			('내려놓기', to(place, yaw_out)),
+			('옮길 곳 안전 높이로', to(safe_place, yaw_out, heading_out)),
+			('옮길 곳 위로', to(above_place, yaw_out, heading_out)),
+			('내려놓기', to(place, yaw_out, heading_out)),
 			('놓기', release),
-			('물러나기', to(above_place, yaw_out)),
-			('옮길 곳 안전 높이로', to(safe_place, yaw_out)),
+			('물러나기', to(above_place, yaw_out, heading_out)),
+			('옮길 곳 안전 높이로', to(safe_place, yaw_out, heading_out)),
 		]
 		if self._push:
 			place_steps += self.push_steps(robot_pose, yaw_out)
@@ -529,31 +541,21 @@ class ArmPickNode(Node):
 		place: Sequence[float],
 		robot_pose: Sequence[float],
 		place_pose: Sequence[float],
-	) -> tuple[list[float], list[float]]:
-		"""블록 끝 쪽을 쥐도록 집기·놓기 공구점을 옮긴다.
+	) -> tuple[list[float], list[float], float, float]:
+		"""블록 끝 쪽을 쥐도록 집기·놓기 공구점과 그리퍼 방향을 정한다.
 
-		놓을 때 공구점은 place에서 긴 축으로 grip_offset. 블록은 그리퍼에 붙어
-		함께 돌므로, 집을 때 공구점이 블록 중심의 **그리퍼 기준 같은 쪽**에
-		있어야 한다. 손목 접힘으로 그리퍼 yaw가 집기·놓기에서 180° 다를 수 있어
-		그리퍼 축으로 쪽을 정한다.
+		Returns:
+		    (집기 공구점, 놓기 공구점, 집기 그리퍼 yaw, 놓기 그리퍼 yaw) — 월드.
 		"""
-		distance = abs(self._grip_offset)
-		want = math.copysign(1.0, self._grip_offset) * np.array(
-			[math.cos(self._yaw_out), math.sin(self._yaw_out)]
+		tool_pick, tool_place, heading_in, heading_out = end_grip(
+			target, place, self._yaw_in, self._yaw_out, self._grip_offset,
+			robot_pose, place_pose,
+			lambda point, pose: self.to_arm_frame(point, pose)
 		)
-		tool_place = np.array(place[:2]) + distance * want
-		side = math.copysign(
-			1.0, self.gripper_axis(
-				[*tool_place, place[2]], self._yaw_out, place_pose
-			) @ want
+		return (
+			[*tool_pick, target[2]], [*tool_place, place[2]], heading_in,
+			heading_out
 		)
-		tool_pick = np.array(target[:2])
-		for _ in range(2):  # 공구점을 옮기면 어깨각이 조금 바뀐다 — 한 번 더
-			axis = self.gripper_axis(
-				[*tool_pick, target[2]], self._yaw_in, robot_pose
-			)
-			tool_pick = np.array(target[:2]) + distance * side * axis
-		return [*tool_pick, target[2]], [*tool_place, place[2]]
 
 	def push_steps(
 		self, robot_pose: Sequence[float], block_yaw: float
@@ -603,6 +605,63 @@ class ArmPickNode(Node):
 		return steps
 
 
+def unfolded_wrist(yaw: float, joint1: float) -> float:
+	"""그리퍼 yaw(로봇 기준)를 그대로 맞추는 joint5, [−π, π)."""
+	wrist = (yaw - joint1) / WRIST_SIGN
+	return (wrist + math.pi) % (2 * math.pi) - math.pi
+
+
+def end_grip(
+	target: Sequence[float],
+	place: Sequence[float],
+	yaw_in: float,
+	yaw_out: float,
+	offset: float,
+	pick_pose: Sequence[float],
+	place_pose: Sequence[float],
+	to_arm: Callable[[Sequence[float], Sequence[float]], Point],
+) -> tuple[np.ndarray, np.ndarray, float, float]:
+	"""블록 중심에서 긴 축으로 offset 떨어진 곳을 쥐는 공구점과 그리퍼 yaw.
+
+	쥔 블록은 그리퍼와 함께 돈다. 그리퍼 yaw 방향 단위벡터를 u라 하면 블록
+	중심은 늘 공구점 − |offset|·side·u다 (side는 ±1, 쥘 때 정해진다). 놓을 때
+	공구점은 place + offset·(yaw_out 방향)이어야 하니, 놓는 그리퍼 yaw를 먼저
+	정하고(손목을 덜 돌리는 쪽) side를 구한다. 집을 때는 블록 yaw와 그 반대 두
+	방향 중 손목 한계 안이고 덜 돌리는 쪽을 고른다 — 방향에 따라 쥐는 끝이 바뀐다.
+
+	Returns:
+	    (집기 공구점 xy, 놓기 공구점 xy, 집기 그리퍼 yaw, 놓기 그리퍼 yaw) — 월드.
+	"""
+	distance = abs(offset)
+	want = math.copysign(1.0, offset) * np.array(
+		[math.cos(yaw_out), math.sin(yaw_out)]
+	)
+	tool_place = np.array(place[:2]) + distance * want
+
+	def wrist_at(tool: np.ndarray, z: float, heading: float,
+					pose: Sequence[float]) -> float:
+		local = to_arm([*tool, z], pose)
+		return unfolded_wrist(
+			heading - pose[2], math.atan2(local[1], local[0])
+		)
+
+	heading_out = min(
+		(yaw_out, yaw_out + math.pi),
+		key=lambda h: abs(wrist_at(tool_place, place[2], h, place_pose))
+	)
+	u_out = np.array([math.cos(heading_out), math.sin(heading_out)])
+	side = math.copysign(1.0, u_out @ want)
+	options = []
+	for heading in (yaw_in, yaw_in + math.pi):
+		u = np.array([math.cos(heading), math.sin(heading)])
+		tool = np.array(target[:2]) + distance * side * u
+		wrist = abs(wrist_at(tool, target[2], heading, pick_pose))
+		if wrist <= WRIST_LIMIT:
+			options.append((wrist, tool, heading))
+	_, tool_pick, heading_in = min(options, key=lambda o: o[0])
+	return tool_pick, tool_place, heading_in, heading_out
+
+
 def hold_yaw(wrist: float, joint1_from: float, joint1_to: float) -> float:
 	"""어깨가 joint1_from → joint1_to로 돌 때 그리퍼 yaw를 그대로 두는 joint5.
 
@@ -632,8 +691,65 @@ def push_wrist(heading: float, joint1: float) -> tuple[float, float]:
 	return wrist, offset
 
 
+def selftest_end_grip() -> None:
+	"""끝 쥐기: 어떤 방향으로 놓인 블록이든 쥔 끝이 놓을 때와 같은 쪽인가."""
+	import random
+	rng = random.Random(0)
+
+	def to_arm(point: Sequence[float], pose: Sequence[float]) -> Point:
+		return world_to_arm(point, pose, -0.044)
+
+	for _ in range(500):
+		pick_pose = (rng.uniform(-1, 1), rng.uniform(-1, 1),
+						rng.uniform(-math.pi, math.pi))
+		place_pose = (0.0, 0.0, rng.uniform(-0.2, 0.2))
+		center = np.array(to_arm_inverse(pick_pose, rng))
+		place = np.array([0.19 + rng.uniform(-0.03, 0.03),
+							rng.uniform(-0.03, 0.03), 0.04])
+		place[:2] = [
+			place_pose[0] + math.cos(place_pose[2]) * place[0] -
+			math.sin(place_pose[2]) * place[1],
+			place_pose[1] + math.sin(place_pose[2]) * place[0] +
+			math.cos(place_pose[2]) * place[1]
+		]
+		yaw_in = rng.uniform(-math.pi / 2, math.pi / 2)
+		yaw_out = rng.uniform(-math.pi / 2, math.pi / 2)
+		offset = rng.choice((-0.031, 0.031))
+		tool_pick, tool_place, h_in, h_out = end_grip(
+			[*center, 0.03], place, yaw_in, yaw_out, offset, pick_pose,
+			place_pose, to_arm
+		)
+		u_in = np.array([math.cos(h_in), math.sin(h_in)])
+		u_out = np.array([math.cos(h_out), math.sin(h_out)])
+		# 그리퍼 기준 블록 중심 (앞 성분) — 집을 때와 놓을 때 같아야 한다
+		assert abs((center - tool_pick) @ u_in -
+					(place[:2] - tool_place) @ u_out) < 1e-9
+		assert abs(abs((center - tool_pick) @ u_in) - 0.031) < 1e-9
+		# 그리퍼 yaw는 블록 긴 축과 나란하다
+		assert abs(math.sin(h_in - yaw_in)) < 1e-9
+		assert abs(math.sin(h_out - yaw_out)) < 1e-9
+		# 놓는 공구점은 블록 중심에서 offset 방향
+		want = math.copysign(1, offset) * np.array(
+			[math.cos(yaw_out), math.sin(yaw_out)]
+		)
+		assert np.allclose(tool_place - place[:2], 0.031 * want)
+
+
+def to_arm_inverse(
+	pose: Sequence[float], rng: 'random.Random'
+) -> tuple[float, float]:
+	"""로봇 앞 0.19 m 근처 월드 점 (끝 쥐기 시험용)."""
+	ahead = 0.19 + rng.uniform(-0.01, 0.01)
+	side = rng.uniform(-0.01, 0.01)
+	return (
+		pose[0] + math.cos(pose[2]) * ahead - math.sin(pose[2]) * side,
+		pose[1] + math.sin(pose[2]) * ahead + math.cos(pose[2]) * side
+	)
+
+
 def selftest() -> None:
 	"""손목 계산이 맞는지 본다."""
+	selftest_end_grip()
 	# 어깨가 안 돌았으면 손목도 0
 	assert abs(wrist_for(0.0, 0.0)) < 1e-9
 	# 어깨가 돈 만큼 손목이 되돌린다
