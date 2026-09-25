@@ -50,6 +50,12 @@ PITCH: Final[float] = 0.0255
 # 이웃과 사이에 낀 블록을 마찰로 다시 들어 올렸다
 GAP: Final[float] = 0.020
 RELEASE_OPEN: Final[float] = -0.10  # 안쪽 간격 31.2 mm (블록 양옆 3.1 mm)
+# 닫는 명령. 손가락이 블록에 닿는 값(−0.22, 표면 간격 25.0 mm)을 조금만 넘긴다
+# (쥠 판정 hold_margin 0.01 rad를 넘길 만큼 — −0.225는 판정이 안 돼 빈손으로 멈췄다).
+# −0.25로 누르면 막힌 손가락을 손가락 관절(평행사변형 대신 따로 구동)이 비틀어
+# 물리 풀이가 깨지고 몸통이 바닥으로 8.5 mm 꺼졌다 (실험-0013). 실기체 쥠 명령
+# 450 펄스 = −0.21 rad도 거의 누르지 않는다
+GRIP_CLOSE: Final[float] = -0.235
 # 2층부터 셋째 블록: GAP만큼 떨어뜨리면 중심이 25.5 + 20 mm로 아래층 끝(37.5 mm)
 # 밖이라 기울어 떨어졌다 (실험-0008). 대신 **긴 축으로 SLIDE 비켜** 이웃 옆에
 # 바로 놓고(손가락은 이웃 끝 너머), 끝면을 다 닫은 그리퍼로 밀어 맞춘다.
@@ -99,7 +105,10 @@ SQUARE_MODEL: Final[str] = 'stack_square'
 LAYOUT_FILE: Final[str] = '/tmp/jenga_layout.txt'
 # 수직 파지 검사용 (arm_pick_node 기본값과 같게)
 BASE_HEIGHT: Final[float] = -0.048
-GRASP_HEIGHT: Final[float] = 0.019
+# 집는 높이 (공구점이 블록 중심보다 위, m). 19 mm면 손끝이 더미 아래 블록 윗면(중심 아래
+# 7.5 mm)에 닿았다 — 손가락 충돌을 상자·원기둥으로 바꾼 뒤 아래 블록까지 쥐어 두 개가
+# 들렸다 (원본 메시는 닿아도 무르게 미끄러졌다). 5 mm 올려 손끝이 아래 블록에서 떨어지게
+GRASP_HEIGHT: Final[float] = 0.024
 PUSH_HEIGHT: Final[float] = 0.012
 TOOL: Final[float] = 0.082
 Point = tuple[float, float, float]
@@ -359,6 +368,8 @@ def build(first: int = 1, last: int = 9) -> int:
 			'place': vector(place),
 			'place_yaw': move.yaw + layout[2],
 			'release_open': RELEASE_OPEN,
+			'grasp_height': GRASP_HEIGHT,
+			'grip_close': GRIP_CLOSE,
 		}
 		if move.push:
 			arguments['push'] = 'true'
