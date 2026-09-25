@@ -173,7 +173,10 @@
     </model>
     <!-- 젠가 9개. 처음엔 멀리(x 3 m) 둔다 — 로봇 옆에 두면 스폰 때 높은 자세로
          떨어지는 다리가 쳐서 로봇이 뒤집히고 블록이 흩어졌다. 로봇이 보행 자세로
-         선 뒤 tools/jenga_task.py setup이 로봇 옆 공급 더미 두 곳으로 옮긴다 -->
+         선 뒤 tools/jenga_task.py setup이 로봇 옆 공급 더미 두 곳으로 옮긴다.
+         fdir1 1 0 0: 마찰 피라미드 축을 블록 긴 축에 맞춘다. 안 맞추면 축이 월드
+         x·y에 묶여, 45° 돌린 탑에서 밀린 블록이 월드 x로만 미끄러졌다 (긴 축으로
+         11 mm, 실험-0008). 실제 마찰은 방향이 없다 — 블록 축 방향 밀기에서만 맞다 -->
     <model name="jenga_0">
       <pose>3.0 -0.25 0.0075 0 0 0</pose>
       <link name="link">
@@ -183,7 +186,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -200,7 +203,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -217,7 +220,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -234,7 +237,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -251,7 +254,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -268,7 +271,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -285,7 +288,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -302,7 +305,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -319,7 +322,7 @@
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
-          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+          <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2><fdir1>1 0 0</fdir1></ode></friction></surface>
         </collision>
         <visual name="v">
           <geometry><box><size>0.075 0.025 0.015</size></box></geometry>
