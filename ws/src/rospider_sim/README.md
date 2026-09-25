@@ -82,7 +82,7 @@ ros2 param set /gait_node stance_feet_mm "[100.0, 200.0, -70.0, 0.0, 183.535, -7
 | `gazebo.launch.py` | Gazebo(Fortress) + 로봇 스폰 + 센서·파지 브리지 + 컨트롤러 4개 |
 | `localization.launch.py` | 라이다 필터 → rf2o + IMU 필터 → EKF → `/odom` (실기체와 같은 체인) |
 | `slam.launch.py` | slam_toolbox → `/map` |
-| `navigation.launch.py` | Nav2 (DWB, 지도 `maps/room.yaml`) |
+| `navigation.launch.py` | Nav2 (Rotation Shim + RPP, 지도 `maps/room.yaml`) |
 
 Gazebo·MuJoCo·Isaac 모두 실기체와 같은 토픽을 낸다:
 `/clock`, `/joint_states`, `/scan_raw` (LaserScan 450빔), `/imu_corrected` (Imu 50 Hz),
