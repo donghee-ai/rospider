@@ -156,6 +156,25 @@ HERE: Final = pathlib.Path(__file__).resolve().parent
 FINGER_SHAPES: Final = HERE.parent / 'config' / 'finger_boxes.yaml'
 
 
+# 공식 URDF의 발끝 링크(end_*)는 정강이 메시·질량을 같은 자리에 한 번 더 담는다
+# (실험-0012). 고정 관절이라 SDF로 바뀔 때 정강이 링크에 합쳐져 **같은 메시 두 벌**이
+# 바닥에 닿는다 — 겹치는 접촉은 LCP(Dantzig)를 깨뜨리는 알려진 원인이다 (이슈-0003)
+DUPLICATE_COLLISION_LINKS: Final = tuple(
+	f'end_{leg}' for leg in ('LF', 'LM', 'LR', 'RF', 'RM', 'RR')
+)
+
+
+def drop_duplicate_collisions(root: ET.Element) -> int:
+	"""정강이를 겹쳐 담은 발끝 링크의 충돌을 지운다. 지운 수."""
+	count = 0
+	for link in root.iter('link'):
+		if link.get('name') in DUPLICATE_COLLISION_LINKS:
+			for collision in link.findall('collision'):
+				link.remove(collision)
+				count += 1
+	return count
+
+
 def use_finger_shapes(root: ET.Element, path: pathlib.Path) -> int:
 	"""바깥 손가락 링크의 충돌 메시를 상자·원기둥으로 바꾼다.
 
@@ -214,6 +233,13 @@ def selftest() -> None:
 		path = pathlib.Path(folder) / 'plane.stl'
 		write_stl(reduced, path)
 		assert np.allclose(read_stl(str(path)), reduced, atol=1e-6)
+	# 발끝 링크의 겹친 충돌을 지운다
+	feet = ET.fromstring(
+		'<robot name="t"><link name="end_LF"><collision/></link>'
+		'<link name="tibla_LF"><collision/></link></robot>'
+	)
+	assert drop_duplicate_collisions(feet) == 1
+	assert feet.find("link[@name='tibla_LF']/collision") is not None
 	# 손가락 도형: 두 링크, 원본 메시 대신 상자·원기둥
 	robot = ET.fromstring(
 		'<robot name="t"><link name="l_out_link"><collision><geometry>'
@@ -312,6 +338,7 @@ def main() -> int:
 	else:
 		meshes = triangles = 0
 		# launch에서도 비교할 수 있게 환경변수로도 끈다 (ROSPIDER_FINGER_MESH=1)
+		drop_duplicate_collisions(root)
 		if not (args.finger_mesh or os.environ.get('ROSPIDER_FINGER_MESH')):
 			use_finger_shapes(root, FINGER_SHAPES)
 		for collision in root.iter('collision'):
