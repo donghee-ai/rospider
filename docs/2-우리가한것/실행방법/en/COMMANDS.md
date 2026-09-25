@@ -114,7 +114,14 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
   "{pose: {header: {frame_id: map}, pose: {position: {x: 0.8, y: 0.0}, orientation: {w: 1.0}}}}"
 ```
 
-**Success**: `SUCCEEDED`. About 140 s for 0.8 m straight.
+**Success**: `SUCCEEDED`. With the defaults (`nav2_legged.yaml`, leg-odometry EKF) a 0.8 m goal takes 82–86 s with 3 cm error
+([experiment 0011](../../실험-0011-자율주행개선.md)). For the vendor values use `params:=…/config/nav2.yaml` and `legged_ekf:=false`.
+
+Check state estimation first (against ground truth; 100 % rotation and 0 cm fake travel is healthy):
+
+```bash
+cd src/rospider_sim/tools && python3 odom_check.py
+```
 
 ### Pick and stack blocks with the arm (floor Jenga, 3 layers)
 
@@ -251,4 +258,4 @@ Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f r
 | Symptom | Look at |
 | --- | --- |
 | The sim seems frozen at 100% CPU | [docs/5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — collision meshes |
-| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (93 entries) |
+| Anything else | [SIMULATION.md](SIMULATION.md) pitfalls table (96 entries) |

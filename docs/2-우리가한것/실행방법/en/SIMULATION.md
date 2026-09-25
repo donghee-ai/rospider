@@ -730,6 +730,9 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 91 | The arm camera cannot view the work area from beyond 0.3 m | The camera sits on link4; within the joint limits the work area is at most 0.29 m away. The real depth camera cannot measure closer than 0.3 m | Locate blocks in the work area from the **colour image + known block height** (depth is unusable there) |
 | 92 | At a 0.25 rad/s turn command the robot seems to turn backwards | **Measurement error** — over 15 s it turned more than 3 rad and the start/end yaw difference wrapped at ±π | Unwrap yaw every 0.5 s. Actual: 0.25 → 0.249 rad/s |
 | 93 | SLAM while turning in place gives doubled walls and a rotated room | Heading estimation is wrong while turning: **/odom 128–145%, raw gyro integral 143%, rf2o 70%** of ground truth. The gyro has no noise or bias configured | **Unresolved.** Keep the old map (made while driving around). Next: compare gyro rate with true angular rate sample by sample |
+| 94 | SLAM while turning in place gives multiple overlaid maps (cause 1 of #93) | The gz IMU emits one instantaneous 50 Hz sample, phase-locked to the 50 Hz gait — gyro integral 141 % | gz IMU at 250 Hz + `imu_lowpass_node` (5-sample mean → 50 Hz). Integral 99 % |
+| 95 | (cause 2 of #93) /odom moves 1.3 m during a 40 s in-place turn | rf2o reports 20.8±48 cm/s forward while turning and the EKF trusts that vx. The lidar is 10 cm ahead of the turning centre and rf2o has no lateral velocity | **Leg odometry** (`/odom_gait`) + `ekf_legged.yaml` (vx/vy from legs, only yaw rates for rotation). Fake travel 0 cm, sideways 5 → 88 % |
+| 96 | Nav2 stops 10–15 cm short of the goal and loops recoveries (fails after 392 s) | DWB `xy_goal_tolerance` 0.15 > goal checker 0.1 and `trans_stopped_velocity` 0.25 (5× top speed) lock `RotateToGoal` into rotate-only | `nav2_legged.yaml` (0.07 and 0.02, aligned turn/accel limits). Succeeds in 82–86 s, 3 cm error |
 
 ---
 
