@@ -65,9 +65,17 @@ JOINT_SERVO: Final = {
 	'joint5': 'HX-12H',
 	**{name: 'HX-12H' for name in GRIPPER_JOINTS},
 }
-# 그리퍼는 서보 하나가 링크 여섯을 움직인다. 시뮬은 여섯 관절을 따로 구동하므로
-# 두 손가락이 반씩 나눈다고 본다 (추정, 예전과 같은 가정)
+# 그리퍼는 서보 하나(r_joint 톱니)가 링크 여섯을 움직인다. 실물은 손가락(*_out)이
+# 톱니 크랭크(r/l_link)와 평행 링크(*_in)에 함께 핀으로 물린 **평행사변형**이라 손가락이
+# 늘 곧게 선다. URDF는 닫힌 고리를 못 적어 손가락을 평행 링크에만 달고 mimic으로
+# 흉내 낸다. Fortress gz_ros2_control은 mimic을 안 걸어 여섯 관절을 따로 구동한다.
+# - 쥐는 힘: 서보 토크를 두 손가락이 반씩 (평행사변형이면 크랭크와 평행 링크가 같이
+#   돈다 — 평행 링크 관절에 반을 준다)
+# - 손가락 관절(*_out): 서보가 아니라 **구조(평행사변형)**다. 서보 몫(0.59)만 주면 블록에
+#   막혔을 때 손가락이 기울어 쐐기처럼 팔을 16 mm 눌러 내렸다 (실험-0013). 큰 값으로 둔다
 GRIPPER_SHARE: Final[float] = 0.5
+LINKAGE_JOINTS: Final = ('l_out_joint', 'r_out_joint')
+LINKAGE_EFFORT: Final[float] = 5.0  # N·m, 서보 몫의 약 8배 — 구조가 버티는 것
 # 서보 몸체 위치 (링크 좌표, m). servo_locate.py 결과를 링크 좌표로 옮긴 것.
 # base_link: 다리 coxa 서보 6 + 팔 joint1 서보. link3는 visual rpy (π 0 0)이라
 # 메시 (0.5, -0.5, -70.8) mm → 링크 (0.5, 0.5, 70.8) mm
@@ -208,7 +216,10 @@ def apply(root: ET.Element) -> None:
 			continue
 		servo = SERVOS[model]
 		share = GRIPPER_SHARE if joint.get('name') in GRIPPER_JOINTS else 1.0
-		limit.set('effort', f'{servo.effort * share:.4g}')
+		effort = servo.effort * share
+		if joint.get('name') in LINKAGE_JOINTS:
+			effort = LINKAGE_EFFORT
+		limit.set('effort', f'{effort:.4g}')
 		limit.set('velocity', f'{servo.velocity:.4g}')
 		lower = max(float(limit.get('lower')), -SERVO_HALF_RANGE)
 		upper = min(float(limit.get('upper')), SERVO_HALF_RANGE)
