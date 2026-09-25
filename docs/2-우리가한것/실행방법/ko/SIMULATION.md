@@ -723,6 +723,9 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 95 | (93번의 원인 2) 제자리 회전 40 s에 /odom이 1.3 m 이동 | rf2o가 회전 중 전진 20.8±48 cm/s를 냈고 EKF가 그 vx를 믿었다. 라이다가 회전 중심 10 cm 앞, rf2o는 옆 속도를 못 낸다 | **다리 오도메트리**(`/odom_gait`) + `ekf_legged.yaml` (전진·옆은 다리, 회전은 yaw rate만). 가짜 이동 0 cm, 옆걸음 5 → 88 % |
 | 96 | Nav2가 목표 10~15 cm 앞에서 멈추고 복구만 되풀이 (392 s 뒤 실패) | DWB `xy_goal_tolerance` 0.15 > 목표 검사 0.1, `trans_stopped_velocity` 0.25(최고 속도의 5배) → `RotateToGoal`이 '회전만' 상태에 갇힘 | `nav2_legged.yaml` (0.07·0.02, 회전·가속 한계 정리). 82~86 s 성공, 오차 3 cm |
 | 97 | 라이다에 잡음을 넣자 Nav2가 시작부터 계획을 못 한다 (30 s 만에 실패) | 자기 다리 반사(약 0.15 m)가 잡음(σ 2 cm)으로 0.2 m 필터를 가끔 넘어 **몸 안**에 장애물이 찍힌다. 몸 안은 광선으로 안 지워진다. 실기체 LD19도 같은 잡음이다 | 코스트맵 `obstacle_min_range` 0.3 m (`nav2_legged.yaml`) |
+| 98 | 시험을 되풀이할수록 IMU·오도메트리가 이상해진다 (제자리 30 s에 yaw +24°) | `ros2 launch`를 `kill -9`하면 자식 노드는 안 죽는다. 남은 `imu_lowpass_node` 11개가 새 시뮬의 `/imu_sim`을 받아 `/imu_corrected`에 **함께** 냈다. 코드가 바뀐 뒤엔 서로 다른 편향으로 뺀 값이 섞였다 | 다시 띄우는 스크립트의 kill 목록에 launch의 모든 자식 노드를 넣는다. `ps -eo args \| grep -c '[i]mu_lowpass'`가 1인지 본다. kill 패턴 글자를 같은 명령 줄에 쓰면 자기 셸이 죽는다(137) — 스크립트 파일로 |
+| 99 | 걸으며 만든 지도가 15~20° 돌아간 방으로 겹친다 (5분 걷기에 /odom yaw +21°) | 시뮬 자이로 편향(약 0.0006 rad/s)을 아무도 안 뺐다. 실기체는 `imu_calib` `apply_calib`가 켤 때 가만히 있는 100개로 뺀다 — 시뮬만 그 단계가 없었다 | `imu_lowpass_node`가 멈춰 있을 때(100개가 0.004 rad/s 안) 편향을 잡아 뺀다. 시작 몇 초로 시간을 정하면 스폰 흔들림에 걸려 10배로 잡는다 |
+| 100 | 오도메트리가 좋은데 SLAM 지도가 더 나쁘다 (벽 10~30 cm 이중, 자세 오차 0.3 m) | 대칭인 네모 방에서 스캔 매처가 틀린 자리에도 높은 점수를 준다. 라이다 범위를 3 m로 자르면 특징이 모자라 더 나쁘다 | 오도메트리를 참값과 먼저 확인하고(`odom_check.py`), 좋으면 `use_scan_matching:=false`로 만든다. 지도는 `map_check.py`로 잰다 (실험-0011 6절) |
 
 ---
 
