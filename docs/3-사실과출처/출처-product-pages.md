@@ -5,7 +5,7 @@ type: reference
 status: active
 updated: 2026-09-25
 tags: [price, spec, source]
-related: [index-sources, doc-kit-comparison, doc-controller-comparison, doc-hardware, doc-facts, ref-hexapod-research]
+related: [index-sources, doc-kit-comparison, doc-controller-comparison, doc-hardware, doc-facts, ref-hexapod-research, exp-0012]
 ---
 
 # 상품·부품 페이지
