@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- `tools/servo_locate.py`: 공식 CAD 메시에서 서보 케이스를 찾아 링크별 서보 모델·위치를 낸다 (관절별 서보 확정의 근거)
 - `tools/map_check.py`: 저장한 지도를 월드 참값(정적 상자)과 비교 — 유령 칸 비율, 거리 분포, 면 덮음
 - 다리 오도메트리: gait_node가 보폭 × 미끄러짐 배율(앞 0.76, 옆 0.58)로 `/odom_gait`를 낸다. EKF 덮어쓰기 `ekf_legged.yaml`(기본)이 이것과 IMU·rf2o yaw rate만 쓴다 — 제자리 회전 가짜 이동 217 → 0 cm, 옆걸음 5 → 88% (`tools/odom_check.py`)
 - slam_toolbox 덮어쓰기 `slam_legged.yaml`: 회전만 해도 스캔을 받는다 (Humble은 이동 거리로만 받았다)
