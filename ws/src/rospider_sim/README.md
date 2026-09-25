@@ -21,6 +21,7 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 | `gait_node` | 삼각보행. `/cmd_vel` → 다리 18축 궤적. IK는 공식 `kinematics.so`(ARM64 IK 서버) |
 | `teleop_wasd_node` | WASD 키보드 → `/cmd_vel` |
 | `arm_pick_node` | 블록 하나를 집어 옮긴다 (13단계, 옆 이동은 안전 높이에서, 선택으로 밀어 붙이기). IK는 `arm_ik.py` (해석해 + URDF 순기구학 보정) |
+| `imu_lowpass_node` | 시뮬 전용. gz IMU 250 Hz를 5개씩 평균해 `/imu_corrected` 50 Hz (실기체 IMU 칩처럼) |
 
 ### gait_node
 
@@ -40,6 +41,7 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 | `stance_feet_mm` | 공식 `DEFAULT_POSE` | 기본 자세 발끝 [mm]. 서 있을 때 바꾸면 다리를 하나씩 옮긴다 |
 | `crouch_mm` | 0.0 | 몸통을 낮추는 양 [mm] |
 | `stance_step_seconds` | 1.0 | 자세 바꿀 때 다리 하나에 걸리는 시간 [s] |
+| `odom_scale_x`, `odom_scale_y` | 0.76, 0.58 | 다리 오도메트리(`/odom_gait`) 미끄러짐 배율 — 시뮬 실측, 실기체는 다시 잰다 |
 
 자세 바꾸기 (예: 젠가 작업 자세 — 앞다리를 옆·뒤로 벌려 몸 앞을 비운다):
 
@@ -96,6 +98,7 @@ Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
 | `gripper_geometry.py` | 그리퍼 명령값별 손가락 표면 간격·손끝 깊이 (URDF 순기구학) |
 | `terrain_test.py` | 험지 시험장(`worlds/rospider_terrain.sdf`) 줄마다 걷기 판정 (몸이 장애물 위에 있는 구간 최고 높이) |
 | `block_finder.py` | 팔 카메라 **컬러 영상**으로 블록 위치·yaw·층 찾기 (깊이는 0.3 m 안이라 안 씀) |
+| `odom_check.py` | 상태 추정(/odom)을 참값과 비교: 제자리 회전·직진·옆걸음 |
 | `vision_pick.py` | 위치를 주지 않고 집기: 관찰 자세 → 찾기 → 옮기기 (참값은 채점에만) |
 | `ik_server.py` | 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 |
 | `make_mjcf.py` · `mj_check.py` · `mj_view.py` · `mj_teleop.py` | MuJoCo: 변환·점검·뷰어·ROS 연결 |
@@ -112,6 +115,8 @@ Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
 | `config/gait_rough.yaml` | 험지 보행 (gait.yaml 뒤에 겹쳐 씀): 발 들기 45 mm, 주기 2.4 s |
 | `config/ros2_controllers.yaml` | leg(18) / arm(5) / gripper(6) / joint_state_broadcaster |
 | `config/lidar_filters.yaml`, `ekf.yaml`, `slam.yaml`, `nav2.yaml` | 공식 설정 (시뮬 조정은 파일 안에 표시) |
+| `config/ekf_legged.yaml`, `slam_legged.yaml` | 공식 설정 위에 겹쳐 쓰는 다리 로봇용 값 (기본으로 켜짐). 다리 오도메트리 입력, 회전 중 스캔 받기 |
+| `config/nav2_legged.yaml` | Nav2 다리 로봇용 (기본). 목표 허용오차 사슬, 회전·가속 한계, 몸 반경 |
 | `config/mujoco.yaml`, `isaac.yaml` | 시뮬 도구용 (ROS 파라미터 파일 아님) |
 
 ## 실행
