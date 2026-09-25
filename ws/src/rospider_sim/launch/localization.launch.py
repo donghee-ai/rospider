@@ -26,7 +26,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -103,6 +103,23 @@ def generate_launch_description() -> LaunchDescription:
 		# 공식과 같은 이름으로 낸다. robot_localization의 기본 출력은
 		# odometry/filtered다
 		remappings=[('odometry/filtered', 'odom')],
+		condition=UnlessCondition(LaunchConfiguration('legged_ekf')),
+	)
+	# 다리 로봇용 입력으로 덮어쓴 EKF (다리 오도메트리 + yaw rate만).
+	# 공식 입력은 제자리 회전에서 위치가 1 m 넘게 흘렀다 (config/ekf_legged.yaml)
+	ekf_legged = Node(
+		package='robot_localization',
+		executable='ekf_node',
+		name='ekf_filter_node',
+		output='screen',
+		parameters=[
+			os.path.join(share, 'config', 'ekf.yaml'),
+			os.path.join(share, 'config', 'ekf_legged.yaml'), {
+				'use_sim_time': use_sim_time
+			}
+		],
+		remappings=[('odometry/filtered', 'odom')],
+		condition=IfCondition(LaunchConfiguration('legged_ekf')),
 	)
 
 	rviz_node = Node(
@@ -122,10 +139,16 @@ def generate_launch_description() -> LaunchDescription:
 			DeclareLaunchArgument(
 				'rviz', default_value='true', description='RViz도 함께 띄울지'
 			),
+			DeclareLaunchArgument(
+				'legged_ekf',
+				default_value='true',
+				description='다리 오도메트리 EKF (false면 공식 입력 그대로)'
+			),
 			scan_filter,
 			imu_filter,
 			rf2o,
 			ekf,
+			ekf_legged,
 			rviz_node,
 		]
 	)

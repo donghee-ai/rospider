@@ -1,0 +1,23 @@
+# ekf.yaml(공식 그대로) 위에 겹쳐 쓰는 다리 로봇용 입력. localization.launch.py의
+# legged_ekf:=true(기본)일 때 함께 읽는다. 근거: docs/3-사실과출처/리서치-시뮬충실도와자율주행.md
+# 와 시뮬 측정 (2026-09-25):
+#
+#   - 제자리 회전 40 s 동안 참값 이동 0.3 cm, rf2o 156 cm, /odom 132 cm.
+#     rf2o가 회전 중 전진 20.8 cm/s(표준편차 48)를 냈다 — 라이다가 회전 중심에서
+#     10 cm 앞에 있고, 보행 흔들림을 5 Hz로 매칭한다. EKF가 그 vx를 믿었다
+#   - IMU yaw(madgwick = 자이로 적분)와 yaw rate(같은 자이로)를 둘 다 넣으면 같은
+#     오차를 두 번 센다
+#
+# 그래서: 전진·옆 속도는 **다리 오도메트리**(/odom_gait, 보폭 × 미끄러짐 배율),
+# 회전 속도는 IMU와 rf2o의 yaw rate만.
+# config 벡터 순서: x y z  roll pitch yaw  vx vy vz  vroll vpitch vyaw  ax ay az
+/**:
+  ros__parameters:
+    odom0: odom_rf2o
+    odom0_config: [false, false, false, false, false, false, false, false, false, false, false, true, false, false, false]
+    odom1: odom_gait
+    odom1_config: [false, false, false, false, false, false, true, true, false, false, false, false, false, false, false]
+    odom1_queue_size: 10
+    odom1_differential: false
+    odom1_relative: false
+    imu0_config: [false, false, false, false, false, false, false, false, false, false, false, true, false, false, false]

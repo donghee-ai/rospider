@@ -24,6 +24,8 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- 다리 오도메트리: gait_node가 보폭 × 미끄러짐 배율(앞 0.76, 옆 0.58)로 `/odom_gait`를 낸다. EKF 덮어쓰기 `ekf_legged.yaml`(기본)이 이것과 IMU·rf2o yaw rate만 쓴다 — 제자리 회전 가짜 이동 217 → 0 cm, 옆걸음 5 → 88% (`tools/odom_check.py`)
+- slam_toolbox 덮어쓰기 `slam_legged.yaml`: 회전만 해도 스캔을 받는다 (Humble은 이동 거리로만 받았다)
 - 험지 보행 설정 `config/gait_rough.yaml` (발 들기 45 mm, 주기 2.4 s) — 시뮬 단 40 mm·계단 30 mm×3·경사 25° (실험-0010)
 - 팔 카메라 컬러 영상으로 블록 찾기(`tools/block_finder.py`)와 위치를 주지 않고 집기(`tools/vision_pick.py`) — 실험-0009
 - 실험-0008 (바닥 젠가 3층), 이슈-0003 (손가락 접촉이 시뮬을 30배 느리게), 막힌 곳 78~89 (ko·en)
