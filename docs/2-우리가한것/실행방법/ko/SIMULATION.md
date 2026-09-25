@@ -5,7 +5,7 @@ type: guide
 status: draft
 updated: 2026-09-25
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009]
+related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011]
 ---
 
 # ROSpider 시뮬레이션 올리기 (한국어)
@@ -719,6 +719,9 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 91 | 팔 카메라로 작업 영역을 0.3 m 밖에서 볼 수 없다 | 카메라가 link4에 붙어 있어, 관절 한계 안에서 작업 영역과의 거리가 최대 0.29 m. 실기체 깊이 카메라는 0.3 m 안을 못 잰다 | 작업 영역은 **컬러 영상 + 알려진 블록 높이**로 위치를 계산한다 (깊이는 못 쓴다) |
 | 92 | 회전 명령 0.25 rad/s에서 로봇이 반대로 도는 것처럼 보인다 | **측정 오류** — 15 s 동안 3 rad 넘게 돌아 처음·끝 yaw 차를 ±π로 감았다 | yaw를 0.5 s마다 펼쳐 더한다. 실제는 0.25 → 0.249 rad/s |
 | 93 | 제자리 회전하며 SLAM을 돌리면 벽이 여러 겹, 방이 돌아간 지도 | 회전 중 방향 추정이 틀리다: **/odom 128~145%, 원시 자이로 적분 143%, rf2o 70%** (참값 대비). 자이로 설정에 잡음·편향은 없다 | **미해결.** 지도는 예전 것(돌아다니며 만든 것)을 쓴다. 다음: 자이로 값과 참값 각속도를 샘플마다 비교 |
+| 94 | 제자리 회전으로 SLAM을 돌리면 지도가 여러 겹 (93번의 원인 1) | gz IMU가 50 Hz 순간값만 내서 50 Hz 보행과 위상이 묶였다 — 자이로 적분 141 % | gz IMU 250 Hz + `imu_lowpass_node`(5개 평균 → 50 Hz). 적분 99 % |
+| 95 | (93번의 원인 2) 제자리 회전 40 s에 /odom이 1.3 m 이동 | rf2o가 회전 중 전진 20.8±48 cm/s를 냈고 EKF가 그 vx를 믿었다. 라이다가 회전 중심 10 cm 앞, rf2o는 옆 속도를 못 낸다 | **다리 오도메트리**(`/odom_gait`) + `ekf_legged.yaml` (전진·옆은 다리, 회전은 yaw rate만). 가짜 이동 0 cm, 옆걸음 5 → 88 % |
+| 96 | Nav2가 목표 10~15 cm 앞에서 멈추고 복구만 되풀이 (392 s 뒤 실패) | DWB `xy_goal_tolerance` 0.15 > 목표 검사 0.1, `trans_stopped_velocity` 0.25(최고 속도의 5배) → `RotateToGoal`이 '회전만' 상태에 갇힘 | `nav2_legged.yaml` (0.07·0.02, 회전·가속 한계 정리). 82~86 s 성공, 오차 3 cm |
 
 ---
 

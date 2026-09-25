@@ -114,7 +114,14 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
   "{pose: {header: {frame_id: map}, pose: {position: {x: 0.8, y: 0.0}, orientation: {w: 1.0}}}}"
 ```
 
-**성공 기준**: `SUCCEEDED`. 직진 0.8 m에 약 140초.
+**성공 기준**: `SUCCEEDED`. 기본 설정(`nav2_legged.yaml`, 다리 오도메트리 EKF)으로 0.8 m 목표 82~86초, 오차 3 cm
+([실험-0011](../../실험-0011-자율주행개선.md)). 공식 값 그대로 보려면 `params:=…/config/nav2.yaml`, `legged_ekf:=false`.
+
+상태 추정이 맞는지 먼저 본다 (참값 대비, 회전 100 %·가짜 이동 0 cm면 정상):
+
+```bash
+cd src/rospider_sim/tools && python3 odom_check.py
+```
 
 ### 팔로 블록 집기 · 쌓기 (바닥 젠가 3층)
 
@@ -251,4 +258,4 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 | 증상 | 볼 곳 |
 | --- | --- |
 | 시뮬이 CPU 100%로 멈춘 것 같다 | [docs/5-막힌것/이슈-0001](../../../5-막힌것/이슈-0001-fortress-멈춤.md) — 충돌 메시 |
-| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (93건) |
+| 그 밖에 | [SIMULATION.md](SIMULATION.md) 막힌 곳 표 (96건) |
