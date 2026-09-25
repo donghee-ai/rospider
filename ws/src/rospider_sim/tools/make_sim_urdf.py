@@ -24,6 +24,7 @@
 """
 import argparse
 import hashlib
+import os
 import pathlib
 import struct
 import subprocess
@@ -34,6 +35,7 @@ from typing import Final
 
 import fast_simplification
 import numpy as np
+import yaml
 
 import hardware
 
@@ -149,6 +151,48 @@ def simplify_collision(collision: ET.Element, keep_ratio: float) -> int:
 	return struct.unpack_from('<I', cached.read_bytes(), STL_HEADER_BYTES)[0]
 
 
+# 손가락 바깥 링크 충돌을 바꿀 도형 (tools/finger_boxes.py가 만든다)
+HERE: Final = pathlib.Path(__file__).resolve().parent
+FINGER_SHAPES: Final = HERE.parent / 'config' / 'finger_boxes.yaml'
+
+
+def use_finger_shapes(root: ET.Element, path: pathlib.Path) -> int:
+	"""바깥 손가락 링크의 충돌 메시를 상자·원기둥으로 바꾼다.
+
+	원본 메시(삼각형 약 5천 개)가 블록에 닿으면 한 쌍에 접촉점이 250개까지 나와
+	시뮬이 30~50배 느려졌다 (docs/5-막힌것/이슈-0003). 보이는 모양(visual)은 원본
+	그대로다. 도형은 원본에 맞춘 것이다 — 차이는 yaml의 fit 항목.
+
+	Returns:
+		바꾼 도형 수.
+	"""
+	shapes = yaml.safe_load(path.read_text())['boxes']
+	count = 0
+	for link in root.iter('link'):
+		items = shapes.get(link.get('name'))
+		if not items:
+			continue
+		for collision in link.findall('collision'):
+			link.remove(collision)
+		for index, item in enumerate(items):
+			collision = ET.SubElement(link, 'collision')
+			collision.set('name', f'{link.get("name")}_shape{index}')
+			origin = ET.SubElement(collision, 'origin')
+			origin.set('xyz', ' '.join(str(v) for v in item['xyz']))
+			origin.set('rpy', ' '.join(str(v) for v in item['rpy']))
+			geometry = ET.SubElement(collision, 'geometry')
+			if item['type'] == 'cylinder':
+				shape = ET.SubElement(geometry, 'cylinder')
+				shape.set('radius', str(item['radius']))
+				shape.set('length', str(item['length']))
+			else:
+				ET.SubElement(geometry, 'box').set(
+					'size', ' '.join(str(v) for v in item['size'])
+				)
+			count += 1
+	return count
+
+
 def selftest() -> None:
 	"""촘촘한 평면을 줄여도 크기가 그대로인지, STL 왕복이 맞는지 본다."""
 	# 1 m × 1 m 평면을 60×60 칸으로 나눈 삼각형 7200개
@@ -170,6 +214,16 @@ def selftest() -> None:
 		path = pathlib.Path(folder) / 'plane.stl'
 		write_stl(reduced, path)
 		assert np.allclose(read_stl(str(path)), reduced, atol=1e-6)
+	# 손가락 도형: 두 링크, 원본 메시 대신 상자·원기둥
+	robot = ET.fromstring(
+		'<robot name="t"><link name="l_out_link"><collision><geometry>'
+		'<mesh filename="x"/></geometry></collision></link>'
+		'<link name="r_out_link"/></robot>'
+	)
+	count = use_finger_shapes(robot, FINGER_SHAPES)
+	link = robot.find('link')
+	assert count > 2 and link.find('collision/geometry/mesh') is None
+	assert link.find('collision/geometry/cylinder') is not None
 	print('selftest OK')
 
 
@@ -218,6 +272,11 @@ def main() -> int:
 		'--keep-all', action='store_true', help='충돌을 원본 그대로 둔다(느리다)'
 	)
 	parser.add_argument(
+		'--finger-mesh',
+		action='store_true',
+		help='바깥 손가락 충돌을 원본 메시로 둔다 (비교용, 느리다)'
+	)
+	parser.add_argument(
 		'--feet-only',
 		action='store_true',
 		help='예전 방식: 발끝 구·손가락만 남긴다 (겹침을 못 막는다, 비교용)'
@@ -252,6 +311,9 @@ def main() -> int:
 		strip_to_feet(root, args.foot_radius, args.keep_ratio)
 	else:
 		meshes = triangles = 0
+		# launch에서도 비교할 수 있게 환경변수로도 끈다 (ROSPIDER_FINGER_MESH=1)
+		if not (args.finger_mesh or os.environ.get('ROSPIDER_FINGER_MESH')):
+			use_finger_shapes(root, FINGER_SHAPES)
 		for collision in root.iter('collision'):
 			count = simplify_collision(collision, args.keep_ratio)
 			meshes += count > 0

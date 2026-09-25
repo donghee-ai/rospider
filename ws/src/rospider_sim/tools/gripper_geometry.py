@@ -61,6 +61,39 @@ def read_stl(path: str) -> np.ndarray:
 	return rows['v'].reshape(-1, 3).astype(float)
 
 
+SAMPLE_STEP = 0.0005  # m, 상자·원기둥 표면 점 간격
+
+
+def collision_points(collision: ET.Element) -> np.ndarray:
+	"""충돌 요소 하나의 표면 점 (링크 좌표 m)."""
+	geometry = collision.find('geometry')
+	mesh = geometry.find('mesh')
+	if mesh is not None:
+		points = read_stl(mesh.get('filename')[len('file://'):])
+	elif geometry.find('box') is not None:
+		size = np.array(geometry.find('box').get('size').split(), float)
+		axes = [np.arange(-s / 2, s / 2 + 1e-9, SAMPLE_STEP) for s in size]
+		grid = np.stack(np.meshgrid(*axes, indexing='ij'), -1).reshape(-1, 3)
+		edge = np.isclose(np.abs(grid), size / 2, atol=SAMPLE_STEP / 2)
+		on_face = np.any(edge, axis=1)
+		points = grid[on_face]
+	else:
+		cylinder = geometry.find('cylinder')
+		radius = float(cylinder.get('radius'))
+		length = float(cylinder.get('length'))
+		angles = np.arange(0, 2 * math.pi, SAMPLE_STEP / radius)
+		heights = np.arange(-length / 2, length / 2 + 1e-9, SAMPLE_STEP)
+		a, h = np.meshgrid(angles, heights)
+		x, y = radius * np.cos(a).ravel(), radius * np.sin(a).ravel()
+		points = np.stack([x, y, h.ravel()], 1)
+	origin = collision.find('origin')
+	if origin is None:
+		return points
+	rotation = rotation_rpy(*map(float, origin.get('rpy', '0 0 0').split()))
+	offset = np.array(origin.get('xyz', '0 0 0').split(), float)
+	return points @ rotation.T + offset
+
+
 class Gripper:
 	"""URDF에서 그리퍼 가지만 읽어 순기구학을 한다."""
 
@@ -72,10 +105,11 @@ class Gripper:
 			for j in root.iter('joint')
 			if j.find('child') is not None
 		}
-		self._meshes = {
-			link.get('name'): mesh.get('filename')[len('file://'):]
+		# 링크별 충돌 표면 점 (링크 좌표 m). 메시는 꼭짓점, 상자·원기둥은 표면을
+		# 0.5 mm 간격으로 뽑는다 (바깥 손가락은 상자·원기둥으로 바뀌었다)
+		self._collisions = {
+			link.get('name'): link.findall('collision')
 			for link in root.iter('link')
-			if (mesh := link.find('collision/geometry/mesh')) is not None
 		}
 
 	def transform(self, link: str, command: float) -> np.ndarray:
@@ -99,7 +133,9 @@ class Gripper:
 	def surface(self, link: str, command: float) -> np.ndarray:
 		"""link 충돌 메시 꼭짓점 (gripper_link 기준 mm)."""
 		matrix = self.transform(link, command)
-		points = read_stl(self._meshes[link])
+		points = np.concatenate(
+			[collision_points(c) for c in self._collisions[link]]
+		)
 		return ((matrix[:3, :3] @ points.T).T + matrix[:3, 3]) * 1000
 
 	def measure(self, command: float) -> dict[str, float]:
