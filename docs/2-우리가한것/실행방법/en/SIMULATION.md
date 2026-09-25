@@ -733,6 +733,7 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 94 | SLAM while turning in place gives multiple overlaid maps (cause 1 of #93) | The gz IMU emits one instantaneous 50 Hz sample, phase-locked to the 50 Hz gait — gyro integral 141 % | gz IMU at 250 Hz + `imu_lowpass_node` (5-sample mean → 50 Hz). Integral 99 % |
 | 95 | (cause 2 of #93) /odom moves 1.3 m during a 40 s in-place turn | rf2o reports 20.8±48 cm/s forward while turning and the EKF trusts that vx. The lidar is 10 cm ahead of the turning centre and rf2o has no lateral velocity | **Leg odometry** (`/odom_gait`) + `ekf_legged.yaml` (vx/vy from legs, only yaw rates for rotation). Fake travel 0 cm, sideways 5 → 88 % |
 | 96 | Nav2 stops 10–15 cm short of the goal and loops recoveries (fails after 392 s) | DWB `xy_goal_tolerance` 0.15 > goal checker 0.1 and `trans_stopped_velocity` 0.25 (5× top speed) lock `RotateToGoal` into rotate-only | `nav2_legged.yaml` (0.07 and 0.02, aligned turn/accel limits). Succeeds in 82–86 s, 3 cm error |
+| 97 | With lidar noise added, Nav2 cannot plan from the start (fails in 30 s) | Leg returns (~0.15 m) occasionally pass the 0.2 m filter with σ 2 cm noise and mark obstacles **inside the footprint**, which raytracing cannot clear. The real LD19 has the same noise | Costmap `obstacle_min_range` 0.3 m (`nav2_legged.yaml`) |
 
 ---
 

@@ -722,6 +722,7 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 94 | 제자리 회전으로 SLAM을 돌리면 지도가 여러 겹 (93번의 원인 1) | gz IMU가 50 Hz 순간값만 내서 50 Hz 보행과 위상이 묶였다 — 자이로 적분 141 % | gz IMU 250 Hz + `imu_lowpass_node`(5개 평균 → 50 Hz). 적분 99 % |
 | 95 | (93번의 원인 2) 제자리 회전 40 s에 /odom이 1.3 m 이동 | rf2o가 회전 중 전진 20.8±48 cm/s를 냈고 EKF가 그 vx를 믿었다. 라이다가 회전 중심 10 cm 앞, rf2o는 옆 속도를 못 낸다 | **다리 오도메트리**(`/odom_gait`) + `ekf_legged.yaml` (전진·옆은 다리, 회전은 yaw rate만). 가짜 이동 0 cm, 옆걸음 5 → 88 % |
 | 96 | Nav2가 목표 10~15 cm 앞에서 멈추고 복구만 되풀이 (392 s 뒤 실패) | DWB `xy_goal_tolerance` 0.15 > 목표 검사 0.1, `trans_stopped_velocity` 0.25(최고 속도의 5배) → `RotateToGoal`이 '회전만' 상태에 갇힘 | `nav2_legged.yaml` (0.07·0.02, 회전·가속 한계 정리). 82~86 s 성공, 오차 3 cm |
+| 97 | 라이다에 잡음을 넣자 Nav2가 시작부터 계획을 못 한다 (30 s 만에 실패) | 자기 다리 반사(약 0.15 m)가 잡음(σ 2 cm)으로 0.2 m 필터를 가끔 넘어 **몸 안**에 장애물이 찍힌다. 몸 안은 광선으로 안 지워진다. 실기체 LD19도 같은 잡음이다 | 코스트맵 `obstacle_min_range` 0.3 m (`nav2_legged.yaml`) |
 
 ---
 
