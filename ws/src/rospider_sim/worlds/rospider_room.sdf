@@ -174,6 +174,9 @@
     <!-- 젠가 9개. 처음엔 멀리(x 3 m) 둔다 — 로봇 옆에 두면 스폰 때 높은 자세로
          떨어지는 다리가 쳐서 로봇이 뒤집히고 블록이 흩어졌다. 로봇이 보행 자세로
          선 뒤 tools/jenga_task.py setup이 로봇 옆 공급 더미 두 곳으로 옮긴다.
+         질량 13 g: 실물 크기(75×25×15 mm = 28.1 cm³) 가벼운 활엽수(오리나무·자작,
+         0.43~0.53 g/cm³ 추정) → 12~15 g. 실측 한 층 3개 38.5 g (Kimura, IROS 2010) → 12.8 g.
+         관성은 균일 상자로 계산.
          fdir1 1 0 0: 마찰 피라미드 축을 블록 긴 축에 맞춘다. 안 맞추면 축이 월드
          x·y에 묶여, 45° 돌린 탑에서 밀린 블록이 월드 x로만 미끄러졌다 (긴 축으로
          11 mm, 실험-0008). 실제 마찰은 방향이 없다 — 블록 축 방향 밀기에서만 맞다 -->
@@ -181,8 +184,8 @@
       <pose>3.0 -0.25 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -198,8 +201,8 @@
       <pose>3.0 -0.15 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -215,8 +218,8 @@
       <pose>3.0 -0.05 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -232,8 +235,8 @@
       <pose>3.0 0.05 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -249,8 +252,8 @@
       <pose>3.0 0.15 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -266,8 +269,8 @@
       <pose>3.0 0.25 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -283,8 +286,8 @@
       <pose>3.1 -0.1 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -300,8 +303,8 @@
       <pose>3.1 0.0 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
@@ -317,8 +320,8 @@
       <pose>3.1 0.1 0.0075 0 0 0</pose>
       <link name="link">
         <inertial>
-          <mass>0.016</mass>
-          <inertia><ixx>3.3e-6</ixx><iyy>8.0e-6</iyy><izz>8.6e-6</izz>
+          <mass>0.013</mass>
+          <inertia><ixx>9.21e-07</ixx><iyy>6.34e-06</iyy><izz>6.77e-06</izz>
                    <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name="c"><geometry><box><size>0.075 0.025 0.015</size></box></geometry>
