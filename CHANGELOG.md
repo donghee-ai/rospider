@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- 험지 시험장에 계단 오르내리기(한 단 30·40·50 mm × 3)·울퉁불퉁한 바닥(0~20·35·50 mm) 줄 (`tools/terrain_lanes.py`), `terrain_test.py --heading-gain`(방향 붙들기) — 붙들면 모든 줄 통과, 열린 루프는 내려오며 방향이 돌아 30 mm 계단 실패 (실험-0014)
 - `tools/finger_boxes.py`: 바깥 손가락 충돌을 원본 메시에 맞춘 상자 16 + 원기둥 2로 (`config/finger_boxes.yaml`, 쥐는 면 0.23 mm 안). `make_sim_urdf.py --finger-mesh`로 원본 비교 — 접촉점 250 → 4~5, 실시간 계수 0.27 → 1.0 (실험-0013)
 - `tools/servo_locate.py`: 공식 CAD 메시에서 서보 케이스를 찾아 링크별 서보 모델·위치를 낸다 (관절별 서보 확정의 근거)
 - `tools/map_check.py`: 저장한 지도를 월드 참값(정적 상자)과 비교 — 유령 칸 비율, 거리 분포, 면 덮음
