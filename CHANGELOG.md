@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- `tools/map_check.py`: 저장한 지도를 월드 참값(정적 상자)과 비교 — 유령 칸 비율, 거리 분포, 면 덮음
 - 다리 오도메트리: gait_node가 보폭 × 미끄러짐 배율(앞 0.76, 옆 0.58)로 `/odom_gait`를 낸다. EKF 덮어쓰기 `ekf_legged.yaml`(기본)이 이것과 IMU·rf2o yaw rate만 쓴다 — 제자리 회전 가짜 이동 217 → 0 cm, 옆걸음 5 → 88% (`tools/odom_check.py`)
 - slam_toolbox 덮어쓰기 `slam_legged.yaml`: 회전만 해도 스캔을 받는다 (Humble은 이동 거리로만 받았다)
 - 험지 보행 설정 `config/gait_rough.yaml` (발 들기 45 mm, 주기 2.4 s) — 시뮬 단 40 mm·계단 30 mm×3·경사 25° (실험-0010)
