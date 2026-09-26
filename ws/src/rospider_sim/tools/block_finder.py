@@ -30,7 +30,7 @@ BLOCK_WIDTH: Final[float] = 0.025
 BLOCK_HEIGHT: Final[float] = 0.015
 TOPIC_IMAGE: Final[str] = '/depth_cam/rgb/image_raw'
 TOPIC_INFO: Final[str] = '/depth_cam/rgb/camera_info'
-CAMERA_FRAME: Final[str] = 'depth_cam_link'  # Gazebo 센서 틀: x 앞, y 왼, z 위
+CAMERA_FRAME: Final[str] = 'depth_cam_lens'  # Gazebo 센서 틀: x 앞, y 왼, z 위
 BASE_FRAME: Final[str] = 'base_footprint'
 # 나무색 판정 (R 대비 비율). 바닥·로봇은 회색(R≈G≈B), 바닥 네모는 빨강(G 낮음).
 # 블록 (215, 197, 153): (R−B)/R 0.29, (G−B)/R 0.20, G/R 0.92

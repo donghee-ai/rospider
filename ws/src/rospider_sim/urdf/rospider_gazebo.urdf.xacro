@@ -205,10 +205,19 @@
   <!-- 깊이 카메라 — 실기체 Aurora930 사양에 맞춘다 (docs/3-사실과출처/출처-6족리서치.md):
        640×400, 수평 71°(세로는 비율로 약 48°, 공시 46°), 5~15 fps, 깊이 30~300 cm.
        **0.3 m 안은 깊이가 안 나온다** — 블록을 볼 때 팔을 들어 떨어져서 본다 -->
-  <gazebo reference="depth_cam_link">
+  <!-- 센서는 하우징 앞판 바깥에 단다. depth_cam_link 원점은 하우징 **안**이고 메시가 x +5.8 mm까지
+       나와 있어, 카메라가 자기 앞판을 통해 봤다 — 월드 요 45°±9°(네 대각선)를 볼 때마다 앞판이 그려져
+       영상 전체가 배경색 한 색, 깊이 전부 −inf였다 (방향의 약 20 %). 앞판 1.2 mm 앞 = 렌즈 자리 근사 -->
+  <link name="depth_cam_lens"/>
+  <joint name="depth_cam_lens_joint" type="fixed">
+    <origin xyz="0.007 0 0" rpy="0 0 0"/>
+    <parent link="depth_cam_link"/>
+    <child link="depth_cam_lens"/>
+  </joint>
+  <gazebo reference="depth_cam_lens">
     <sensor name="depth_cam" type="rgbd_camera">
       <topic>/depth_cam</topic>
-      <ignition_frame_id>depth_cam_link</ignition_frame_id>
+      <ignition_frame_id>depth_cam_lens</ignition_frame_id>
       <update_rate>15</update_rate>
       <always_on>true</always_on>
       <camera>
