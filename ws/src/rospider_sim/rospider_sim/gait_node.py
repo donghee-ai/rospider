@@ -196,6 +196,11 @@ class GaitNode(Node):
 				self._flat = list(parameter.value)
 			elif parameter.name == 'crouch_mm':
 				self._crouch = float(parameter.value)
+			# 미끄러짐 배율은 자세마다 다르다 — 자세를 바꿀 때 함께 바꾼다
+			elif parameter.name == 'odom_scale_x':
+				self._odom_scale = (float(parameter.value), self._odom_scale[1])
+			elif parameter.name == 'odom_scale_y':
+				self._odom_scale = (self._odom_scale[0], float(parameter.value))
 		self._stance = stance_from(self._flat, self._crouch)
 		return SetParametersResult(successful=True)
 
