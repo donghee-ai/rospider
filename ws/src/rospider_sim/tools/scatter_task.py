@@ -533,10 +533,15 @@ class Walker:
 				self.send(0.0, 0.0, 0.0)
 				return True
 			if distance > FAR and not sideways:
-				# 목표 쪽으로 돌며 앞으로. 많이 틀어졌으면 제자리에서 돈다
+				# 목표 쪽으로 곧장 걸으며 동시에 돈다 (서 있을 방향이 있으면 그쪽,
+				# 없으면 가는 쪽). 6족은 옆·대각선으로도 걷는다 — 먼저 제자리에서
+				# 돌던 때보다 0.8 m + 180°가 21.5 → 16 s, odom 오차는 같다
 				bearing = wrap(math.atan2(dy, dx) - heading)
-				forward = SPEED * max(0.0, math.cos(bearing))**4
-				self.send(forward, 0.0, clamp(1.5 * bearing, TURN_SPEED))
+				face = bearing if yaw is None else turn
+				self.send(
+					SPEED * ahead / distance, SPEED * left / distance,
+					clamp(1.5 * face, TURN_SPEED)
+				)
 				continue
 			limit = SPEED if distance > FAR else FINE_SPEED
 			vx = clamp(1.2 * ahead, limit)
