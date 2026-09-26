@@ -79,6 +79,7 @@ BLOCKS: Final = tuple(f'jenga_{i}' for i in range(9))
 Seen = tuple[float, float, float | None]  # 바닥 블록 (x, y, 긴 축 yaw 또는 모름)
 SCATTER_FILE: Final[str] = '/tmp/jenga_scatter.json'
 LOCATE_FAIL_IMAGE: Final[str] = '/tmp/scatter_locate_fail.png'
+LOOK_FAR_IMAGE: Final[str] = '/tmp/scatter_look_far.png'
 ARM_LOG: Final[str] = '/tmp/scatter_arm_{stage}.log'  # 마지막 팔 노드 출력
 # 흩뿌리는 곳: 로봇(처음 자리)에서 이 거리 고리 안, 블록끼리 이만큼 떨어지게
 SCATTER_RADII: Final = (0.55, 1.4)
@@ -90,6 +91,9 @@ PILLAR_RADIUS: Final[float] = 0.1
 ROBOT_RADIUS: Final[float] = 0.26
 BLOCK_RADIUS: Final[float] = 0.04  # 블록 반 길이
 TOWER_RADIUS: Final[float] = 0.06  # 3층 탑 (블록 셋 폭 75 mm, 대각)
+# 로봇 중심이 들어가면 안 되는 거리: 바닥 블록, 탑 (다리가 흔들리며 차지 않게 여유 8 cm)
+BLOCK_KEEP: Final[float] = ROBOT_RADIUS + BLOCK_RADIUS
+TOWER_KEEP: Final[float] = ROBOT_RADIUS + TOWER_RADIUS + 0.08
 GRID: Final[float] = 0.03  # A* 칸 (m)
 ESCAPE_COST: Final[float] = 5.0  # 장애물 둘레 안에서 한 칸 가는 값 (빈칸 1)
 # 집을 때 블록이 로봇 앞 이 거리에 오게 선다 (관찰 자세 카메라가 보는 곳)
@@ -98,8 +102,8 @@ PICK_REACH: Final[float] = 0.19
 LEAD_IN: Final[float] = 0.45
 # 걷기 (cmd_vel). 멀면 몸을 돌려 앞으로, 가까우면 옆걸음까지 섞어 맞춘다
 FAR: Final[float] = 0.10
-SPEED: Final[float] = 0.08  # m/s (보폭 상한 65 mm에서 평지 약 63 mm/s)
-FINE_SPEED: Final[float] = 0.03
+SPEED: Final[float] = 0.1  # m/s (보폭 상한 65 mm에서 평지 약 63 mm/s)
+FINE_SPEED: Final[float] = 0.05
 TURN_SPEED: Final[float] = 0.25  # rad/s (보행 노드가 이 근처에서 포화)
 MIN_SPEED: Final[float] = 0.006  # 이보다 느리면 보폭이 4 mm 밑이라 안 움직인다
 # 둘러보기 팔 자세 (joint1~5): 팔을 세우고 손목을 젖혀 카메라가 0.40 m 높이에서
@@ -108,19 +112,29 @@ SCAN_JOINTS: Final = (0.0, 0.0, -0.2, -2.0, 0.0)
 SCAN_TURNS: Final[int] = 6
 # 둘러본 점을 같은 블록으로 묶는 거리, 쌓은 탑으로 보고 버리는 거리
 MERGE_DISTANCE: Final[float] = 0.12
-TOWER_IGNORE: Final[float] = 0.15
+# 탑 중심에서 이만큼 안의 둘러본 후보는 버린다. 흩뿌린 블록은 탑에서 0.55 m 넘게
+# 떨어져 있고, 쌓인 탑 블록은 높이 때문에 바닥 평면에 투영하면 수 cm 밀려 보인다
+# (0.15 m일 때 탑 블록을 바닥 블록으로 알고 다가가다 탑을 무너뜨렸다)
+TOWER_IGNORE: Final[float] = 0.35
 # 둘러보는 곳 (탑 기준 거리, 방향 — 탑 뒤부터). 다 찾으면 멈춘다
 VIEWPOINTS: Final = ((0.635, math.pi), (0.9, math.pi / 2), (0.9, 0.0),
 						(0.9, -math.pi / 2))
 # 작업 자세에 선 base_footprint 높이 (m, 시뮬 참값으로 잰 값). 자체 추정
 # 모드에선 이 값을 쓴다 — 실기체라면 다리 기구학으로 구한다
 STANCE_Z: Final[float] = -0.0441
+ACCEL_WINDOW: Final[int] = 25  # 기울기에 쓸 가속도 샘플 (50 Hz × 0.5 s)
 # IMU 장착 방향 (공식 URDF: base_footprint → imu_link yaw −90°)
 IMU_YAW_IN_BASE: Final[float] = -math.pi / 2
 # 탑 앞에서 빨간 네모로 자리를 다시 잡는 허용 (이만큼 안이면 그대로 놓는다)
-ALIGN_XY: Final[float] = 0.003
-ALIGN_YAW: Final[float] = math.radians(0.7)
-ALIGN_TRIES: Final[int] = 4
+ALIGN_XY: Final[float] = 0.004
+ALIGN_YAW: Final[float] = math.radians(1.0)
+ALIGN_TRIES: Final[int] = 3
+# 탑 앞에서 네모가 안 보일 때 해 볼 것 (탑 앞 yaw에서 돌 각, 뒤로 물러날 거리 m)
+SQUARE_SEARCH: Final = (
+	(math.radians(20), 0.0), (math.radians(-20), 0.0),
+	(math.radians(40), 0.0), (math.radians(-40), 0.0), (0.0, 0.10),
+	(math.radians(25), 0.0), (math.radians(-25), 0.0),
+)
 # 가까이 가서 없던 후보 (둘러보기에서 같은 블록을 두 번 센 것 등)를 몇 번까지 넘기나
 MAX_MISSES: Final[int] = 10
 # 가까이서 다시 볼 때 예상 자리에서 이만큼 안의 블록을 같은 것으로 본다 (지도 위치 오차)
@@ -128,17 +142,27 @@ REFRESH_RADIUS: Final[float] = 0.35
 # 시각 서보: 멀리 보는 자세는 블록이 SERVO_FAR 앞이 될 때까지 SERVO_STEP씩, 그다음
 # SERVO_NEAR 앞까지 눈 감고 가서 관찰 자세로 맞춘다 (설 자리와 SERVO_DONE 안이면 끝)
 SERVO_FAR: Final[float] = 0.44
-SERVO_STEP: Final[float] = 0.15
+SERVO_STEP: Final[float] = 0.25
 SERVO_NEAR: Final[float] = 0.22  # 0.28이면 블록이 관찰 영상 위 끝에 잘렸다
 SERVO_TRIES: Final[int] = 10
 SERVO_FINE_TRIES: Final[int] = 3
 SERVO_DONE: Final[float] = 0.012
-SERVO_HOME: Final[float] = 0.25
+HOLD_WRIST: Final[float] = math.pi / 2  # 든 채 볼 때 손목 (holding_pose)
+# 돌아올 때 탑 자리를 다시 볼 거리 (m, 탑 중심에서). odom이 20~30 cm 흘러도 탑
+# 금지 구역(0.40 m) 밖이고, 멀리 보는 자세의 시야(0.39~2.2 m) 안
+RECHECK_DISTANCE: Final[float] = 0.9
 # 놓을 때 블록을 띄우는 높이 (m). 참값 모드는 arm_pick_node 기본 3 mm. 자체 추정은
 # IMU 피치가 참값보다 0.6° 커서(2.1° 대 1.55°) 집기·놓기에서 손끝 높이가 2 mm씩
 # 어긋났다 — 3 mm로는 들고 온 블록이 아래층을 눌러 1층 셋이 함께 22 mm 밀렸다
 PLACE_CLEARANCE_TRUTH: Final[float] = 0.003
 PLACE_CLEARANCE_SELF: Final[float] = 0.006
+PUSH_HEIGHT_DEFAULT: Final[float] = 0.012  # arm_pick_node push_height 기본값
+PUSH_RAISE_SELF: Final[float] = 0.0015
+# 빠르게 (1차 목표: 9개 20분 안) — 보기: 팔 이동·도착 뒤 대기 (s), 팔 동작 한 단계 (s)
+LOOK_MOVE: Final[float] = 1.2
+LOOK_SETTLE: Final[float] = 1.0
+ARM_MOVE_SECONDS: Final[float] = 1.5
+ARM_STEP_PAUSE: Final[float] = 0.3
 WAYPOINT_TOLERANCE: Final[float] = 0.06
 GOAL_TOLERANCE: Final[float] = 0.008
 YAW_TOLERANCE: Final[float] = math.radians(1.5)
@@ -183,6 +207,7 @@ def scatter(seed: int) -> int:
 	home = (x, y, yaw)
 	task_home = pose()
 	task_home = (task_home[0], task_home[1], task_home[5])
+
 	tower = to_world((*TOWER_CENTER, 0.0), home)
 	set_pose(SQUARE_MODEL, tower, yaw + TOWER_YAW)
 	positions = scatter_positions(seed, home)
@@ -328,7 +353,7 @@ class Walker:
 		self._executor.add_node(self._node)
 		self._pub = self._node.create_publisher(Twist, 'cmd_vel', 10)
 		self._odom: tuple[float, float, float] | None = None
-		self._tilt = (0.0, 0.0)
+		self._accel: list[tuple[float, float, float]] = []
 		self._fresh = False
 
 	def listen(self) -> None:
@@ -347,10 +372,11 @@ class Walker:
 			self._fresh = True
 
 		def on_imu(msg: Imu) -> None:
-			self._tilt = base_tilt(msg.orientation)
+			a = msg.linear_acceleration
+			self._accel = (self._accel + [(a.x, a.y, a.z)])[-ACCEL_WINDOW:]
 
 		self._node.create_subscription(Odometry, '/odom', on_odom, 10)
-		self._node.create_subscription(Imu, '/imu', on_imu, 10)
+		self._node.create_subscription(Imu, '/imu_corrected', on_imu, 50)
 
 	def odom_state(self) -> tuple[float, float, float, float, float, float]:
 		"""자체 추정 자세 (x, y, z, roll, pitch, yaw) — odom 틀. 새 값을 기다린다."""
@@ -358,7 +384,8 @@ class Walker:
 		while not self._fresh:
 			self._executor.spin_once(timeout_sec=0.05)
 		x, y, yaw = self._odom
-		return x, y, STANCE_Z, self._tilt[0], self._tilt[1], yaw
+		roll, pitch = accel_tilt(self._accel)
+		return x, y, STANCE_Z, roll, pitch, yaw
 
 	def listen_map(self) -> None:
 		"""지도 기준 자세를 받기 시작한다: TF map→base_footprint (AMCL), /imu."""
@@ -462,18 +489,21 @@ class Walker:
 		return False
 
 
-def base_tilt(q: 'Quaternion') -> tuple[float, float]:
-	"""IMU 자세 → 몸통 롤·피치. IMU는 몸통에 yaw IMU_YAW_IN_BASE로 달려 있어
-	(공식 URDF imu_link) 그대로 풀면 롤과 피치가 바뀐다 — 숙은 1.6°가 롤로 나왔다."""
-	half = -IMU_YAW_IN_BASE / 2  # 몸통 = IMU ⊗ Rz(−장착 yaw)
-	mw, mz = math.cos(half), math.sin(half)
-	w = q.w * mw - q.z * mz
-	x = q.x * mw + q.y * mz
-	y = q.y * mw - q.x * mz
-	z = q.z * mw + q.w * mz
-	roll = math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))
-	pitch = math.asin(max(-1.0, min(1.0, 2 * (w * y - z * x))))
-	return roll, pitch
+def accel_tilt(
+	samples: list[tuple[float, float, float]]
+) -> tuple[float, float]:
+	"""가속도계 평균(서 있을 때 = 중력)으로 몸통 롤·피치.
+
+	IMU 자세 필터(madgwick)는 걷고 나면 피치가 0.6° 흘러 있었다 — 미는 손끝이
+	아래층을 긁었다. 서 있을 때 가속도 평균은 참값과 0.05° 안이다. 팔은 늘 서서
+	쓰니 이것을 쓴다. IMU는 몸통에 yaw IMU_YAW_IN_BASE로 달려 있어 축을 돌린다.
+	"""
+	if not samples:
+		return 0.0, 0.0
+	ax, ay, az = (sum(v[k] for v in samples) / len(samples) for k in range(3))
+	c, s_ = math.cos(IMU_YAW_IN_BASE), math.sin(IMU_YAW_IN_BASE)
+	bx, by = c * ax - s_ * ay, s_ * ax + c * ay  # 몸통 틀
+	return math.atan2(by, az), math.atan2(-bx, math.hypot(by, az))
 
 
 def clamp(value: float, limit: float) -> float:
@@ -487,10 +517,10 @@ def obstacles(
 	"""걸을 때 비킬 것: 바닥 블록 (skip 빼고), 탑, 기둥."""
 	tower = to_world((*TOWER_CENTER, 0.0), home_pose())
 	found = [
-		(x, y, ROBOT_RADIUS + BLOCK_RADIUS)
+		(x, y, BLOCK_KEEP)
 		for name, (x, y, _) in blocks.items() if name != skip
 	]
-	found.append((tower[0], tower[1], ROBOT_RADIUS + TOWER_RADIUS))
+	found.append((tower[0], tower[1], TOWER_KEEP))
 	found += [(x, y, ROBOT_RADIUS + PILLAR_RADIUS) for x, y in PILLARS]
 	return found
 
@@ -505,13 +535,19 @@ def walk_path(
 	"""장애물을 피해 goal 앞 LEAD_IN까지 가고, 곧게 들어가 yaw로 선다.
 
 	stop_at_lead면 LEAD_IN 자리에서 멈춘다 (자체 추정 모드: 거기서부터는 카메라로
-	보며 다가간다 — servo_to_block·servo_to_home).
+	보며 다가간다 — servo_to_block, 탑은 align_home).
 	"""
 	lead = behind((*goal, yaw))
 	x, y, *_ = pose()
 	# 막히면 비킬 거리를 줄여 다시 (자체 추정 모드의 블록 자리는 수 cm 틀린다)
+	# 막히면 바닥 블록만 비킬 거리를 줄여 다시 (블록 자리는 수 cm 틀린다).
+	# 탑·기둥은 줄이지 않는다 — 탑까지 줄였더니 탑 중심 0.19 m로 지나가 다리가
+	# 탑을 찼다 (탑 건너편 블록을 가지러 갈 때)
 	for scale in (1.0, 0.8, 0.6):
-		shrunk = [(ox, oy, radius * scale) for ox, oy, radius in blocked]
+		shrunk = [
+			(ox, oy, radius * scale if radius == BLOCK_KEEP else radius)
+			for ox, oy, radius in blocked
+		]
 		path = plan_path((x, y), lead, shrunk)
 		if path is not None:
 			break
@@ -559,44 +595,28 @@ def approach_yaws(
 	return clear
 
 
-def servo_to_home(
-	walker: Walker, guess: tuple[float, float, float]
-) -> tuple[float, float, float] | None:
-	"""멀리 보는 자세로 빨간 네모를 보며 탑 앞 자리 SERVO_HOME까지 다가간다.
-
-	네모 중심은 설 자리 앞 0.185 m라, 설 자리에서 SERVO_HOME 뒤면 카메라 아래
-	끝(0.39 m) 안쪽에 든다. 나머지는 align_home이 관찰 자세로 맞춘다. local 틀.
-	"""
-	home = guess
-	for _ in range(SERVO_TRIES):
-		seen = look_far(home[:2], 'square', home[2])
-		if seen is None:
-			print('  다가가며 빨간 네모를 못 봤다')
-			return None
-		home = seen
-		x, y, *_ = local()
-		distance = math.dist(home[:2], (x, y))
-		if distance <= SERVO_HOME + 0.02:
-			break
-		heading = math.atan2(home[1] - y, home[0] - x)
-		step = min(distance - SERVO_HOME, SERVO_STEP)
-		walker.go(
-			(x + step * math.cos(heading), y + step * math.sin(heading)),
-			home[2], tolerance=0.015, source=local
-		)
-	walker.go(home[:2], home[2], tolerance=0.01, source=local)
-	return home
-
-
 def servo_to_block(
-	walker: Walker, expected: tuple[float, float]
+	walker: Walker,
+	expected: tuple[float, float],
+	keepout: tuple[float, float, float],
 ) -> tuple[float, float, float] | None:
 	"""카메라로 보며 블록 앞 PICK_REACH에 선다 (시각 서보). 가까운 일 틀(local).
 
 	1. 멀리 보는 자세로 블록을 보고 SERVO_STEP씩 다가간다 (블록이 SERVO_FAR 앞이 될 때까지)
 	2. 카메라 아래 끝(0.39 m)과 관찰 자세 위 끝(0.34 m) 사이는 짧게 눈 감고 간다
 	3. 관찰 자세로 정밀하게 보고 설 자리로 옮기기를 SERVO_FINE_TRIES번까지
+
+	keepout (x, y, 반지름): 로봇 중심이 들어가면 안 되는 곳 (탑). 걸음 목표가 그
+	안이면 그만둔다 — 이 단계엔 길 찾기가 없어 탑으로 걸어 들어간 적이 있다.
 	"""
+
+	def go(point: tuple[float, float], heading: float, **kw) -> bool:
+		if math.dist(point, keepout[:2]) < keepout[2]:
+			print('  다가갈 자리가 탑에 너무 가깝다 — 그만둔다')
+			return False
+		walker.go(point, heading, source=local, **kw)
+		return True
+
 	block = expected
 	for _ in range(SERVO_TRIES):
 		seen = look_far(block, 'block')
@@ -609,27 +629,30 @@ def servo_to_block(
 		if distance <= SERVO_FAR + 0.02:
 			break
 		step = min(distance - SERVO_FAR, SERVO_STEP)
-		walker.go(
+		if not go(
 			(x + step * math.cos(heading), y + step * math.sin(heading)),
-			heading, tolerance=0.015, source=local
-		)
+			heading, tolerance=0.015
+		):
+			return None
 	x, y, *_ = local()
 	heading = math.atan2(block[1] - y, block[0] - x)
-	walker.go(
+	if not go(
 		(block[0] - SERVO_NEAR * math.cos(heading),
 			block[1] - SERVO_NEAR * math.sin(heading)),
-		heading, tolerance=0.015, source=local
-	)
+		heading, tolerance=0.015
+	):
+		return None
 	seen = None
 	for _ in range(SERVO_FINE_TRIES):
 		seen = locate(block)
 		if seen is None:
 			# 조금 멀리 서면 블록이 영상 위 끝에 걸려 버려진다 — 5 cm 다가가 한 번 더
 			x, y, *_, heading = local()
-			walker.go(
+			if not go(
 				(x + 0.05 * math.cos(heading), y + 0.05 * math.sin(heading)),
-				heading, tolerance=0.01, source=local
-			)
+				heading, tolerance=0.01
+			):
+				return None
 			seen = locate(block)
 		if seen is None:
 			return None
@@ -641,16 +664,17 @@ def servo_to_block(
 		)
 		if math.dist(stand, (x, y)) < SERVO_DONE:
 			break
-		walker.go(stand, heading, source=local)
+		if not go(stand, heading):
+			return None
 	return seen
 
 
 def locate(expected: tuple[float, float]) -> tuple[float, float, float] | None:
 	"""관찰 자세에서 카메라로 expected 근처 블록을 찾는다 (x, y, yaw)."""
 	from block_finder import capture, find_blocks
-	from vision_pick import observe
+	from vision_pick import OBSERVE_JOINTS
 
-	observe()
+	look(OBSERVE_JOINTS)
 	rgb, intrinsics, camera = capture(local)
 	found = find_blocks(rgb, intrinsics, camera, layers=(1, ))
 	near = [b for b in found if math.dist((b.x, b.y), expected) <= 0.08]
@@ -667,6 +691,11 @@ def locate(expected: tuple[float, float]) -> tuple[float, float, float] | None:
 
 def arm(arguments: dict) -> bool:
 	"""arm_pick_node 한 번 (성공이면 True)."""
+	forget_look()
+	arguments = {
+		'move_seconds': ARM_MOVE_SECONDS, 'step_pause': ARM_STEP_PAUSE,
+		**arguments
+	}
 	command = ['ros2', 'run', 'rospider_sim', 'arm_pick_node', '--ros-args']
 	for key, value in arguments.items():
 		command += ['-p', f'{key}:={value}']
@@ -713,9 +742,13 @@ def move_arguments(
 		arguments['push'] = 'true'
 		arguments['push_from'] = vector(to_world(move.push[0], home))
 		arguments['push_to'] = vector(to_world(move.push[1], home))
+	# 자체 추정이면 미는 손끝을 조금 높게 — 닫은 손끝이 아래층 위 4 mm를 지나
+	# 가는데, 기울기·탑 자리 오차로 손끝이 1층을 긁어 1층이 통째로 밀렸다
+	raise_push = 0.0 if POSE['mode'] == 'truth' else PUSH_RAISE_SELF
+	arguments['push_height'] = PUSH_HEIGHT_DEFAULT + raise_push
 	if move.end_push:
 		arguments['push_open'] = END_PUSH_OPEN
-		arguments['push_height'] = END_PUSH_HEIGHT
+		arguments['push_height'] = END_PUSH_HEIGHT + raise_push
 	if move.grip:
 		arguments['grip_offset'] = move.grip
 	return arguments
@@ -736,7 +769,6 @@ def scan(walker: Walker, known: dict[str, Seen], wanted: int) -> None:
 	둘러보는 곳을 차례로 가서 몸을 돌려 가며 찍는다. wanted개를 찾으면 멈춘다.
 	"""
 	from block_finder import capture, coarse_blocks
-	from vision_pick import observe
 
 	home = home_pose()
 	tower = to_world((*TOWER_CENTER, 0.0), home)
@@ -754,7 +786,7 @@ def scan(walker: Walker, known: dict[str, Seen], wanted: int) -> None:
 		for turn in range(SCAN_TURNS):
 			yaw = heading + math.pi + turn * 2 * math.pi / SCAN_TURNS
 			walker.go(spot, wrap(yaw), tolerance=0.05)
-			observe(SCAN_JOINTS)
+			look(SCAN_JOINTS)
 			rgb, intrinsics, camera = capture(pose)
 			for x, y, yaw in coarse_blocks(rgb, intrinsics, camera):
 				if math.dist((x, y), tower[:2]) < TOWER_IGNORE:
@@ -820,8 +852,11 @@ def fetch_and_place(
 		if not walk_path(walker, stand, yaw, blocked, stop_at_lead=True):
 			del known[key]
 			return ''
+		tower = to_world((*TOWER_CENTER, 0.0), home)
+		tower_local = change_frame((tower[0], tower[1], 0.0), pose, local)
 		seen = servo_to_block(
-			walker, change_frame((bx, by, 0.0), pose, local)[:2]
+			walker, change_frame((bx, by, 0.0), pose, local)[:2],
+			(*tower_local[:2], TOWER_KEEP)
 		)
 		if seen is None:
 			print('  다가가며 다시 봤는데 없다')
@@ -858,21 +893,35 @@ def fetch_and_place(
 		'grasp_model': name,
 	}
 	if not arm(arguments):
-		return None
+		# 못 쥐었거나 들다 놓쳤다 — 블록은 바닥에 있으니 다시 둘러봐 찾는다
+		print('  집기 실패 — 다시 찾는다')
+		return ''
 	# 탑으로: 탑 뒤 LEAD_IN에서 곧게 들어가 선다
 	if POSE['mode'] == 'truth':
 		if not walk_path(walker, home[:2], home[2], obstacles(known)):
 			return None
 		home_local = home
 	else:
+		# 탑에 가까이 가기 전에 멀리서 네모를 보고 탑 자리를 다시 잡는다. 2 m를
+		# 다녀오면 odom의 탑 자리가 20 cm 넘게 흘러, 그 좌표로 짠 길이 실제 탑을
+		# 0.24 m까지 지나가 다리가 탑을 찼다. 블록을 든 채로도 멀리 보는 자세는
+		# 시야가 트인다 (깊이 유효 89 % — 화면이 막혔던 건 블록이 안 붙었을 때)
+		fixed = recheck_home(walker, home, known)
+		if fixed is not None:
+			shift_known(known, home, fixed)
+			home = fixed
 		if not walk_path(
 			walker, home[:2], home[2], obstacles(known), stop_at_lead=True
 		):
 			return None
-		home_local = servo_to_home(walker, change_frame(home, pose, local))
-		if home_local is None:
-			return None
+		home_local = change_frame(home, pose, local)
+		seen = look_far(home_local[:2], 'square', home_local[2], holding=True)
+		if seen is not None:  # 들어가기 직전 한 번 더 (0.64 m 앞)
+			home_local = seen
+		walker.go(home_local[:2], home_local[2], source=local)
 	home = align_home(walker, home_local)
+	if home is None and POSE['mode'] != 'truth':
+		home = restage(walker, home_local, name, move)
 	if home is not None and POSE['mode'] != 'truth':
 		# 네모로 고친 만큼 기억해 둔 블록 자리도 옮긴다 (같은 흐름을 겪었다)
 		fixed = change_frame(home, local, pose)
@@ -938,11 +987,10 @@ def run(first: int, last: int, mode: str, pose_mode: str) -> int:
 			start = time.time()
 			if mode == 'truth':
 				known = floor_blocks(placed)
-			elif not known or POSE['mode'] != 'truth':
-				# 자체 추정이면 매번 새로 둘러본다: 탑에서 네모로 좌표를 막 고친
-				# 자리(탑 뒤)라 가장 정확하다. 예전 목록은 걸으며 흐른 좌표라 가 보면
-				# 블록이 없는 헛걸음이 이어졌다
-				known.clear()
+			elif not known:
+				# 목록이 비었을 때만 둘러본다 (한 바퀴 60~90 s). 목록 좌표는 탑
+				# 네모로 고칠 때마다 함께 옮기고(shift_known), 가까이서 다시 보며
+				# 다가가니 수십 cm 틀려도 된다 (예전엔 매번 둘러봤다 — 9개 50분)
 				scan(walker, known, len(moves) - len(placed))
 			print(f'[{number}/{len(moves)}]')
 			name = fetch_and_place(walker, moves[number - 1], known)
@@ -998,8 +1046,45 @@ def home_from_square(square: tuple[float, float, float]) -> tuple[float, ...]:
 	)
 
 
+_LAST_LOOK: dict = {}
+
+
+def look(joints: tuple[float, ...]) -> None:
+	"""팔을 보기 자세로. 이미 그 자세면 옮기지 않고 흔들림만 짧게 기다린다.
+
+	한 번 볼 때 5.5 s(연결 1 + 이동 2 + 대기 2.5)를 썼다 — 블록 하나에 10번 넘게
+	본다. 이동 LOOK_MOVE, 도착 뒤 LOOK_SETTLE (몸이 걸음을 멈춘 뒤 흔들림 포함).
+	"""
+	from vision_pick import observe
+
+	if _LAST_LOOK.get('joints') == tuple(joints):
+		time.sleep(LOOK_SETTLE)
+		return
+	observe(joints, seconds=LOOK_MOVE, settle=LOOK_SETTLE)
+	_LAST_LOOK['joints'] = tuple(joints)
+
+
+def forget_look() -> None:
+	"""팔을 다른 노드(arm_pick_node)가 움직였다 — 다음 보기는 다시 옮긴다."""
+	_LAST_LOOK.clear()
+
+
+def holding_pose(joints: tuple[float, ...]) -> tuple[float, ...]:
+	"""블록을 든 채 볼 때의 팔 자세: 손목(joint5)만 90° 돌린다.
+
+	카메라는 손목 회전 앞(link4)에 붙어 있어 보는 곳은 그대로다. 손목 0이면 든
+	블록의 긴 축이 카메라가 보는 방향과 나란해 렌즈 쪽으로 뻗는다 — 멀리 보는
+	자세에선 화면이 통째로 가려져 빨간 네모를 못 봤다. 90° 돌리면 블록은 화면
+	아래쪽에 가로로 걸친다.
+	"""
+	return (*joints[:4], HOLD_WRIST)
+
+
 def look_far(
-	expected: tuple[float, float], what: str, home_yaw: float = 0.0
+	expected: tuple[float, float],
+	what: str,
+	home_yaw: float = 0.0,
+	holding: bool = False,
 ) -> tuple[float, float, float] | None:
 	"""멀리 보는 자세로 앞을 찍어 블록('block') 또는 탑 자리('square')를 다시 찾는다.
 
@@ -1009,10 +1094,11 @@ def look_far(
 		블록이면 (x, y, yaw 또는 0), 네모면 탑 앞에 설 자리 (x, y, yaw). 없으면 None.
 	"""
 	from block_finder import capture, coarse_blocks, square_pose
-	from vision_pick import observe
 
-	observe(SCAN_JOINTS)
+	look(holding_pose(SCAN_JOINTS) if holding else SCAN_JOINTS)
 	rgb, intrinsics, camera = capture(local)
+	from PIL import Image
+	Image.fromarray(rgb).save(LOOK_FAR_IMAGE)  # 마지막으로 멀리 본 영상 (확인용)
 	if what == 'square':
 		square = square_pose(rgb, intrinsics, camera, home_yaw + TOWER_YAW)
 		if square is None:
@@ -1047,17 +1133,32 @@ def align_home(
 	참값 모드에선 하지 않는다. **자체 추정 모드는 아직 통과 못 했다** (실험-0015).
 	"""
 	from block_finder import capture, square_pose
-	from vision_pick import observe
 
 	if POSE['mode'] == 'truth':  # 참값이면 고칠 것이 없다 (검증된 흐름 그대로)
 		return home
-	for _ in range(ALIGN_TRIES):
-		observe()
+	from vision_pick import OBSERVE_JOINTS
+
+	searches = list(SQUARE_SEARCH)
+	tries = 0
+	while tries < ALIGN_TRIES:
+		look(holding_pose(OBSERVE_JOINTS))  # 블록을 든 채다
 		rgb, intrinsics, camera = capture(local)
 		square = square_pose(rgb, intrinsics, camera, home[2] + TOWER_YAW)
 		if square is None:
-			print('  빨간 네모를 못 찾았다')
-			return None
+			# 관찰 자세는 앞 0.09~0.34 m만 본다. 돌아보고, 그래도 없으면 물러나 본다
+			if not searches:
+				print('  빨간 네모를 못 찾았다')
+				return None
+			turn, back = searches.pop(0)
+			x, y, *_, heading = local()
+			print(f'  네모 찾기: {math.degrees(turn):+.0f}°, 뒤로 {back:.2f} m')
+			walker.go(
+				(x - back * math.cos(heading), y - back * math.sin(heading)),
+				wrap(home[2] + turn), tolerance=0.02, sideways=True,
+				source=local
+			)
+			continue
+		tries += 1
 		seen = home_from_square(square)
 		shift = math.dist(seen[:2], home[:2])
 		turn = wrap(seen[2] - home[2])
@@ -1078,6 +1179,89 @@ def align_home(
 			source=local
 		)
 	return home
+
+
+def recheck_home(
+	walker: Walker, home: tuple[float, float, float], known: dict[str, Seen]
+) -> tuple[float, float, float] | None:
+	"""탑에서 RECHECK_DISTANCE 떨어진 곳에서 탑 쪽을 보고 네모로 탑 앞 자리를 고친다.
+
+	Returns:
+		고친 탑 앞 자리 (전역 틀) 또는 못 봤으면 None.
+	"""
+	tower = to_world((*TOWER_CENTER, 0.0), home)
+	x, y, *_ = pose()
+	distance = math.dist((x, y), tower[:2])
+	bearing = math.atan2(tower[1] - y, tower[0] - x)
+	if distance > RECHECK_DISTANCE + 0.1:
+		spot = (
+			tower[0] - RECHECK_DISTANCE * math.cos(bearing),
+			tower[1] - RECHECK_DISTANCE * math.sin(bearing)
+		)
+		path = plan_path((x, y), spot, obstacles(known))
+		for point in path or []:
+			walker.go(point, tolerance=WAYPOINT_TOLERANCE)
+	for turn in (0.0, math.radians(25), math.radians(-25)):
+		x, y, *_ = pose()
+		face = math.atan2(tower[1] - y, tower[0] - x) + turn
+		walker.go((x, y), face, tolerance=0.05)
+		guess = change_frame(home, pose, local)
+		seen = look_far(guess[:2], 'square', guess[2], holding=True)
+		if seen is not None:
+			fixed = change_frame(seen, local, pose)
+			save_home(fixed)
+			return fixed
+	print('  멀리서 탑 네모를 못 봤다 — 기억한 자리로 간다')
+	return None
+
+
+def restage(
+	walker: Walker,
+	home: tuple[float, float, float],
+	name: str,
+	move: jenga_task.Move,
+) -> tuple[float, float, float] | None:
+	"""네모를 못 찾았을 때: 블록을 잠시 내려놓고 빈손으로 멀리 봐 탑 자리를 다시 잡는다.
+
+	멀리 보는 자세에선 든 블록이 렌즈 바로 앞을 막는다 (깊이 영상이 전부 −inf —
+	0.3 m 안). 가까이 보는 자세는 앞 0.09~0.34 m만 봐서, 먼 블록을 가지러 2 m를
+	다녀오면 odom이 흘러 네모가 그 밖이었다. 그래서 탑 뒤 진입 지점에서 블록을
+	바닥에 두고, 멀리 봐 탑 자리를 고친 뒤, 다시 집어 간다. local 틀.
+	"""
+	print('  블록을 잠시 내려놓고 멀리 봐 탑 자리를 다시 잡는다')
+	lead = behind(home)
+	walker.go(lead, home[2], tolerance=0.02, sideways=True, source=local)
+	x, y, height, roll, pitch, yaw = local()
+	spot = (
+		x + PICK_REACH * math.cos(yaw), y + PICK_REACH * math.sin(yaw),
+		jenga_task.BLOCK_HEIGHT / 2
+	)
+	down = {
+		**robot_arguments(), 'stage': 'place', 'grasp_model': name,
+		'place': vector(spot), 'place_yaw': yaw + math.pi / 2,
+		'release_open': RELEASE_OPEN, 'grasp_height': GRASP_HEIGHT,
+		'grip_close': GRIP_CLOSE, 'all_models': '[' + ', '.join(BLOCKS) + ']'
+	}
+	if not arm(down):
+		return None
+	seen = look_far(home[:2], 'square', home[2])
+	if seen is None:
+		print('  멀리 봐도 빨간 네모가 없다')
+		return None
+	home = seen
+	block = locate(spot[:2])
+	if block is None:
+		return None
+	up = {
+		**robot_arguments(), **move_arguments(move, home),
+		'stage': 'pick', 'place_robot': vector(home),
+		'target': vector((block[0], block[1], spot[2])),
+		'target_yaw': block[2], 'grasp_model': name
+	}
+	if not arm(up):
+		return None
+	walker.go(home[:2], home[2], source=local)
+	return align_home(walker, home)
 
 
 def behind(pose: tuple[float, float, float]) -> tuple[float, float]:
@@ -1163,27 +1347,13 @@ def selftest() -> None:
 		lambda: (0.0, 0.0, 0, 0, 0, 0.0)
 	)
 	assert all(abs(a - b) < 1e-9 for a, b in zip(moved, (1.0, 0.0, 0.0)))
-	# 몸통이 1.6° 앞으로 숙고 yaw −110°: IMU(−90° 달림)로 읽어도 피치 1.6°
-	from types import SimpleNamespace
-
-	def quat(roll: float, pitch: float, yaw: float) -> SimpleNamespace:
-		cr, sr = math.cos(roll / 2), math.sin(roll / 2)
-		cp, sp = math.cos(pitch / 2), math.sin(pitch / 2)
-		cy, sy = math.cos(yaw / 2), math.sin(yaw / 2)
-		return SimpleNamespace(
-			w=cr * cp * cy + sr * sp * sy, x=sr * cp * cy - cr * sp * sy,
-			y=cr * sp * cy + sr * cp * sy, z=cr * cp * sy - sr * sp * cy
-		)
-
-	body = quat(0.0, math.radians(1.6), math.radians(-110))
-	half = IMU_YAW_IN_BASE / 2  # IMU = 몸통 ⊗ Rz(장착 yaw)
-	mw, mz = math.cos(half), math.sin(half)
-	imu = SimpleNamespace(
-		w=body.w * mw - body.z * mz, x=body.x * mw + body.y * mz,
-		y=body.y * mw - body.x * mz, z=body.z * mw + body.w * mz
-	)
-	roll, pitch = base_tilt(imu)
-	assert abs(roll) < 1e-9 and abs(pitch - math.radians(1.6)) < 1e-9
+	# 몸통이 1.6° 앞으로 숙음: 몸통 틀 중력 반작용 (−g sin, 0, g cos) → IMU 틀로
+	g, th = 9.81, math.radians(1.6)
+	body = (-g * math.sin(th), 0.0, g * math.cos(th))
+	c, s_ = math.cos(-IMU_YAW_IN_BASE), math.sin(-IMU_YAW_IN_BASE)
+	imu = (c * body[0] - s_ * body[1], s_ * body[0] + c * body[1], body[2])
+	roll, pitch = accel_tilt([imu] * 5)
+	assert abs(roll) < 1e-9 and abs(pitch - th) < 1e-9, (roll, pitch)
 	# 탑 앞 자리가 (0, 0, 0) → (0, 0.1, 0)으로 고쳐지면 블록도 y +0.1
 	known = {'a': (1.0, 0.0, None)}
 	shift_known(known, (0.0, 0.0, 0.0), (0.0, 0.1, 0.0))
