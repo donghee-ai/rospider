@@ -135,6 +135,7 @@ DISPLAY=:0 xrandr --output DP-0 --mode 1920x1080     # 되돌리기: --mode 3840
 | 5 | 화면이 잘린다 | 서버 해상도가 창보다 크다 | `resize=scale` (위 참조) |
 | 6 | `pkill -f`로 정리하려다 명령이 통째로 죽는다 (exit 137) | 패턴이 자기 자신의 명령줄까지 잡는다 | 정리는 `tools/*.sh` 스크립트로 한다. PID 파일이나 겹치지 않는 패턴을 쓴다 |
 | 7 | 접속은 되는데 화면이 까맣다 | 서버 모니터가 절전(DPMS Off)·화면 보호기 상태다. VNC는 그 검은 화면을 그대로 보낸다 | 서버에서 `DISPLAY=:0 xset dpms force on` (잠겨 있으면 브라우저 화면에서 비밀번호로 푼다) |
+| 8 | 웹 화면은 뜨는데 "서버에 연결하지 못했습니다" | noVNC 프록시가 VNC를 `<서버주소>:5900`으로 찾는데, x11vnc는 이 PC 안(localhost)에서만 받는다 (`/tmp/novnc.log`: `Connection refused`) | 프록시 대상을 `127.0.0.1:5900`으로 (`tools/novnc.sh`). x11vnc를 밖으로 열 필요가 없다 — `BIND`를 주면 IPv6 전체(`[::]`)에도 같이 열렸다 |
 
 ---
 

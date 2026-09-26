@@ -135,6 +135,7 @@ Only things actually hit.
 | 5 | The screen is cut off | The server resolution is larger than the window | `resize=scale` (above) |
 | 6 | Cleaning up with `pkill -f` kills the whole command (exit 137) | The pattern matches its own command line | Clean up through `tools/*.sh`, which use a PID file or a non-matching pattern |
 | 7 | Connected, but the screen is black | The server monitor is in power saving (DPMS Off) or the screensaver is on; VNC just sends that black screen | On the server: `DISPLAY=:0 xset dpms force on` (if locked, unlock with the password in the browser view) |
+| 8 | The web page loads but says "Failed to connect to server" | The noVNC proxy looked for VNC at `<server>:5900`, while x11vnc only listens on localhost (log: `Connection refused`) | Point the proxy at `127.0.0.1:5900` (`tools/novnc.sh`). No need to open x11vnc to the network — with `BIND` it also opened on all of IPv6 (`[::]`) |
 
 ---
 
