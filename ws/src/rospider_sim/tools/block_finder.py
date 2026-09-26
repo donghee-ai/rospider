@@ -223,6 +223,7 @@ def coarse_blocks(
 	intrinsics: tuple[float, float, float, float],
 	camera_to_world: tuple[np.ndarray, np.ndarray],
 	min_pixels: int = FAR_MIN_PIXELS,
+	height: float = BLOCK_HEIGHT,
 ) -> list[tuple[float, float, float | None]]:
 	"""멀리 보이는 바닥 블록의 대략 위치·방향 (x, y, yaw 또는 None) — 둘러보기용.
 
@@ -241,7 +242,7 @@ def coarse_blocks(
 			continue
 		rays = pixel_rays(us.astype(float), vs.astype(float),
 							*intrinsics) @ rotation.T
-		points = on_plane(origin, rays, BLOCK_HEIGHT)
+		points = on_plane(origin, rays, height)
 		points = points[np.isfinite(points).all(axis=1)]
 		if len(points) < 3:
 			continue
@@ -268,8 +269,12 @@ def square_pose(
 	intrinsics: tuple[float, float, float, float],
 	camera_to_world: tuple[np.ndarray, np.ndarray],
 	expected_yaw: float,
+	search_deg: float = 45.0,
 ) -> tuple[float, float, float] | None:
 	"""바닥의 빨간 네모(탑 자리 표시)의 중심 (x, y)와 방향 yaw.
+
+	search_deg: expected_yaw에서 이만큼 안에서 방향을 찾는다 (멀리서 볼 땐 좁힌다 —
+	0.9 m 앞에서 ±45°로 찾으니 25° 틀린 방향을 잡았다).
 
 	네모는 폭 10 mm 띠 넷, 띠 중심선이 중심에서 ±SQUARE_HALF다. 탑 블록에 일부
 	가려도 되게, 방향은 띠가 가장 날카로운 봉우리를 이루는 각으로, 중심은 축마다
@@ -301,7 +306,7 @@ def square_pose(
 	# 탑까지 0.185 m에서 1.5°면 5 mm)
 	best = max(
 		(sharpness(expected_yaw + math.radians(step))
-			for step in np.arange(-45.0, 45.0, 0.5)),
+			for step in np.arange(-search_deg, search_deg, 0.5)),
 		key=lambda b: b[0]
 	)
 	best = max(
