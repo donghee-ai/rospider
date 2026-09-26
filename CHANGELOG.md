@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- 흩뿌린 젠가 `tools/scatter_task.py`: 팔 카메라 둘러보기(`block_finder.coarse_blocks`) → 격자 A* → 다시 찾아 집기(`arm_pick_node stage:=pick`) → 탑으로 와 놓기(`stage:=place`). 로봇 자세 참값으로 9개 통과 (실험-0015). `--pose odom`(자체 추정 + 빨간 네모 `square_pose`)은 **아직 통과 못 함**
 - 험지 시험장에 계단 오르내리기(한 단 30·40·50 mm × 3)·울퉁불퉁한 바닥(0~20·35·50 mm) 줄 (`tools/terrain_lanes.py`), `terrain_test.py --heading-gain`(방향 붙들기) — 붙들면 모든 줄 통과, 열린 루프는 내려오며 방향이 돌아 30 mm 계단 실패 (실험-0014)
 - `tools/finger_boxes.py`: 바깥 손가락 충돌을 원본 메시에 맞춘 상자 16 + 원기둥 2로 (`config/finger_boxes.yaml`, 쥐는 면 0.23 mm 안). `make_sim_urdf.py --finger-mesh`로 원본 비교 — 접촉점 250 → 4~5, 실시간 계수 0.27 → 1.0 (실험-0013)
 - `tools/servo_locate.py`: 공식 CAD 메시에서 서보 케이스를 찾아 링크별 서보 모델·위치를 낸다 (관절별 서보 확정의 근거)
@@ -89,6 +90,7 @@ related: [doc-rules]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- 끝 쥐기에서 손목 ±90° 접기가 뒤집혀 반대 끝을 쥐던 것 (`end_grip`), 로봇 그림자가 블록 반에 걸리면 못 찾던 것 (`block_finder`) — 실험-0015
 - 공식 URDF 발끝 링크 `end_*`가 정강이 충돌 메시를 겹쳐 담던 것을 `make_sim_urdf.py`에서 제거 — 쥐는 순간 몸통이 8.5~16 mm 꺼지던 원인 (실험-0013)
 - 밀린 젠가 블록이 긴 축으로 11 mm 미끄러지던 것 — Gazebo 마찰 피라미드 축이 월드 x·y라 45° 탑에서 월드 x로만 미끄러졌다. 블록 마찰 방향(fdir1)을 긴 축에
 - 밀기 동안 그리퍼 yaw가 어깨 회전(6.7°)을 따라 돌아 밀린 블록이 7.7° 돌던 것 — 손목을 걸음마다 되돌린다
