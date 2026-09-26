@@ -285,20 +285,30 @@ def square_pose(
 	points = on_plane(origin, rays, SQUARE_HEIGHT)[:, :2]
 	points = points[np.isfinite(points).all(axis=1)]
 	middle = np.median(points, axis=0)
-	best = None
-	for step in np.arange(-45.0, 45.0, 0.5):
-		angle = expected_yaw + math.radians(step)
+	def sharpness(angle: float) -> tuple:
 		axes = np.array([
 			[math.cos(angle), math.sin(angle)],
 			[-math.sin(angle), math.cos(angle)]
 		])
 		local = (points - middle) @ axes.T
 		sharp = sum(
-			float((np.histogram(local[:, k], bins=80, range=(-0.2, 0.2))[0]**2
+			float((np.histogram(local[:, k], bins=160, range=(-0.2, 0.2))[0]**2
 					).sum()) for k in (0, 1)
 		)
-		if best is None or sharp > best[0]:
-			best = (sharp, angle, axes, local)
+		return sharp, angle, axes, local
+
+	# 0.5° 간격으로 찾고 그 둘레를 0.05°로 다시 (0.5°만으론 ±1.5°를 오갔다 —
+	# 탑까지 0.185 m에서 1.5°면 5 mm)
+	best = max(
+		(sharpness(expected_yaw + math.radians(step))
+			for step in np.arange(-45.0, 45.0, 0.5)),
+		key=lambda b: b[0]
+	)
+	best = max(
+		(sharpness(best[1] + math.radians(step))
+			for step in np.arange(-0.5, 0.51, 0.05)),
+		key=lambda b: b[0]
+	)
 	_, angle, axes, local = best
 	center = []
 	for k in (0, 1):
@@ -448,7 +458,7 @@ def selftest() -> None:
 								math.radians(30))
 	assert found_square is not None
 	assert math.hypot(found_square[0] - sq[0], found_square[1] - sq[1]) < 0.002
-	assert abs(found_square[2] - sq[2]) < math.radians(1), found_square
+	assert abs(found_square[2] - sq[2]) < math.radians(0.5), found_square
 	coarse = coarse_blocks(rgb, (fx, fy, cx, cy), (rotation, origin))
 	assert len(coarse) == 1
 	assert math.hypot(coarse[0][0] - truth[0], coarse[0][1] - truth[1]) < 0.01
