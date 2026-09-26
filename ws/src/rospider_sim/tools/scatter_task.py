@@ -145,6 +145,9 @@ MAX_MISSES: Final[int] = 10
 SERVO_FAR: Final[float] = 0.44
 SERVO_STEP: Final[float] = 0.25
 SERVO_NEAR: Final[float] = 0.22  # 0.28이면 블록이 관찰 영상 위 끝에 잘렸다
+SERVO_LOOK_TURNS: Final[tuple[float, ...]] = (
+	math.radians(35), math.radians(-35)
+)
 SERVO_TRIES: Final[int] = 10
 SERVO_FINE_TRIES: Final[int] = 3
 SERVO_DONE: Final[float] = 0.012
@@ -686,6 +689,17 @@ def servo_to_block(
 			# 걸려 버려진다. 마지막으로 본 자리로 간다 (관찰 자세에서 다시 본다)
 			print('  다가가다 놓쳤다 — 마지막으로 본 자리로')
 			break
+		if seen is None:
+			# 첫 둘러보기의 먼 후보는 20~35 cm 틀려 앞에 안 보였다 — 헛걸음 뒤
+			# 둘러보기(240~300 s)보다 좌우로 돌아보는 게 싸다
+			x, y, *_, heading = local()
+			for turn in SERVO_LOOK_TURNS:
+				walker.go(
+					(x, y), wrap(heading + turn), tolerance=0.05, source=local
+				)
+				seen = look_far(block, 'block')
+				if seen is not None:
+					break
 		if seen is None:
 			return None
 		block = seen[:2]
