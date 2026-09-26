@@ -8,13 +8,18 @@
 #   - IMU yaw(madgwick = 자이로 적분)와 yaw rate(같은 자이로)를 둘 다 넣으면 같은
 #     오차를 두 번 센다
 #
+#   - rf2o yaw rate도 제자리 회전에서 틀린다 (2026-09-27): 참값 −379°를 −115~−196°,
+#     +367°를 +322~+350°로 셌다. 자이로 적분은 0.2° 안. EKF가 둘을 섞어 /odom 자세가
+#     −360° 한 바퀴에 14° 덜 돌았다 — 흩뿌린 젠가에서 한 번 다녀오면 +5~9° 흐름
+#
 # 그래서: 전진·옆 속도는 **다리 오도메트리**(/odom_gait, 보폭 × 미끄러짐 배율),
-# 회전 속도는 IMU와 rf2o의 yaw rate만.
+# 회전 속도는 IMU yaw rate만 (자이로 편향은 imu_lowpass_node가 멈춰 있을 때 잡는다).
+# rf2o는 ekf.yaml의 odom0이라 여기서 입력을 모두 끈다.
 # config 벡터 순서: x y z  roll pitch yaw  vx vy vz  vroll vpitch vyaw  ax ay az
 /**:
   ros__parameters:
     odom0: odom_rf2o
-    odom0_config: [false, false, false, false, false, false, false, false, false, false, false, true, false, false, false]
+    odom0_config: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
     odom1: odom_gait
     odom1_config: [false, false, false, false, false, false, true, true, false, false, false, false, false, false, false]
     odom1_queue_size: 10
