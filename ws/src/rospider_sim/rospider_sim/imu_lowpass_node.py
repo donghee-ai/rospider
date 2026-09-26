@@ -13,8 +13,11 @@ gz-sensors #490). 50 Hz 보행 명령과 50 Hz IMU가 같은 위상에 묶여, �
 멈춰 있는 동안 100개를 평균 내 편향으로 잡는다 (원본 imu_calib `calibrate_gyros`
 기본 true, `gyro_calib_samples` 100 — Hiwonder ROS 2 판이 같다는 건 추정).
 실기체는 전원을 켤 때 가만히 있지만, 시뮬은 스폰 뒤 떨어지고 제어기가 다리를 잡으며
-흔들린다. 그래서 **최근 100개가 모든 축에서 0.004 rad/s 안에 모일 때** 잡는다
-(시간으로 자르면 흔들림에 걸려 편향을 10배로 잡았다). 잡기 전에는 빼지 않고 낸다.
+흔들린다. 그래서 **최근 100개가 0.004 rad/s 안에 모일 때** 잡는다 (시간으로 자르면
+흔들림에 걸려 편향을 10배로 잡았다). 잡기 전에는 빼지 않고 낸다.
+축마다 따로 잡는다: 선 채로 x축만 0.025 rad/s 폭으로 흔들리는 시뮬이 있어 "모든 축"
+조건을 끝내 못 채웠고, 빠지지 않은 z 편향 −0.0016 rad/s가 27분에 yaw −144°를 쌓았다
+(EKF가 rf2o 회전율을 섞을 땐 일부 가려졌다).
 안 빼면 시뮬 자이로 편향(약 0.0006 rad/s)이 5분 걷기에 yaw 10°를 쌓았다
 (실험-0011).
 
@@ -44,7 +47,7 @@ class ImuLowpassNode(Node):
 		self.declare_parameter('gyro_calib_samples', 100)
 		self._calib_size = int(self.get_parameter('gyro_calib_samples').value)
 		self._calib: list[Imu] = []
-		self._gyro_bias: tuple[float, float, float] | None = None
+		self._gyro_bias: list[float | None] = [None, None, None]  # x, y, z
 		self._window: list[Imu] = []
 		self._pub = self.create_publisher(Imu, TOPIC_OUT, 10)
 		self._sub = self.create_subscription(
@@ -58,14 +61,20 @@ class ImuLowpassNode(Node):
 			return
 		out = average(self._window)
 		self._window = []
-		if self._gyro_bias is None:
+		if None in self._gyro_bias:
 			self._calib = (self._calib + [out])[-self._calib_size:]
-			if len(self._calib) == self._calib_size and is_still(self._calib):
-				self._gyro_bias = gyro_mean(self._calib)
-				self.get_logger().info(f'자이로 편향 {self._gyro_bias} rad/s')
-		for axis, bias in zip('xyz', self._gyro_bias or (0.0, 0.0, 0.0)):
+			if len(self._calib) == self._calib_size:
+				for index, axis in enumerate('xyz'):
+					if self._gyro_bias[index] is None and is_still(
+						self._calib, axis
+					):
+						self._gyro_bias[index] = gyro_mean(self._calib)[index]
+						self.get_logger().info(
+							f'자이로 {axis} 편향 {self._gyro_bias[index]} rad/s'
+						)
+		for axis, bias in zip('xyz', self._gyro_bias):
 			value = getattr(out.angular_velocity, axis)
-			setattr(out.angular_velocity, axis, value - bias)
+			setattr(out.angular_velocity, axis, value - (bias or 0.0))
 		self._pub.publish(out)
 
 
@@ -87,13 +96,10 @@ def average(samples: list[Imu]) -> Imu:
 	return out
 
 
-def is_still(samples: list[Imu]) -> bool:
-	"""모든 축의 각속도 폭(최대-최소)이 STILL_SPREAD 안인가."""
-	for axis in 'xyz':
-		values = [getattr(s.angular_velocity, axis) for s in samples]
-		if max(values) - min(values) > STILL_SPREAD:
-			return False
-	return True
+def is_still(samples: list[Imu], axis: str) -> bool:
+	"""그 축의 각속도 폭(최대-최소)이 STILL_SPREAD 안인가."""
+	values = [getattr(s.angular_velocity, axis) for s in samples]
+	return max(values) - min(values) <= STILL_SPREAD
 
 
 def gyro_mean(samples: list[Imu]) -> tuple[float, float, float]:
@@ -117,10 +123,11 @@ def selftest() -> None:
 	assert abs(out.angular_velocity.z - 2.0) < 1e-12
 	assert out.header.stamp.sec == 4
 	assert abs(gyro_mean(samples)[2] - 2.0) < 1e-12
-	assert not is_still(samples)  # 0~4 rad/s — 움직이는 중
+	assert not is_still(samples, 'z')  # 0~4 rad/s — 움직이는 중
+	assert is_still(samples, 'x')  # x는 0 그대로 — 축마다 따로 본다
 	for msg in samples:
 		msg.angular_velocity.z = 0.001
-	assert is_still(samples)
+	assert is_still(samples, 'z')
 	print('selftest OK')
 
 
