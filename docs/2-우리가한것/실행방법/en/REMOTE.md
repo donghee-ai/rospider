@@ -3,7 +3,7 @@ id: guide-remote-en
 title: Viewing the Server Screen Remotely (English)
 type: guide
 status: active
-updated: 2026-09-23
+updated: 2026-09-26
 tags: [remote, vnc, novnc, ssh]
 related: [guide-setup-en, guide-remote-ko, guide-simulation-en, index-tools]
 ---
@@ -134,6 +134,7 @@ Only things actually hit.
 | 4 | RealVNC demands an account | Connect is a cloud product. Its free tier is non-commercial and limited to 3 devices | Use the browser (noVNC) or an open-source client such as TigerVNC |
 | 5 | The screen is cut off | The server resolution is larger than the window | `resize=scale` (above) |
 | 6 | Cleaning up with `pkill -f` kills the whole command (exit 137) | The pattern matches its own command line | Clean up through `tools/*.sh`, which use a PID file or a non-matching pattern |
+| 7 | Connected, but the screen is black | The server monitor is in power saving (DPMS Off) or the screensaver is on; VNC just sends that black screen | On the server: `DISPLAY=:0 xset dpms force on` (if locked, unlock with the password in the browser view) |
 
 ---
 
