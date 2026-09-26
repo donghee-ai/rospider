@@ -737,6 +737,10 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 109 | 시뮬 두 개를 같이 돌리니 한쪽 시험이 다른 쪽을 끄거나, 두 작업이 같은 배치 파일을 덮어써 블록을 42 cm 옆에 놓았다 | 끄는 스크립트가 프로세스 이름으로만 골랐고, `jenga_task`와 흩뿌린 젠가가 `/tmp/jenga_layout.txt`를 같이 썼다 | 두 번째 시뮬은 `IGN_PARTITION`·`ROS_DOMAIN_ID`로 격리하고 끌 때 환경변수로 가린다. 흩뿌린 젠가는 탑 자리를 자기 파일에만 둔다 |
 | 110 | 흩뿌린 블록을 다가가서 카메라로 못 찾는다 (로봇이 −x를 볼 때만) | 로봇 그림자가 블록 반을 덮어 "덩어리의 밝은 절반 = 윗면" 규칙이 깨졌다 | 색을 밝기 비율로 보고, 크기가 안 맞으면 카메라에서 먼 모서리 기준으로 맞춘다 (실험-0015) |
 | 111 | 바닥에서 집은 블록의 끝을 쥐는 옮기기에서 블록이 탑 9 cm 옆에 놓인다 | 끝 쥐는 자리를 되풀이 계산하는 동안 어깨각이 바뀌어 손목 ±90° 접기가 뒤집혔다 → 반대 끝을 쥠 | 집기·놓기 그리퍼 yaw를 먼저 정하고 손목을 접지 않는다 (`arm_pick_node.end_grip`) |
+| 112 | 다시 띄울 때마다 AMCL 위치가 엉망이 된다 | 끄는 스크립트가 AMCL·지도·상태 추정 노드를 끄지 않아 AMCL이 6개까지 쌓여 map TF를 여럿이 냈다 | `show_jenga.sh stop`이 모두 끈다. `ros2 node list | sort | uniq -c`로 겹침 확인 |
+| 113 | TF로 읽은 map 자세가 몇 초씩 멈췄다 튄다 | `lookup_transform('map', 'base_footprint', Time())`은 두 변환이 **함께 있는 가장 최근 시각** — AMCL이 드물게 낸 map→odom 시각이다 | map→odom과 최신 odom을 따로 읽어 곱한다 |
+| 114 | IMU로 읽은 몸 기울기가 롤·피치가 바뀌어 나온다 | IMU가 몸통에 yaw −90° 돌려 달려 있다 (공식 URDF imu_link) | 장착 yaw를 되돌린 뒤 롤·피치를 푼다 (`scatter_task.base_tilt`) |
+| 115 | 작업 자세로 걸으면 odom이 거리를 0.78배로 센다 | 다리 오도메트리 미끄러짐 배율(0.68·0.51)을 기본 자세에서만 쟀다 | 자세마다 배율을 바꾼다 — 작업 자세 0.87·0.59 (`jenga_task.set_work_stance`) |
 
 ---
 
