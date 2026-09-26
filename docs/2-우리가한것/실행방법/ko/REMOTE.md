@@ -3,7 +3,7 @@ id: guide-remote-ko
 title: 원격으로 화면 보기 (한국어)
 type: guide
 status: active
-updated: 2026-09-23
+updated: 2026-09-26
 tags: [remote, vnc, novnc, ssh]
 related: [guide-setup-ko, guide-remote-en, guide-simulation-ko, index-tools]
 ---
@@ -134,6 +134,7 @@ DISPLAY=:0 xrandr --output DP-0 --mode 1920x1080     # 되돌리기: --mode 3840
 | 4 | RealVNC가 계정 로그인을 요구한다 | Connect는 클라우드 제품이라 계정이 필요하다. 무료 등급은 비상업적·기기 3대 제한 | 브라우저(noVNC)나 TigerVNC 같은 오픈소스 클라이언트를 쓴다 |
 | 5 | 화면이 잘린다 | 서버 해상도가 창보다 크다 | `resize=scale` (위 참조) |
 | 6 | `pkill -f`로 정리하려다 명령이 통째로 죽는다 (exit 137) | 패턴이 자기 자신의 명령줄까지 잡는다 | 정리는 `tools/*.sh` 스크립트로 한다. PID 파일이나 겹치지 않는 패턴을 쓴다 |
+| 7 | 접속은 되는데 화면이 까맣다 | 서버 모니터가 절전(DPMS Off)·화면 보호기 상태다. VNC는 그 검은 화면을 그대로 보낸다 | 서버에서 `DISPLAY=:0 xset dpms force on` (잠겨 있으면 브라우저 화면에서 비밀번호로 푼다) |
 
 ---
 
