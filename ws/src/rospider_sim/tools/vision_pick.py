@@ -27,11 +27,15 @@ from terrain_test import robot_state
 # 가장 멀다 — 팔을 몸 위로 젖히면 0.28 m지만 실기체에선 몸·라이다에 걸린다
 OBSERVE_JOINTS: Final = (0.0, 0.489, -1.344, -2.077, 0.0)
 ARM_JOINTS: Final = ('joint1', 'joint2', 'joint3', 'joint4', 'joint5')
-SETTLE_SECONDS: Final[float] = 4.0
+SETTLE_SECONDS: Final[float] = 2.5  # 팔이 도착한 뒤 흔들림이 가라앉기를
 
 
-def observe(joints: tuple[float, ...] = OBSERVE_JOINTS) -> None:
-	"""팔을 관찰 자세(joints)로 보내고 멈출 때까지 기다린다."""
+def observe(
+	joints: tuple[float, ...] = OBSERVE_JOINTS,
+	seconds: float = 2.0,
+	settle: float = SETTLE_SECONDS,
+) -> None:
+	"""팔을 관찰 자세(joints)로 seconds 동안 보내고, 도착한 뒤 settle만큼 기다린다."""
 	import rclpy
 	from builtin_interfaces.msg import Duration
 	from rclpy.node import Node
@@ -42,18 +46,23 @@ def observe(joints: tuple[float, ...] = OBSERVE_JOINTS) -> None:
 	pub = node.create_publisher(
 		JointTrajectory, '/arm_controller/joint_trajectory', 10
 	)
-	time.sleep(1.0)  # 구독자 연결
+	for _ in range(20):  # 구독자(팔 제어기) 연결을 기다린다 (최대 1 s)
+		if pub.get_subscription_count() > 0:
+			break
+		time.sleep(0.05)
 	message = JointTrajectory()
 	message.joint_names = list(ARM_JOINTS)
 	point = JointTrajectoryPoint()
 	point.positions = [float(v) for v in joints]
-	point.time_from_start = Duration(sec=2)
+	point.time_from_start = Duration(
+		sec=int(seconds), nanosec=int((seconds % 1) * 1e9)
+	)
 	message.points = [point]
 	pub.publish(message)
 	time.sleep(0.5)
 	node.destroy_node()
 	rclpy.shutdown()
-	time.sleep(SETTLE_SECONDS)
+	time.sleep(max(0.0, seconds + settle - 0.5))
 
 
 def main() -> int:
