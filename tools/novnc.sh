@@ -28,7 +28,8 @@ case "${1:-start}" in
     ss -ltn 2>/dev/null | grep -q ":${VNC_PORT}" || { echo "VNC(${VNC_PORT})가 안 떠 있다. 먼저: ./tools/remote_view.sh start"; exit 1; }
     running && { echo "이미 떠 있다 (포트 ${WEB_PORT})"; exit 0; }
 
-    nohup python3 -m websockify --web="$WEB" "${BIND}:${WEB_PORT}" "${BIND}:${VNC_PORT}" > "$LOG" 2>&1 &
+    # 대상은 localhost — x11vnc는 이 PC 안에서만 받는다 (remote_view.sh 기본)
+    nohup python3 -m websockify --web="$WEB" "${BIND}:${WEB_PORT}" "127.0.0.1:${VNC_PORT}" > "$LOG" 2>&1 &
     echo $! > "$PIDFILE"
     sleep 3
     if ss -ltn 2>/dev/null | grep -q ":${WEB_PORT}"; then
