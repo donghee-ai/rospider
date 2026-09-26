@@ -14,8 +14,9 @@ WS=/home/dev/ws
 T="$WS/src/rospider_sim/tools"
 
 stop_all() {
-	# 패턴 첫 글자를 [ ]로 감싸 이 스크립트 자신은 잡지 않는다
-	for p in $(ps -eo pid,args --no-headers | awk '/[i]gn gazebo|[r]uby|[r]os2 launch rospider_sim|[p]arameter_bridge|[r]obot_state_pub|lib\/rospider_sim\/[g]ait_node|[i]mu_lowpass|[j]enga_task|[s]catter_task|[a]rm_pick_node/ {print $1}'); do
+	# 패턴 첫 글자를 [ ]로 감싸 이 스크립트 자신은 잡지 않는다. 상태 추정·지도(AMCL)도
+	# 끈다 — 안 끄면 다시 띄울 때마다 AMCL이 하나씩 늘어 map TF를 여럿이 냈다
+	for p in $(ps -eo pid,args --no-headers | awk '/[i]gn gazebo|[r]uby|[r]os2 launch|[p]arameter_bridge|[r]obot_state_pub|lib\/rospider_sim\/[g]ait_node|[i]mu_lowpass|[j]enga_task|[s]catter_task|[a]rm_pick_node|[e]kf_node|[r]f2o|[s]can_to_scan|[i]mu_filter|nav2_[a]mcl|nav2_[m]ap_server|[l]ifecycle_manager/ {print $1}'); do
 		kill -9 "$p" 2>/dev/null
 	done
 	sleep 2
