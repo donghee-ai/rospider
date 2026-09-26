@@ -47,6 +47,10 @@ MAX_LAYER: Final[int] = 6
 # 윗면 크기가 75×25 mm에서 이만큼(길이 차 + 폭 차) 넘게 벗어나면 가려졌거나
 # 잘린 것으로 보고 버린다 (손끝에 가린 블록이 31×25 mm로 나왔다)
 MAX_MISFIT: Final[float] = 0.012
+# 탑 자리 표시 (rospider_room.sdf stack_square): 빨간 띠 넷, 중심선 ±0.07 m
+SQUARE_HALF: Final[float] = 0.07
+SQUARE_HEIGHT: Final[float] = 0.001
+SQUARE_MIN_PIXELS: Final[int] = 300
 # 먼 모서리로 맞출 때 옆면이 더해져 길이·폭이 이만큼까지 커도 된다 (m)
 SIDE_ALLOWANCE: Final[float] = 0.02
 
@@ -252,6 +256,63 @@ def coarse_blocks(
 	return found
 
 
+def red_mask(rgb: np.ndarray) -> np.ndarray:
+	"""빨간 테이프 픽셀 (탑 자리 표시)."""
+	r, g, b = (rgb[:, :, i].astype(float) for i in range(3))
+	red = np.maximum(r, 1.0)
+	return (r > MIN_BRIGHTNESS) & (g / red < 0.45) & (b / red < 0.45)
+
+
+def square_pose(
+	rgb: np.ndarray,
+	intrinsics: tuple[float, float, float, float],
+	camera_to_world: tuple[np.ndarray, np.ndarray],
+	expected_yaw: float,
+) -> tuple[float, float, float] | None:
+	"""바닥의 빨간 네모(탑 자리 표시)의 중심 (x, y)와 방향 yaw.
+
+	네모는 폭 10 mm 띠 넷, 띠 중심선이 중심에서 ±SQUARE_HALF다. 탑 블록에 일부
+	가려도 되게, 방향은 띠가 가장 날카로운 봉우리를 이루는 각으로, 중심은 축마다
+	두 띠(±SQUARE_HALF)에 가장 많은 점이 들어오는 곳으로 잡는다. yaw는 90°마다
+	같으니 expected_yaw에 가까운 것을 고른다.
+	"""
+	vs, us = np.nonzero(red_mask(rgb))
+	if len(us) < SQUARE_MIN_PIXELS:
+		return None
+	rotation, origin = camera_to_world
+	rays = pixel_rays(us.astype(float), vs.astype(float),
+						*intrinsics) @ rotation.T
+	points = on_plane(origin, rays, SQUARE_HEIGHT)[:, :2]
+	points = points[np.isfinite(points).all(axis=1)]
+	middle = np.median(points, axis=0)
+	best = None
+	for step in np.arange(-45.0, 45.0, 0.5):
+		angle = expected_yaw + math.radians(step)
+		axes = np.array([
+			[math.cos(angle), math.sin(angle)],
+			[-math.sin(angle), math.cos(angle)]
+		])
+		local = (points - middle) @ axes.T
+		sharp = sum(
+			float((np.histogram(local[:, k], bins=80, range=(-0.2, 0.2))[0]**2
+					).sum()) for k in (0, 1)
+		)
+		if best is None or sharp > best[0]:
+			best = (sharp, angle, axes, local)
+	_, angle, axes, local = best
+	center = []
+	for k in (0, 1):
+		values = local[:, k]
+		shifts = np.arange(-0.05, 0.05, 0.0005)
+		hits = [
+			np.sum(np.abs(values - (c - SQUARE_HALF)) < 0.006) +
+			np.sum(np.abs(values - (c + SQUARE_HALF)) < 0.006) for c in shifts
+		]
+		center.append(float(shifts[int(np.argmax(hits))]))
+	x, y = middle + np.array(center) @ axes
+	return float(x), float(y), float(angle)
+
+
 def rpy_matrix(roll: float, pitch: float, yaw: float) -> np.ndarray:
 	"""Rz(yaw)·Ry(pitch)·Rx(roll)."""
 	cr, sr = math.cos(roll), math.sin(roll)
@@ -264,8 +325,14 @@ def rpy_matrix(roll: float, pitch: float, yaw: float) -> np.ndarray:
 	])
 
 
-def capture() -> tuple[np.ndarray, tuple, tuple[np.ndarray, np.ndarray]]:
-	"""영상 한 장, 내부 파라미터, 카메라 → 월드 변환을 받는다 (ROS + Gazebo)."""
+def capture(
+	pose: 'Callable[[], tuple[float, ...]] | None' = None
+) -> tuple[np.ndarray, tuple, tuple[np.ndarray, np.ndarray]]:
+	"""영상 한 장, 내부 파라미터, 카메라 → 월드 변환을 받는다 (ROS + Gazebo).
+
+	pose: 로봇 자세 (x, y, z, roll, pitch, yaw)를 주는 함수. 없으면 시뮬 참값.
+	로봇 자체 추정을 주면 결과도 그 추정의 틀(odom)이다.
+	"""
 	import rclpy
 	import tf2_ros
 	from rclpy.node import Node
@@ -305,7 +372,7 @@ def capture() -> tuple[np.ndarray, tuple, tuple[np.ndarray, np.ndarray]]:
 		[2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
 		[2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
 	])
-	rx, ry, rz, roll, pitch, yaw = robot_state()
+	rx, ry, rz, roll, pitch, yaw = (pose or robot_state)()
 	base_rotation = rpy_matrix(roll, pitch, yaw)
 	rotation = base_rotation @ camera_in_base
 	origin = np.array([rx, ry, rz]) + base_rotation @ np.array([t.x, t.y, t.z])
@@ -357,6 +424,31 @@ def selftest() -> None:
 	assert len(found) == 1, found
 	assert math.hypot(found[0].x - truth[0], found[0].y - truth[1]) < 0.003
 	assert abs(found[0].yaw - truth[2]) < math.radians(3), found
+	# 빨간 네모: 중심 (0.19, −0.01), 40°. 한 변(띠 하나)의 반이 가려져도
+	square = np.full((400, 640, 3), 180, np.uint8)
+	sq = (0.19, -0.01, math.radians(40))
+	c, s = math.cos(sq[2]), math.sin(sq[2])
+	for a in np.linspace(-0.075, 0.075, 300):
+		for b in np.linspace(-0.005, 0.005, 20):
+			strips = (
+				(a, 0.07 + b, a < 0), (a, -0.07 + b, True),
+				(0.07 + b, a, True), (-0.07 + b, a, True)
+			)
+			for along, across, keep in strips:
+				if not keep:
+					continue
+				world = np.array([sq[0] + along * c - across * s,
+									sq[1] + along * s + across * c, 0.001])
+				cam = rotation.T @ (world - origin)
+				u = cx - fx * cam[1] / cam[0]
+				v = cy - fy * cam[2] / cam[0]
+				if 0 <= u < 640 and 0 <= v < 400:
+					square[int(v), int(u)] = (230, 25, 25)
+	found_square = square_pose(square, (fx, fy, cx, cy), (rotation, origin),
+								math.radians(30))
+	assert found_square is not None
+	assert math.hypot(found_square[0] - sq[0], found_square[1] - sq[1]) < 0.002
+	assert abs(found_square[2] - sq[2]) < math.radians(1), found_square
 	coarse = coarse_blocks(rgb, (fx, fy, cx, cy), (rotation, origin))
 	assert len(coarse) == 1
 	assert math.hypot(coarse[0][0] - truth[0], coarse[0][1] - truth[1]) < 0.01

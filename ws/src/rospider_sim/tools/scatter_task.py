@@ -41,6 +41,15 @@ from jenga_task import (
 )
 from terrain_test import robot_state
 
+# 로봇 자세를 주는 함수 (x, y, z, roll, pitch, yaw). 'truth'면 시뮬 참값(월드),
+# 'odom'이면 로봇 자체 추정(odom 틀) — run·scatter가 --pose로 바꾼다
+POSE: dict = {'fn': robot_state, 'mode': 'truth'}
+
+
+def pose() -> tuple[float, float, float, float, float, float]:
+	"""지금 쓰는 자세 공급원으로 로봇 자세."""
+	return POSE['fn']()
+
 BLOCKS: Final = tuple(f'jenga_{i}' for i in range(9))
 Seen = tuple[float, float, float | None]  # 바닥 블록 (x, y, 긴 축 yaw 또는 모름)
 SCATTER_FILE: Final[str] = '/tmp/jenga_scatter.json'
@@ -78,6 +87,13 @@ TOWER_IGNORE: Final[float] = 0.15
 # 둘러보는 곳 (탑 기준 거리, 방향 — 탑 뒤부터). 다 찾으면 멈춘다
 VIEWPOINTS: Final = ((0.635, math.pi), (0.9, math.pi / 2), (0.9, 0.0),
 						(0.9, -math.pi / 2))
+# 작업 자세에 선 base_footprint 높이 (m, 시뮬 참값으로 잰 값). 자체 추정
+# 모드에선 이 값을 쓴다 — 실기체라면 다리 기구학으로 구한다
+STANCE_Z: Final[float] = -0.0441
+# 탑 앞에서 빨간 네모로 자리를 다시 잡는 허용 (이만큼 안이면 그대로 놓는다)
+ALIGN_XY: Final[float] = 0.003
+ALIGN_YAW: Final[float] = math.radians(0.7)
+ALIGN_TRIES: Final[int] = 3
 WAYPOINT_TOLERANCE: Final[float] = 0.06
 GOAL_TOLERANCE: Final[float] = 0.008
 YAW_TOLERANCE: Final[float] = math.radians(1.5)
@@ -112,10 +128,16 @@ def scatter_positions(
 
 
 def scatter(seed: int) -> int:
-	"""작업 자세로 서서 탑 자리를 정하고, 블록 9개를 흩뿌린다."""
+	"""작업 자세로 서서 탑 자리를 정하고, 블록 9개를 흩뿌린다.
+
+	탑 자리는 월드(참값, 채점용)와 작업 틀(자세 공급원 — odom이면 odom 틀)로
+	함께 적는다. 블록·표시를 놓는 것은 사람이 하는 준비라 참값으로 한다.
+	"""
 	set_work_stance()
 	x, y, _, _, _, yaw = robot_state()
 	home = (x, y, yaw)
+	task_home = pose()
+	task_home = (task_home[0], task_home[1], task_home[5])
 	tower = to_world((*TOWER_CENTER, 0.0), home)
 	set_pose(SQUARE_MODEL, tower, yaw + TOWER_YAW)
 	positions = scatter_positions(seed, home)
@@ -131,14 +153,34 @@ def scatter(seed: int) -> int:
 			return 1
 		print(f'{name} → ({bx:.3f}, {by:.3f}) yaw {math.degrees(byaw):+.0f}°')
 	with open(SCATTER_FILE, 'w', encoding='utf-8') as file:
-		json.dump({'seed': seed, 'home': home, 'blocks': positions}, file)
+		json.dump({
+			'seed': seed,
+			'pose': POSE['mode'],
+			'home': task_home,
+			'home_truth': home,
+			'blocks': positions
+		}, file)
 	return 0
 
 
-def home_pose() -> tuple[float, float, float]:
-	"""탑을 쌓을 때 설 자리 (scatter 때 저장). jenga_task 배치 파일과 따로 둔다."""
+def home_pose(truth: bool = False) -> tuple[float, float, float]:
+	"""탑을 쌓을 때 설 자리 (scatter 때 저장, 탑 앞에서 네모로 고친다).
+
+	작업 틀(자세 공급원)이다. truth면 월드 참값 (채점용). jenga_task 배치 파일과
+	따로 둔다.
+	"""
 	with open(SCATTER_FILE, encoding='utf-8') as file:
-		return tuple(json.load(file)['home'])
+		data = json.load(file)
+	return tuple(data['home_truth' if truth else 'home'])
+
+
+def save_home(home: tuple[float, float, float]) -> None:
+	"""작업 틀의 탑 앞 자리를 고쳐 적는다 (자체 추정이 흐른 만큼)."""
+	with open(SCATTER_FILE, encoding='utf-8') as file:
+		data = json.load(file)
+	data['home'] = list(home)
+	with open(SCATTER_FILE, 'w', encoding='utf-8') as file:
+		json.dump(data, file)
 
 
 def plan_path(
@@ -225,6 +267,7 @@ class Walker:
 		import rclpy
 		from geometry_msgs.msg import Twist
 		from rclpy.context import Context
+		from rclpy.executors import SingleThreadedExecutor
 		from rclpy.node import Node
 
 		# 따로 쓰는 컨텍스트 — 관찰·촬영(vision_pick·block_finder)이 기본
@@ -234,11 +277,51 @@ class Walker:
 		self._rclpy = rclpy
 		self._twist = Twist
 		self._node = Node('scatter_walker', context=self._context)
+		self._executor = SingleThreadedExecutor(context=self._context)
+		self._executor.add_node(self._node)
 		self._pub = self._node.create_publisher(Twist, 'cmd_vel', 10)
+		self._odom: tuple[float, float, float] | None = None
+		self._tilt = (0.0, 0.0)
+		self._fresh = False
+
+	def listen(self) -> None:
+		"""로봇 자체 추정을 받기 시작한다: /odom(EKF x·y·yaw), /imu(롤·피치)."""
+		from nav_msgs.msg import Odometry
+		from sensor_msgs.msg import Imu
+
+		def on_odom(msg: Odometry) -> None:
+			q = msg.pose.pose.orientation
+			self._odom = (
+				msg.pose.pose.position.x, msg.pose.pose.position.y,
+				math.atan2(
+					2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y**2 + q.z**2)
+				)
+			)
+			self._fresh = True
+
+		def on_imu(msg: Imu) -> None:
+			q = msg.orientation
+			roll = math.atan2(
+				2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x**2 + q.y**2)
+			)
+			pitch = math.asin(max(-1.0, min(1.0, 2 * (q.w * q.y - q.z * q.x))))
+			self._tilt = (roll, pitch)
+
+		self._node.create_subscription(Odometry, '/odom', on_odom, 10)
+		self._node.create_subscription(Imu, '/imu', on_imu, 10)
+
+	def odom_state(self) -> tuple[float, float, float, float, float, float]:
+		"""자체 추정 자세 (x, y, z, roll, pitch, yaw) — odom 틀. 새 값을 기다린다."""
+		self._fresh = False
+		while not self._fresh:
+			self._executor.spin_once(timeout_sec=0.05)
+		x, y, yaw = self._odom
+		return x, y, STANCE_Z, self._tilt[0], self._tilt[1], yaw
 
 	def close(self) -> None:
 		"""멈추고 노드를 닫는다."""
 		self.send(0.0, 0.0, 0.0)
+		self._executor.shutdown()
 		self._node.destroy_node()
 		self._rclpy.shutdown(context=self._context)
 
@@ -264,7 +347,7 @@ class Walker:
 		"""
 		start = time.time()
 		while time.time() - start < timeout:
-			x, y, _, _, _, heading = robot_state()
+			x, y, _, _, _, heading = pose()
 			dx, dy = goal[0] - x, goal[1] - y
 			distance = math.hypot(dx, dy)
 			cos_h, sin_h = math.cos(heading), math.sin(heading)
@@ -322,7 +405,7 @@ def walk_path(
 ) -> bool:
 	"""장애물을 피해 goal 앞 LEAD_IN까지 가고, 곧게 들어가 yaw로 선다."""
 	lead = behind((*goal, yaw))
-	x, y, *_ = robot_state()
+	x, y, *_ = pose()
 	path = plan_path((x, y), lead, blocked)
 	if path is None:
 		print(f'  경로 없음 → ({lead[0]:.2f}, {lead[1]:.2f})')
@@ -344,7 +427,7 @@ def approach_yaws(
 	관찰 자세의 그리퍼에 가려 카메라가 블록 크기를 못 맞춘다 (로봇 앞 0.12~0.15 m).
 	곧게 들어가는 길 (설 자리부터 그 뒤 LEAD_IN까지)에 장애물이 없어야 한다.
 	"""
-	x, y, *_ = robot_state()
+	x, y, *_ = pose()
 	bearing = math.atan2(block[1] - y, block[0] - x)
 	turns = [
 		bearing + turn * math.pi / 4 for turn in (0, 1, -1, 2, -2, 3, -3, 4)
@@ -372,7 +455,7 @@ def locate(expected: tuple[float, float]) -> tuple[float, float, float] | None:
 	from vision_pick import observe
 
 	observe()
-	rgb, intrinsics, camera = capture()
+	rgb, intrinsics, camera = capture(pose)
 	found = find_blocks(rgb, intrinsics, camera, layers=(1, ))
 	near = [b for b in found if math.dist((b.x, b.y), expected) <= 0.08]
 	if not near:
@@ -403,7 +486,7 @@ def arm(arguments: dict) -> bool:
 
 def robot_arguments() -> dict:
 	"""지금 로봇 자세 (팔 좌표 변환용, 참값)."""
-	x, y, height, roll, pitch, yaw = robot_state()
+	x, y, height, roll, pitch, yaw = pose()
 	return {
 		'use_sim_time': 'true',
 		'use_odom': 'false',
@@ -471,7 +554,7 @@ def scan(walker: Walker, known: dict[str, Seen], wanted: int) -> None:
 			yaw = heading + math.pi + turn * 2 * math.pi / SCAN_TURNS
 			walker.go(spot, wrap(yaw), tolerance=0.05)
 			observe(SCAN_JOINTS)
-			rgb, intrinsics, camera = capture()
+			rgb, intrinsics, camera = capture(pose)
 			for x, y, yaw in coarse_blocks(rgb, intrinsics, camera):
 				if math.dist((x, y), tower[:2]) < TOWER_IGNORE:
 					continue
@@ -501,7 +584,7 @@ def fetch_and_place(
 	가져온 블록(과 카메라로 못 찾은 후보)은 known에서 뺀다.
 	"""
 	home = home_pose()
-	x, y, *_ = robot_state()
+	x, y, *_ = pose()
 	chosen = None
 	for key in sorted(known, key=lambda k: math.dist(known[k][:2], (x, y))):
 		blocked = obstacles(known, skip=key)
@@ -529,12 +612,14 @@ def fetch_and_place(
 		print('  카메라로 못 찾았다 — 후보에서 뺀다')
 		return ''
 	sx, sy, syaw = seen
-	# 파지 보조가 붙일 모델 = 추정 위치에 가장 가까운 참값 (시뮬 장치)
+	# 파지 보조가 붙일 모델 = 추정 위치에 가장 가까운 참값 (시뮬 장치).
+	# 추정은 작업 틀이라 로봇 기준으로 바꾼 뒤 참값 로봇 자세로 월드에 놓는다
 	poses = model_poses()
-	name = min(BLOCKS, key=lambda k: math.dist(poses[k][:2], (sx, sy)))
+	world = task_to_world((sx, sy))
+	name = min(BLOCKS, key=lambda k: math.dist(poses[k][:2], world))
 	print(
 		f'  카메라 추정 ({sx:.3f}, {sy:.3f}) — 참값 대비 '
-		f'{math.dist(poses[name][:2], (sx, sy)) * 1000:.1f} mm ({name})'
+		f'{math.dist(poses[name][:2], world) * 1000:.1f} mm ({name})'
 	)
 	arguments = {
 		**robot_arguments(),
@@ -550,10 +635,14 @@ def fetch_and_place(
 	# 탑으로: 탑 뒤 LEAD_IN에서 곧게 들어가 선다
 	if not walk_path(walker, home[:2], home[2], obstacles(known)):
 		return None
+	home = align_home(walker, home)
+	if home is None:
+		return None
+	truth = home_pose(truth=True)
 	x, y, *_, yaw = robot_state()
 	print(
-		f'  탑 앞 도착: {math.dist((x, y), home[:2]) * 1000:.1f} mm, '
-		f'{math.degrees(wrap(yaw - home[2])):+.1f}°'
+		f'  탑 앞 (참값): {math.dist((x, y), truth[:2]) * 1000:.1f} mm, '
+		f'{math.degrees(wrap(yaw - truth[2])):+.1f}°'
 	)
 	arguments = {
 		**robot_arguments(),
@@ -568,16 +657,31 @@ def fetch_and_place(
 	return name
 
 
-def run(first: int, last: int, mode: str) -> int:
+def use_pose(mode: str, walker: Walker) -> None:
+	"""자세 공급원을 고른다 (truth 참값 / odom 자체 추정)."""
+	POSE['mode'] = mode
+	if mode == 'odom':
+		walker.listen()
+		POSE['fn'] = walker.odom_state
+	else:
+		POSE['fn'] = robot_state
+
+
+def run(first: int, last: int, mode: str, pose_mode: str) -> int:
 	"""first~last번째를 주워 와 쌓는다. mode: camera(둘러보기) 또는 truth."""
 	moves = plan()
 	with open(SCATTER_FILE, encoding='utf-8') as file:
-		placed = set(json.load(file).get('placed', []))
+		data = json.load(file)
+	placed = set(data.get('placed', []))
+	if data.get('pose', 'truth') != pose_mode:
+		print(f'scatter 때 자세 공급원({data.get("pose")})과 다르다')
+		return 1
 	walker = Walker()
+	use_pose(pose_mode, walker)
 	known: dict[str, Seen] = {}
 	try:
 		home = home_pose()
-		x, y, *_ = robot_state()
+		x, y, *_ = pose()
 		if math.dist((x, y), home[:2]) < LEAD_IN / 2:
 			walker.go(behind(home), home[2], tolerance=0.03, sideways=True)
 		number = first
@@ -605,6 +709,65 @@ def run(first: int, last: int, mode: str) -> int:
 	return check() if last == len(moves) else 0
 
 
+def task_to_world(point: tuple[float, float]) -> tuple[float, float]:
+	"""작업 틀의 점 → 월드 (참값). 지금 로봇 기준으로 바꿔 참값 자세로 놓는다."""
+	if POSE['mode'] == 'truth':
+		return point
+	x, y, *_, yaw = pose()
+	dx, dy = point[0] - x, point[1] - y
+	ahead = math.cos(yaw) * dx + math.sin(yaw) * dy
+	left = -math.sin(yaw) * dx + math.cos(yaw) * dy
+	tx, ty, *_, tyaw = robot_state()
+	return to_world((ahead, left, 0.0), (tx, ty, tyaw))[:2]
+
+
+def align_home(
+	walker: Walker, home: tuple[float, float, float]
+) -> tuple[float, float, float] | None:
+	"""탑 앞에서 빨간 네모를 보고 탑 자리를 다시 잡아 그 앞에 선다.
+
+	자체 추정(odom)은 걸을수록 흐른다. 네모가 보이는 자리(관찰 자세)에서 네모의
+	중심·방향을 재어 작업 틀의 탑 앞 자리를 고치고, 그 자리로 다시 걷는다.
+	참값 모드에선 하지 않는다. **자체 추정 모드는 아직 통과 못 했다** (실험-0015).
+	"""
+	from block_finder import capture, square_pose
+	from vision_pick import observe
+
+	if POSE['mode'] == 'truth':  # 참값이면 고칠 것이 없다 (검증된 흐름 그대로)
+		return home
+	for _ in range(ALIGN_TRIES):
+		observe()
+		rgb, intrinsics, camera = capture(pose)
+		square = square_pose(rgb, intrinsics, camera, home[2] + TOWER_YAW)
+		if square is None:
+			print('  빨간 네모를 못 찾았다')
+			return None
+		sx, sy, syaw = square
+		yaw = syaw - TOWER_YAW
+		seen = (
+			sx - math.cos(yaw) * TOWER_CENTER[0] +
+			math.sin(yaw) * TOWER_CENTER[1],
+			sy - math.sin(yaw) * TOWER_CENTER[0] -
+			math.cos(yaw) * TOWER_CENTER[1], yaw
+		)
+		shift = math.dist(seen[:2], home[:2])
+		turn = wrap(seen[2] - home[2])
+		print(
+			f'  네모로 본 탑 앞: {shift * 1000:.1f} mm, '
+			f'{math.degrees(turn):+.2f}° 어긋남'
+		)
+		home = seen
+		save_home(home)
+		x, y, *_, heading = pose()
+		if (
+			math.dist((x, y), home[:2]) < ALIGN_XY and
+			abs(wrap(heading - home[2])) < ALIGN_YAW
+		):
+			return home
+		walker.go(home[:2], home[2], tolerance=ALIGN_XY / 2, sideways=True)
+	return home
+
+
 def behind(pose: tuple[float, float, float]) -> tuple[float, float]:
 	"""pose 뒤 LEAD_IN (곧게 들어가기 시작하는 곳)."""
 	return (
@@ -628,7 +791,7 @@ def check() -> int:
 	with open(SCATTER_FILE, encoding='utf-8') as file:
 		slots = json.load(file).get('slots', {})
 	poses = model_poses()
-	home = home_pose()
+	home = home_pose(truth=True)
 	has_failed = False
 	for number, move in enumerate(plan(), start=1):
 		name = slots.get(str(number))
@@ -698,12 +861,23 @@ def main(argv: list[str] | None = None) -> int:
 		default='camera',
 		help='블록을 어떻게 찾나 (truth는 시뮬 참값 — 비교용)'
 	)
+	parser.add_argument(
+		'--pose',
+		choices=('truth', 'odom'),
+		default='truth',
+		help='로봇 자세: truth 시뮬 참값, odom 자체 추정(EKF, 탑 앞에서 네모로 고침)'
+	)
 	args = parser.parse_args(argv)
 	if args.command == 'scatter':
-		return scatter(args.seed)
+		walker = Walker()
+		use_pose(args.pose, walker)
+		try:
+			return scatter(args.seed)
+		finally:
+			walker.close()
 	if args.command == 'run':
 		first, last = map(int, args.moves.split('-'))
-		return run(first, last, args.scan)
+		return run(first, last, args.scan, args.pose)
 	return check()
 
 
