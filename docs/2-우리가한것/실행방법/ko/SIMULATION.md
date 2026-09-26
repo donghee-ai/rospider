@@ -3,7 +3,7 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-09-26
+updated: 2026-09-27
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013]
 ---
@@ -294,6 +294,7 @@ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.2}}'
 | --- | --- | --- | --- |
 | `cycle_seconds` | 1.6 | 느리고 안정 | 빨라지지만 **1.0에서 넘어졌다** (막힌 곳 25번) |
 | `max_step_mm` | 120 | 보폭이 커져 빨라짐. 너무 크면 IK 도달 불가 | 안전하지만 느려짐 |
+| 121 | rf2o를 뺀 뒤 어떤 시뮬에선 방향이 일정하게 −0.09°/s로 흐른다 (27분에 −144°) | `imu_lowpass_node`가 "최근 100개가 **모든 축**에서 0.004 rad/s 안"일 때만 자이로 편향을 잡는데, 그 시뮬은 선 채로 x축만 0.025 rad/s 폭으로 흔들려 끝내 못 잡았다. rf2o가 섞여 있을 땐 일부 가려졌다 | 축마다 따로 잡는다 — z는 시작 직후 잡히고, 3분에 1.5° 안 |
 | `step_length_mm_per_mps` | 700 | 같은 명령에 보폭이 커짐 | 작아짐 |
 
 **공식 IK와 URDF는 25mm 어긋난다.** `tools/calibrate_signs.py`로 맞춰 보면 부호는 그대로
@@ -739,8 +740,13 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 | 111 | 바닥에서 집은 블록의 끝을 쥐는 옮기기에서 블록이 탑 9 cm 옆에 놓인다 | 끝 쥐는 자리를 되풀이 계산하는 동안 어깨각이 바뀌어 손목 ±90° 접기가 뒤집혔다 → 반대 끝을 쥠 | 집기·놓기 그리퍼 yaw를 먼저 정하고 손목을 접지 않는다 (`arm_pick_node.end_grip`) |
 | 112 | 다시 띄울 때마다 AMCL 위치가 엉망이 된다 | 끄는 스크립트가 AMCL·지도·상태 추정 노드를 끄지 않아 AMCL이 6개까지 쌓여 map TF를 여럿이 냈다 | `show_jenga.sh stop`이 모두 끈다. `ros2 node list | sort | uniq -c`로 겹침 확인 |
 | 113 | TF로 읽은 map 자세가 몇 초씩 멈췄다 튄다 | `lookup_transform('map', 'base_footprint', Time())`은 두 변환이 **함께 있는 가장 최근 시각** — AMCL이 드물게 낸 map→odom 시각이다 | map→odom과 최신 odom을 따로 읽어 곱한다 |
-| 114 | IMU로 읽은 몸 기울기가 롤·피치가 바뀌어 나온다 | IMU가 몸통에 yaw −90° 돌려 달려 있다 (공식 URDF imu_link) | 장착 yaw를 되돌린 뒤 롤·피치를 푼다 (`scatter_task.base_tilt`) |
+| 114 | IMU로 읽은 몸 기울기가 롤·피치가 바뀌어 나온다 | IMU가 몸통에 yaw −90° 돌려 달려 있다 (공식 URDF imu_link) | 장착 yaw를 되돌린 뒤 롤·피치를 푼다. 걷고 나면 madgwick 기울기가 0.6°쯤 흘러, 서 있을 때 가속도 평균으로 잰다 (`scatter_task.accel_tilt`, 참값과 0.05° 안) |
 | 115 | 작업 자세로 걸으면 odom이 거리를 0.78배로 센다 | 다리 오도메트리 미끄러짐 배율(0.68·0.51)을 기본 자세에서만 쟀다 | 자세마다 배율을 바꾼다 — 작업 자세 0.87·0.59 (`jenga_task.set_work_stance`) |
+| 116 | 들고 온 블록이 기울거나 떨어지고, 놓을 때 아래층이 밀린다 | 시험 스크립트의 `kill %1`이 gazebo launch를 꺼 파지 보조 브리지(`grasp_bridge`)가 사라졌다 — 붙이기 메시지가 받는 쪽 없이 버려져 블록이 손가락 마찰로만 들렸다 | 스크립트에서 `kill %1`을 뺐다. `arm_pick_node.attach()`는 받는 쪽이 없으면 실패로 끝낸다 |
+| 117 | 로봇 다리 사이에 블록이 박힌 채 걷는다 | 탑에 걸어 들어갔다: 오래 다녀오면 odom의 탑 자리가 20 cm 넘게 흘렀고, 길 찾기가 좁은 틈을 위해 장애물을 줄일 때 탑까지 줄였고, 시각 서보 걸음은 길 찾기 없이 걸었다. DART는 박힌 물체를 1 mm/s로만 밀어내 한번 박히면 그대로 남는다 | 탑 금지 구역 0.40 m는 줄이지 않는다. 서보 걸음마다 금지 구역을 본다. 탑 0.7 m 앞에서 탑을 다시 보고 들어간다 |
+| 118 | 탑이 선 뒤 멀리서 본 빨간 네모가 20~45 cm·25° 틀린다 | 쌓인 탑이 네모의 먼 쪽 띠를 가린다 | 탑이 섰으면 멀리서는 탑(나무 덩어리)으로 위치만 고치고, 네모는 탑 앞 가까이서만 쓴다 |
+| 119 | 자체 추정으로 한 번 다녀오면 탑 앞에서 방향이 늘 +5~9° 틀어져 있다 | EKF가 rf2o의 yaw rate를 섞었다. rf2o는 제자리 회전에서 −379°를 −115~−196°로 센다 (자이로 적분은 0.2° 안) — /odom 자세가 −360° 한 바퀴에 14° 덜 돌았다 | `ekf_legged.yaml`에서 rf2o 입력을 끄고 회전은 자이로만 (자이로 편향은 `imu_lowpass_node`가 멈춰 있을 때 뺀다). 한 바퀴 오차 0.01~0.18° |
+| 120 | 마지막 블록을 둘러봐도 못 찾고 멈춘다 | 헛걸음한 자리를 기억해 둘러보기에서 빼는데, 그 헛걸음이 사실 진짜 블록을 다가가다 멀리 보기에서 놓친 것이었다 — 기억이 그 블록을 끝까지 가렸다 | 한 번 본 블록을 다가가다 놓치면 마지막으로 본 자리로 가서 관찰 자세로 본다. 둘러봐 아무것도 없으면 헛걸음 자리 후보도 다시 넣는다 |
 
 ---
 

@@ -3,7 +3,7 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-09-26
+updated: 2026-09-27
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013]
 ---
@@ -295,6 +295,7 @@ speed: the feet slip. The knobs live in `config/gait.yaml`.
 | --- | --- | --- | --- |
 | `cycle_seconds` | 1.6 | slower, more stable | faster, but **it fell over at 1.0** (pitfall 25) |
 | `max_step_mm` | 120 | longer stride, faster; too long and IK cannot reach | safer but slower |
+| 121 | After dropping rf2o, in some sims the heading drifts steadily at −0.09°/s (−144° in 27 min) | `imu_lowpass_node` took the gyro bias only when "the last 100 samples lie within 0.004 rad/s on **all axes**", and in that sim only the x axis kept wobbling with a 0.025 rad/s spread while standing, so the bias was never taken. With rf2o fused this was partly hidden | Take the bias per axis — z is taken right after start, drift under 1.5° in 3 min |
 | `step_length_mm_per_mps` | 700 | bigger stride per command | smaller |
 
 **The official IK and the URDF disagree by 25 mm.** `tools/calibrate_signs.py` shows the signs map
@@ -750,8 +751,13 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 111 | In an end-grip move of a block picked off the floor, the block lands 9 cm beside the tower | While the end-grip point was being iterated, the shoulder angle changed and the ±90° wrist fold flipped, so the other end was gripped | Fix the gripper yaw for pick and place first and do not fold the wrist (`arm_pick_node.end_grip`) |
 | 112 | AMCL pose goes haywire after every relaunch | The stop script did not kill AMCL, map server or state estimation, so up to 6 AMCL instances published map TF | `show_jenga.sh stop` kills them all. Check with `ros2 node list | sort | uniq -c` |
 | 113 | The map pose read from TF freezes for seconds and then jumps | `lookup_transform('map', 'base_footprint', Time())` returns the **latest common time**, i.e. when AMCL last published map→odom | Read map→odom and the latest odom separately and compose them |
-| 114 | Body roll and pitch from the IMU come out swapped | The IMU is mounted with yaw −90° on the body (official URDF imu_link) | Undo the mounting yaw before extracting roll and pitch (`scatter_task.base_tilt`) |
+| 114 | Body roll and pitch from the IMU come out swapped | The IMU is mounted with yaw −90° on the body (official URDF imu_link) | Undo the mounting yaw before extracting roll and pitch. The madgwick tilt drifts about 0.6° after walking, so measure it from the averaged accelerometer while standing (`scatter_task.accel_tilt`, within 0.05° of truth) |
 | 115 | In the work stance, odometry counts only 0.78× the distance | The leg-odometry slip scales (0.68, 0.51) were measured in the default stance only | Switch the scales with the stance — 0.87 and 0.59 for the work stance (`jenga_task.set_work_stance`) |
+| 116 | A carried block tilts or drops, and placing it pushes the layer below | The test script's `kill %1` stopped the gazebo launch, so the grasp-assist bridge (`grasp_bridge`) was gone — attach messages were dropped with no receiver and the block was held by finger friction only | Removed `kill %1` from the script. `arm_pick_node.attach()` now fails when nothing receives the message |
+| 117 | The robot walks with a block stuck between its legs | It walked into the tower: after a long trip the odom tower position drifted more than 20 cm, the path planner shrank obstacles for narrow gaps including the tower, and visual-servo steps walked without planning. DART pushes an embedded body out at only 1 mm/s, so it stays stuck | Never shrink the 0.40 m tower keep-out. Check the keep-out at every servo step. Re-check the tower from 0.7 m before walking in |
+| 118 | Once the tower stands, the red square seen from afar is 20–45 cm and 25° off | The stacked tower hides the far strip of the square | With a tower standing, correct only the position from the tower (wood blob) from afar; use the square only close to the tower |
+| 119 | After each self-localized trip the heading at the tower is always +5–9° off | The EKF fused the rf2o yaw rate. rf2o counts −379° of in-place turning as −115 to −196° (the gyro integral is within 0.2°), so the /odom pose turned 14° short per −360° | Disable the rf2o input in `ekf_legged.yaml` and take turning from the gyro only (`imu_lowpass_node` removes the gyro bias while standing). Error per full turn 0.01–0.18° |
+| 120 | The last block is never found by the scan, and the run stops | Places where an approach found nothing are remembered and skipped in the scan, but that miss was a real block lost by the far view during the approach — the memory hid it for good | When a block seen once is lost during the approach, walk to where it was last seen and look in the observe pose. If a scan finds nothing, add the candidates near miss spots back |
 
 ---
 
