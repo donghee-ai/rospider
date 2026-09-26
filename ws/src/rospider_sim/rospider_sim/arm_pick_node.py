@@ -204,6 +204,8 @@ class ArmPickNode(Node):
 				('grip_offset', 0.0),
 				('tip_pitch', math.pi),  # 손끝 방향. π면 똑바로 아래
 				('move_seconds', 2.5),
+				# 단계 사이 더 기다리는 시간 (팔이 도착한 뒤 흔들림, s)
+				('step_pause', 0.5),
 				# /odom이 없거나 믿기 어려울 때 로봇 위치를 직접 준다
 				('robot_xy', [0.0, 0.0]),
 				('robot_yaw', 0.0),  # 로봇이 보는 방향 (rad, 월드)
@@ -250,6 +252,7 @@ class ArmPickNode(Node):
 		self._grip_offset = param('grip_offset').value
 		self._pitch = param('tip_pitch').value
 		self._seconds = param('move_seconds').value
+		self._pause = param('step_pause').value
 		self._base_height = param('base_height').value
 		self._yaw_in = param('target_yaw').value
 		self._yaw_out = param('place_yaw').value
@@ -377,14 +380,27 @@ class ArmPickNode(Node):
 		message.points = [point]
 		self._grip_pub.publish(message)
 
-	def attach(self, is_on: bool) -> None:
-		"""파지 보조를 붙이거나(True) 푼다(False)."""
+	def attach(self, is_on: bool) -> bool:
+		"""파지 보조를 붙이거나(True) 푼다(False). 받는 쪽이 없으면 False."""
 		if not self._grasp_model or self._grasp_model not in self._assist:
-			return
+			return True
 		pub = self._assist[self._grasp_model][0 if is_on else 1]
+		# 받는 쪽(ros_gz 브리지)이 붙은 걸 확인하고 보낸다. 안 붙은 채 보내면
+		# 메시지가 사라져 블록이 마찰로만 들렸다 — 팔을 크게 움직이자 기울거나
+		# 공중에서 빠졌다 (실험-0015)
+		for _ in range(50):
+			if pub.get_subscription_count() > 0:
+				break
+			self.wait(0.1)
+		else:
+			# 브리지가 없으면 블록이 마찰로만 들려 팔을 크게 움직일 때 기울거나
+			# 빠졌다 — 시험 스크립트가 launch를 죽여 브리지가 사라졌던 적이 있다
+			self.get_logger().error('파지 보조 브리지(grasp_bridge)가 없다')
+			return False
 		for _ in range(3):  # 브리지가 늦게 붙어도 받도록 몇 번 보낸다
 			pub.publish(Empty())
 			self.wait(0.1)
+		return True
 
 	def release_all(self) -> None:
 		"""파지 보조를 전부 푼다. 플러그인은 붙은 채로 시작한다."""
@@ -418,7 +434,7 @@ class ArmPickNode(Node):
 		    13단계를 모두 마쳤으면 True.
 		"""
 		# 로봇 위치를 알아야 팔 기준 좌표를 만든다. /odom이 없으면 고정값
-		self.wait(2.0)
+		self.wait(1.0)  # /clock·관절 상태를 받을 때까지
 		if self._stage != 'place':  # 'place'는 든 블록을 붙인 채로 시작한다
 			self.release_all()
 		robot_pose = self._robot_pose or self._fixed_pose
@@ -468,8 +484,7 @@ class ArmPickNode(Node):
 			self.wait(1.5)
 			if not self.is_holding():
 				return False
-			self.attach(True)
-			return True
+			return self.attach(True)
 
 		def release() -> bool:
 			self.attach(False)
@@ -517,7 +532,7 @@ class ArmPickNode(Node):
 			if not action():
 				self.get_logger().error(f'{name}에서 실패. 중단')
 				return False
-			self.wait(self._seconds + 0.5)
+			self.wait(self._seconds + self._pause)
 		self.get_logger().info('완료')
 		return True
 
