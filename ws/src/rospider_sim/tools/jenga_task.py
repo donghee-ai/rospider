@@ -94,6 +94,10 @@ WORK_STANCE_MM: Final = (
 	0.0, -183.535, -70.0,
 	100.0, -200.0, -70.0,
 )
+# 작업 자세의 다리 오도메트리 미끄러짐 배율 (앞뒤, 옆). 기본 자세 값(0.68, 0.51)을
+# 쓰면 odom이 실제 거리의 0.78·0.86배만 셌다 (시뮬 참값 대비, 12 s씩 앞뒤·옆 걷기).
+# 0.68 / 0.78 = 0.87, 0.51 / 0.86 = 0.59. 실기체는 다시 잰다
+WORK_ODOM_SCALE: Final = (0.87, 0.59)
 LAYERS: Final[int] = 3
 # 판정 허용 오차
 TOLERANCE_XY: Final[float] = 0.005
@@ -298,16 +302,21 @@ def saved_layout() -> Pose:
 
 
 def set_work_stance() -> None:
-	"""보행 노드에 작업 자세를 준다. 다리를 하나씩 옮기니 기다린다."""
+	"""보행 노드에 작업 자세를 준다. 다리를 하나씩 옮기니 기다린다.
+
+	다리 오도메트리 미끄러짐 배율도 이 자세에서 잰 값으로 바꾼다.
+	"""
 	stance = ', '.join(map(str, WORK_STANCE_MM))
-	subprocess.run(
-		[
-			'ros2', 'param', 'set', '/gait_node', 'stance_feet_mm',
-			f'[{stance}]'
-		],
-		check=True,
-		capture_output=True
-	)
+	for name, value in (
+		('stance_feet_mm', f'[{stance}]'),
+		('odom_scale_x', str(WORK_ODOM_SCALE[0])),
+		('odom_scale_y', str(WORK_ODOM_SCALE[1])),
+	):
+		subprocess.run(
+			['ros2', 'param', 'set', '/gait_node', name, value],
+			check=True,
+			capture_output=True
+		)
 	time.sleep(4.0)  # 앞다리 둘 × 1 s + 흔들림 가라앉기
 
 
