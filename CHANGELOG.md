@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- 확인한 사실: 공식 URDF의 IMU가 몸통에 yaw −90°로 달림, 카메라 링크 원점이 하우징 메시 안 (x +5.8 mm까지) — 파일을 열어 확인
 - 흩뿌린 젠가 `tools/scatter_task.py`: 팔 카메라 둘러보기(`block_finder.coarse_blocks`) → 격자 A* → 다시 찾아 집기(`arm_pick_node stage:=pick`) → 탑으로 와 놓기(`stage:=place`). 로봇 자세 참값으로 9개 통과 (실험-0015). `--pose odom`(자체 추정 + 빨간 네모 `square_pose`)은 **아직 통과 못 함**
 - 험지 시험장에 계단 오르내리기(한 단 30·40·50 mm × 3)·울퉁불퉁한 바닥(0~20·35·50 mm) 줄 (`tools/terrain_lanes.py`), `terrain_test.py --heading-gain`(방향 붙들기) — 붙들면 모든 줄 통과, 열린 루프는 내려오며 방향이 돌아 30 mm 계단 실패 (실험-0014)
 - `tools/finger_boxes.py`: 바깥 손가락 충돌을 원본 메시에 맞춘 상자 16 + 원기둥 2로 (`config/finger_boxes.yaml`, 쥐는 면 0.23 mm 안). `make_sim_urdf.py --finger-mesh`로 원본 비교 — 접촉점 250 → 4~5, 실시간 계수 0.27 → 1.0 (실험-0013)

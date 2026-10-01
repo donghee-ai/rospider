@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-01
 tags: [simulation, mujoco, gazebo, isaac-sim, teleop]
-related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation]
+related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation, exp-0015]
 ---
 
 # rospider_sim

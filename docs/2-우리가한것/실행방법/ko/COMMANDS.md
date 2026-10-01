@@ -3,9 +3,9 @@ id: guide-commands-ko
 title: 시뮬레이터별 명령어
 type: guide
 status: active
-updated: 2026-09-25
+updated: 2026-10-01
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
-related: [index-howto, guide-commands-en, guide-simulation-ko, exp-0003, exp-0004, exp-0005, exp-0006]
+related: [index-howto, guide-commands-en, guide-simulation-ko, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-ko]
 ---
 
 # 시뮬레이터별 명령어

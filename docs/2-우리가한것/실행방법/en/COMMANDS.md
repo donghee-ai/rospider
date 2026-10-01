@@ -3,9 +3,9 @@ id: guide-commands-en
 title: Commands per simulator
 type: guide
 status: active
-updated: 2026-09-25
+updated: 2026-10-01
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
-related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006]
+related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-en]
 ---
 
 # Commands per simulator
