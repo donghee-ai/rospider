@@ -1023,17 +1023,20 @@ def fetch_and_place(
 		):
 			return None
 		home_local = change_frame(home, pose, local)
-		with open(SCATTER_FILE, encoding='utf-8') as file:
-			stacked = len(json.load(file).get('slots', {}))
-		if stacked:  # 들어가기 직전 한 번 더 (0.64 m 앞) — 탑이 섰으면 탑으로
-			seen = tower_seen(home_local, stacked)
-		else:
-			seen = look_far(
-				home_local[:2], 'square', home_local[2], holding=True,
-				search_deg=RECHECK_SEARCH_DEG
-			)
-		if seen is not None:
-			home_local = seen
+		# 0.7 m에서 못 봤을 때만 들어가기 직전(0.64 m 앞)에 다시 본다 — 거리가
+		# 거의 같아 둘 다 보면 한 번은 헛수고였다. 마지막은 탑 앞 네모로 맞춘다
+		if fixed is None:
+			with open(SCATTER_FILE, encoding='utf-8') as file:
+				stacked = len(json.load(file).get('slots', {}))
+			if stacked:  # 탑이 섰으면 탑으로
+				seen = tower_seen(home_local, stacked)
+			else:
+				seen = look_far(
+					home_local[:2], 'square', home_local[2], holding=True,
+					search_deg=RECHECK_SEARCH_DEG
+				)
+			if seen is not None:
+				home_local = seen
 		walker.go(home_local[:2], home_local[2], source=local)
 	tick('걷기(탑)')
 	home = align_home(walker, home_local)
