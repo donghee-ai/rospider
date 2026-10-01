@@ -137,8 +137,10 @@ class ArmPickNode(Node):
 	후퇴 → 안전 높이. 옆으로 옮기는 건 안전 높이에서만 한다.
 	"""
 
-	def __init__(self) -> None:
-		super().__init__(NODE_NAME)
+	def __init__(self, **kwargs) -> None:
+		# kwargs: Node 인자 (context, parameter_overrides) — 한 번 띄워 두고
+		# 여러 번 부르는 쪽(scatter_task)이 쓴다
+		super().__init__(NODE_NAME, **kwargs)
 
 		# ── 1) 파라미터 ──
 		self.declare_parameters(
@@ -231,8 +233,48 @@ class ArmPickNode(Node):
 				# 'pick'일 때 놓을 때의 로봇 자세 (x, y, yaw) — 손끝각과 쥐는
 				# 쪽을 놓는 자세 기준으로 정한다. 비우면 지금 자세
 				('place_robot', [0.0]),
+				# run() 시작 때 /clock·관절 상태를 받으며 기다리는 시간 (s). 띄워
+				# 둔 노드는 이미 받고 있어 짧게 줘도 된다
+				('start_wait', 1.0),
 			]
 		)
+		self.load_parameters()
+		is_odom_used = self.get_parameter('use_odom').value
+
+		# ── 2) 상태 ──
+		self._robot_pose: tuple[float, float, float] | None = None
+		self._joints: dict[str, float] = {}
+
+		# ── 3) Pub / Sub ──
+		self._arm_pub = self.create_publisher(
+			JointTrajectory, TOPIC_ARM_TRAJECTORY, 10
+		)
+		self._grip_pub = self.create_publisher(
+			JointTrajectory, TOPIC_GRIPPER_TRAJECTORY, 10
+		)
+		self._assist = {}
+		for model in self.get_parameter('all_models').value:
+			self._assist[model] = (
+				self.create_publisher(
+					Empty, TOPIC_ATTACH.format(model=model), 10
+				),
+				self.create_publisher(
+					Empty, TOPIC_DETACH.format(model=model), 10
+				)
+			)
+		self._joint_sub = self.create_subscription(
+			JointState, TOPIC_JOINT_STATES, self.joint_states_callback, 10
+		)
+		if is_odom_used:
+			self._odom_sub = self.create_subscription(
+				Odometry, TOPIC_ODOM, self.odom_callback, 10
+			)
+
+	def load_parameters(self) -> None:
+		"""한 번 옮기기에 쓸 파라미터를 읽는다 (띄워 둔 노드는 매번 다시).
+
+		all_models·use_odom은 띄울 때만 본다 (구독·발행을 만든다).
+		"""
 		param = self.get_parameter
 		self._approach = param('approach_height').value
 		self._safe = param('safe_height').value
@@ -262,36 +304,7 @@ class ArmPickNode(Node):
 		self._stage = param('stage').value
 		place_robot = list(param('place_robot').value)
 		self._place_robot = place_robot if len(place_robot) == 3 else None
-		is_odom_used = param('use_odom').value
-
-		# ── 2) 상태 ──
-		self._robot_pose: tuple[float, float, float] | None = None
-		self._joints: dict[str, float] = {}
-
-		# ── 3) Pub / Sub ──
-		self._arm_pub = self.create_publisher(
-			JointTrajectory, TOPIC_ARM_TRAJECTORY, 10
-		)
-		self._grip_pub = self.create_publisher(
-			JointTrajectory, TOPIC_GRIPPER_TRAJECTORY, 10
-		)
-		self._assist = {}
-		for model in param('all_models').value:
-			self._assist[model] = (
-				self.create_publisher(
-					Empty, TOPIC_ATTACH.format(model=model), 10
-				),
-				self.create_publisher(
-					Empty, TOPIC_DETACH.format(model=model), 10
-				)
-			)
-		self._joint_sub = self.create_subscription(
-			JointState, TOPIC_JOINT_STATES, self.joint_states_callback, 10
-		)
-		if is_odom_used:
-			self._odom_sub = self.create_subscription(
-				Odometry, TOPIC_ODOM, self.odom_callback, 10
-			)
+		self._start_wait = param('start_wait').value
 
 	def odom_callback(self, msg: Odometry) -> None:
 		"""로봇 위치·방향(x, y, yaw)을 저장한다."""
@@ -417,11 +430,13 @@ class ArmPickNode(Node):
 		전에 다음 단계로 넘어가 빈손을 쥐었다. 실기체에선 시뮬 시계가 없어 벽시계와 같다.
 		"""
 		clock = self.get_clock()
+		# 자기 실행기가 있으면(띄워 둔 노드는 따로 context) 그것으로 돌린다
+		executor = self.executor
 		while clock.now().nanoseconds == 0:  # /clock을 아직 못 받음
-			rclpy.spin_once(self, timeout_sec=0.05)
+			rclpy.spin_once(self, executor=executor, timeout_sec=0.05)
 		end = clock.now().nanoseconds + int(seconds * 1e9)
 		while clock.now().nanoseconds < end:
-			rclpy.spin_once(self, timeout_sec=0.05)
+			rclpy.spin_once(self, executor=executor, timeout_sec=0.05)
 
 	def run(self, target: Sequence[float], place: Sequence[float]) -> bool:
 		"""블록 하나를 집어 옮긴다.
@@ -434,7 +449,7 @@ class ArmPickNode(Node):
 		    13단계를 모두 마쳤으면 True.
 		"""
 		# 로봇 위치를 알아야 팔 기준 좌표를 만든다. /odom이 없으면 고정값
-		self.wait(1.0)  # /clock·관절 상태를 받을 때까지
+		self.wait(self._start_wait)  # /clock·관절 상태를 받을 때까지
 		if self._stage != 'place':  # 'place'는 든 블록을 붙인 채로 시작한다
 			self.release_all()
 		robot_pose = self._robot_pose or self._fixed_pose
