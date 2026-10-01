@@ -490,10 +490,12 @@ ros2 run rospider_sim teleop_wasd_node
 | `imu_filter_madgwick` → `/imu` | 같은 노드, 같은 파라미터 |
 | `rf2o` + `ekf_node` → `/odom` | 같음 |
 
-`imu_calib` 한 단계만 빠진다. 실기체 IMU의 **편향을 보정**하는 단계라 시뮬에는 보정할 것이 없다.
+`imu_calib`(실기체 IMU **편향 보정**) 자리는 시뮬 전용 `imu_lowpass_node`가 맡는다 — gz IMU에도
+자이로 편향이 있어, 멈춰 있을 때 축마다 평균을 잡아 뺀다 (막힌 곳 99·121).
 
-**EKF가 믿는 것**: rf2o의 vx·vyaw, IMU의 yaw·vyaw. 그게 전부다. **다리 오도메트리는 없다** —
-여섯 다리가 얼마나 밀어냈는지는 상태 추정에 안 들어간다. 공식도 마찬가지다.
+**EKF가 믿는 것** — 공식 `ekf.yaml`: rf2o의 vx·vyaw, IMU의 yaw·vyaw뿐이고 **다리 오도메트리는 없다**.
+기본으로 겹쳐 쓰는 `ekf_legged.yaml`(`legged_ekf:=true`): 전진·옆 속도는 다리 오도메트리(`/odom_gait`),
+회전은 **자이로 yaw rate만**. rf2o는 회전 중 전진 속도와 회전율을 둘 다 틀리게 내서 입력을 껐다 (막힌 곳 95·119).
 
 ### 준비
 

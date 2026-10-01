@@ -501,10 +501,12 @@ The structure is the official one — what the official `driver/controller` does
 | `imu_filter_madgwick` → `/imu` | same node, same parameters |
 | `rf2o` + `ekf_node` → `/odom` | same |
 
-Only `imu_calib` is missing: it corrects the **bias of the real IMU**, and there is no bias to correct in simulation.
+The sim-only `imu_lowpass_node` takes the place of `imu_calib` (the real IMU's **bias correction**) — the gz IMU
+has a gyro bias too, so the node averages each axis while standing still and subtracts it (pitfalls 99 and 121).
 
-**What the EKF trusts**: rf2o's vx and vyaw, the IMU's yaw and vyaw. That is all.
-**There is no leg odometry** — how far the six legs pushed never enters the estimate. Same as the official.
+**What the EKF trusts** — official `ekf.yaml`: rf2o's vx and vyaw and the IMU's yaw and vyaw only; **no leg odometry**.
+The default overlay `ekf_legged.yaml` (`legged_ekf:=true`): forward and sideways speed from leg odometry (`/odom_gait`),
+turning from the **gyro yaw rate only**. rf2o gets both forward speed and turn rate wrong while turning, so its input is off (pitfalls 95 and 119).
 
 ### Preparation
 

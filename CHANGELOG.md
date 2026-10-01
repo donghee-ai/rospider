@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-09-27
+updated: 2026-10-01
 tags: [changelog, ledger]
 related: [doc-rules]
 ---
@@ -139,6 +139,9 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- 흩뿌린 젠가(참값 없음) 9/9 20.1 → 19.3분: 탑 0.7 m 앞에서 탑을 봤으면 진입점에서 다시 보지 않는다, 팔 노드를 한 번 띄워 계속 쓴다 (실험-0015)
+- `arm_pick_node`: 파라미터 읽기를 `load_parameters()`로 떼어 띄워 둔 노드가 매번 다시 읽는다, 시작 대기 `start_wait`(기본 1.0 s), 다른 context의 실행기로도 돈다. `ros2 run`으로 한 번 쓰는 방식은 그대로
+- 멀리 갈 때 제자리에서 먼저 돌지 않고 걸으며 동시에 돈다 (`scatter_task.Walker.go`) — 0.8 m + 180°가 21.5 → 16 s
 - `ekf_legged.yaml`: rf2o 회전율을 뺐다 — 회전은 자이로만. rf2o가 제자리 회전을 −379°에 −115~−196°로 세어 /odom이 한 바퀴에 14° 덜 돌았다 (막힌 곳 119)
 - 그리퍼 손가락 관절(`*_out_joint`) 힘 상한 0.59 → 5 N·m (평행사변형 구조 흉내), 젠가 블록 16 → 13 g (나무 밀도 추정), 젠가 집는 높이 19 → 24 mm·닫는 명령 −0.25 → −0.235 (실험-0013)
 - 이슈-0003 해결로 닫음. Fortress의 DART 판을 6.13 → 6.12.1로 바로잡음
