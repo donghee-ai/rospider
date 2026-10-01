@@ -3,7 +3,7 @@ id: pkg-sim
 title: rospider_sim
 type: package
 status: active
-updated: 2026-09-25
+updated: 2026-10-01
 tags: [simulation, mujoco, gazebo, isaac-sim, teleop]
 related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation]
 ---
@@ -21,7 +21,7 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 | `gait_node` | 삼각보행. `/cmd_vel` → 다리 18축 궤적. IK는 공식 `kinematics.so`(ARM64 IK 서버) |
 | `teleop_wasd_node` | WASD 키보드 → `/cmd_vel` |
 | `arm_pick_node` | 블록 하나를 집어 옮긴다 (13단계, 옆 이동은 안전 높이에서, 선택으로 밀어 붙이기). IK는 `arm_ik.py` (해석해 + URDF 순기구학 보정) |
-| `imu_lowpass_node` | 시뮬 전용. gz IMU 250 Hz를 5개씩 평균해 `/imu_corrected` 50 Hz (실기체 IMU 칩처럼) |
+| `imu_lowpass_node` | 시뮬 전용. gz IMU 250 Hz를 5개씩 평균해 `/imu_corrected` 50 Hz (실기체 IMU 칩처럼). 멈춰 있을 때 자이로 편향을 축마다 잡아 뺀다 (실기체 `imu_calib` 자리) |
 
 ### gait_node
 
@@ -74,13 +74,21 @@ ros2 param set /gait_node stance_feet_mm "[100.0, 200.0, -70.0, 0.0, 183.535, -7
 | `push`, `push_from`, `push_to`, `push_height` | false, —, —, 0.012 | 놓은 뒤 밀기. 미는 **손가락 면**의 시작·끝 (월드) |
 | `grasp_model`, `all_models` | `jenga_1`, `jenga_0~8` | 파지 보조 대상 |
 | `use_sim_time` | false | 켜면 단계 사이를 시뮬 시계로 기다린다 (Gazebo에서 켤 것 — [이슈-0003](../../../docs/5-막힌것/이슈-0003-손가락-접촉이-시뮬을-느리게.md)) |
+| `stage` | `all` | `pick`은 집어 들고 멈춘다, `place`는 든 채로 시작해 놓는다 (들고 걸어가려고 나눈다) |
+| `place_robot` | [0.0] | `pick`일 때 놓을 때의 로봇 자세 (x, y, yaw) — 손끝각·쥐는 쪽을 그 자세 기준으로 |
+| `move_seconds`, `step_pause` | 2.5, 0.5 | 팔 한 동작 시간, 동작 사이 더 기다리는 시간 (s) |
+| `start_wait` | 1.0 | `run()` 시작 때 `/clock`·관절 상태를 받으며 기다리는 시간 (s) |
+
+`ros2 run`으로 한 번 쓰고 끝내도 되고, 한 번 띄워 두고 계속 써도 된다: 파라미터를 바꾼 뒤
+`load_parameters()` → `run(target, place)`. `all_models`·`use_odom`은 띄울 때만 본다.
+`tools/scatter_task.py`의 `arm()`이 이렇게 쓴다 (매번 기본값 + 이번 인자로 전부 다시 써서 이전 값이 남지 않게).
 
 ## 런치
 
 | 파일 | 올리는 것 |
 | --- | --- |
 | `gazebo.launch.py` | Gazebo(Fortress) + 로봇 스폰 + 센서·파지 브리지 + 컨트롤러 4개 |
-| `localization.launch.py` | 라이다 필터 → rf2o + IMU 필터 → EKF → `/odom` (실기체와 같은 체인) |
+| `localization.launch.py` | 라이다 필터 → rf2o + IMU 필터 → EKF → `/odom` (실기체와 같은 체인. 기본 `ekf_legged.yaml`은 rf2o 입력을 끈다) |
 | `slam.launch.py` | slam_toolbox → `/map` |
 | `navigation.launch.py` | Nav2 (Rotation Shim + RPP, 지도 `maps/room.yaml`) |
 
@@ -95,6 +103,8 @@ Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
 | --- | --- |
 | `make_sim_urdf.py` | 충돌 메시 삼각형 줄이기(작은 메시는 원본) + 팔·그리퍼 관절 한계를 실기체 서보 값으로 (Gazebo) |
 | `jenga_task.py` | 바닥 젠가 3층: 작업 자세·공급 더미 준비(`setup`), 9번 옮기기(`build`), 판정(`check`) |
+| `scatter_task.py` | 흩뿌린 젠가: 흩뿌리기(`scatter`), 둘러봐 찾고 걸어가 집어 와 3층(`run`), 판정(`check`). `--pose truth\|odom\|map` — `odom`이면 로봇 자세를 참값 없이 (실험-0015) |
+| `terrain_lanes.py` | 험지 시험장에 넣을 계단 오르내리기·울퉁불퉁한 바닥 줄의 SDF를 낸다 (`rospider_terrain.sdf` 끝에 붙인다, 실험-0014) |
 | `gripper_geometry.py` | 그리퍼 명령값별 손가락 표면 간격·손끝 깊이 (URDF 순기구학) |
 | `terrain_test.py` | 험지 시험장(`worlds/rospider_terrain.sdf`) 줄마다 걷기 판정 (몸이 장애물 위에 있는 구간 최고 높이) |
 | `block_finder.py` | 팔 카메라 **컬러 영상**으로 블록 위치·yaw·층 찾기 (깊이는 0.3 m 안이라 안 씀) |
@@ -116,7 +126,7 @@ Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
 | `config/gait_rough.yaml` | 험지 보행 (gait.yaml 뒤에 겹쳐 씀): 발 들기 45 mm, 주기 2.4 s |
 | `config/ros2_controllers.yaml` | leg(18) / arm(5) / gripper(6) / joint_state_broadcaster |
 | `config/lidar_filters.yaml`, `ekf.yaml`, `slam.yaml`, `nav2.yaml` | 공식 설정 (시뮬 조정은 파일 안에 표시) |
-| `config/ekf_legged.yaml`, `slam_legged.yaml` | 공식 설정 위에 겹쳐 쓰는 다리 로봇용 값 (기본으로 켜짐). 다리 오도메트리 입력, 회전 중 스캔 받기 |
+| `config/ekf_legged.yaml`, `slam_legged.yaml` | 공식 설정 위에 겹쳐 쓰는 다리 로봇용 값 (기본으로 켜짐). EKF: 전진·옆은 다리 오도메트리, 회전은 자이로만 (rf2o 끔). SLAM: 회전 중 스캔 받기 |
 | `config/nav2_legged.yaml` | Nav2 다리 로봇용 (기본). 목표 허용오차 사슬, 회전·가속 한계, 몸 반경 |
 | `config/mujoco.yaml`, `isaac.yaml` | 시뮬 도구용 (ROS 파라미터 파일 아님) |
 
