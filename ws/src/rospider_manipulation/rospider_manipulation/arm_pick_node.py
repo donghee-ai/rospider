@@ -16,6 +16,7 @@
         -p target:="[1.42, 0.0, 0.2275]"
 """
 import math
+import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from typing import Final
@@ -418,6 +419,19 @@ class ArmPickNode(Node):
 		for _ in range(3):  # 브리지가 늦게 붙어도 받도록 몇 번 보낸다
 			pub.publish(Empty())
 			self.wait(0.1)
+		# GZ로도 직접 한 번 보낸다 (새 연결, 0.9 s). 브리지 발행기와 플러그인 사이
+		# 연결이 한 토픽에서만 끊겨, 놓았다던 블록이 손에 붙은 채 다음 블록을 찾다
+		# 카메라를 가렸다 (실험-0015). 플러그인은 이미 그 상태면 무시한다
+		topic = (TOPIC_ATTACH if is_on else TOPIC_DETACH).format(
+			model=self._grasp_model
+		)
+		subprocess.run(
+			[
+				'ign', 'topic', '-t', topic, '-m', 'ignition.msgs.Empty',
+				'-p', ' '
+			],
+			capture_output=True, timeout=10, check=False
+		)
 		return True
 
 	def release_all(self) -> None:
