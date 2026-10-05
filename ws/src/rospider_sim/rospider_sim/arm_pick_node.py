@@ -206,6 +206,9 @@ class ArmPickNode(Node):
 				('grip_offset', 0.0),
 				('tip_pitch', math.pi),  # 손끝 방향. π면 똑바로 아래
 				('move_seconds', 2.5),
+				# 밀기 걸음(내려가기·밀기·올라가기) 한 동작 시간 (s). 0이면 move_seconds.
+				# 다른 동작을 빠르게 해도 블록·탑에 닿는 동안은 그대로 천천히 민다
+				('push_seconds', 0.0),
 				# 단계 사이 더 기다리는 시간 (팔이 도착한 뒤 흔들림, s)
 				('step_pause', 0.5),
 				# /odom이 없거나 믿기 어려울 때 로봇 위치를 직접 준다
@@ -294,6 +297,8 @@ class ArmPickNode(Node):
 		self._grip_offset = param('grip_offset').value
 		self._pitch = param('tip_pitch').value
 		self._seconds = param('move_seconds').value
+		self._push_seconds = param('push_seconds').value or self._seconds
+		self._step_seconds = self._seconds  # 지금 단계의 동작 시간
 		self._pause = param('step_pause').value
 		self._base_height = param('base_height').value
 		self._yaw_in = param('target_yaw').value
@@ -374,7 +379,7 @@ class ArmPickNode(Node):
 		message.joint_names = ARM_JOINTS
 		point = JointTrajectoryPoint()
 		point.positions = [float(v) for v in joints]
-		point.time_from_start = seconds_to_duration(self._seconds)
+		point.time_from_start = seconds_to_duration(self._step_seconds)
 		message.points = [point]
 		self._arm_pub.publish(message)
 		self.get_logger().info(
@@ -542,12 +547,13 @@ class ArmPickNode(Node):
 			steps = place_steps
 		elif self._stage != 'pick':
 			steps += place_steps
-		for name, action in steps:
+		for name, action, *seconds in steps:  # 셋째 값이 있으면 그 단계 동작 시간
 			self.get_logger().info(f'— {name}')
+			self._step_seconds = seconds[0] if seconds else self._seconds
 			if not action():
 				self.get_logger().error(f'{name}에서 실패. 중단')
 				return False
-			self.wait(self._seconds + self._pause)
+			self.wait(self._step_seconds + self._pause)
 		self.get_logger().info('완료')
 		return True
 
@@ -625,13 +631,16 @@ class ArmPickNode(Node):
 		steps = [
 			('밀 곳 안전 높이로', to(start + lift)),
 			('그리퍼 벌리기', spread),
-			('밀 곳으로 내려가기', to(start)),
+			('밀 곳으로 내려가기', to(start), self._push_seconds),
 		]
 		steps += [
-			(f'밀기 {i}/{count}', to(start + (end - start) * i / count))
+			(
+				f'밀기 {i}/{count}', to(start + (end - start) * i / count),
+				self._push_seconds
+			)
 			for i in range(1, count + 1)
 		]
-		steps.append(('밀고 올라가기', to(end + lift)))
+		steps.append(('밀고 올라가기', to(end + lift), self._push_seconds))
 		return steps
 
 
