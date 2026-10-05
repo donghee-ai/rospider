@@ -1108,6 +1108,18 @@ def fetch_and_place(
 		'grasp_model': name,
 	}
 	ok = arm(arguments)
+	if not ok and POSE['mode'] != 'truth':
+		# 빈손으로 쥐었다 — 그 자리에서 다시 보고 한 번 더. 둘러보기·다른 블록으로
+		# 가면 40 s 넘게 들었다 (참값 없는 판에서 첫 블록이 두 실행 연달아 빈손)
+		again = locate((sx, sy))
+		if again is not None:
+			sx, sy, syaw = again
+			print(f'  빈손 — 다시 봐서 한 번 더 ({sx:.3f}, {sy:.3f})')
+			arguments.update(
+				robot_arguments(), target_yaw=syaw,
+				target=vector((sx, sy, jenga_task.BLOCK_HEIGHT / 2))
+			)
+			ok = arm(arguments)
 	tick('집기')
 	if not ok:
 		# 못 쥐었거나 들다 놓쳤다 — 블록은 바닥에 있으니 다시 둘러봐 찾는다
