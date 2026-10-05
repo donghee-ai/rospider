@@ -4,8 +4,8 @@
 # **실기체와 공식 위키가 22.04 + Humble이다.** 교육자료가 실기체 화면을 따라가야 하므로
 # 개발 환경도 같은 배포판으로 맞춘다. Isaac Sim은 별도 이미지(Dockerfile.isaac, 5.1).
 #
-# 24.04/Jazzy 판은 Dockerfile.jazzy에 남겨 뒀다. 그 환경에서 얻은 결과는
-# experiments/EXP-0001, EXP-0002에 기록돼 있다.
+# 24.04/Jazzy 판(Dockerfile.jazzy)은 지웠다 (2026-10, 개발을 Humble로 확정). 그 환경의
+# 결과는 docs/2-우리가한것/실험-0001·0002에 있고 파일은 git 이력에 있다.
 
 FROM osrf/ros:humble-desktop-full
 
