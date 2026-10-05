@@ -3,7 +3,7 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-10-01
+updated: 2026-10-05
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013, exp-0015]
 ---
@@ -297,6 +297,7 @@ speed: the feet slip. The knobs live in `config/gait.yaml`.
 | `max_step_mm` | 120 | longer stride, faster; too long and IK cannot reach | safer but slower |
 | 121 | After dropping rf2o, in some sims the heading drifts steadily at −0.09°/s (−144° in 27 min) | `imu_lowpass_node` took the gyro bias only when "the last 100 samples lie within 0.004 rad/s on **all axes**", and in that sim only the x axis kept wobbling with a 0.025 rad/s spread while standing, so the bias was never taken. With rf2o fused this was partly hidden | Take the bias per axis — z is taken right after start, drift under 1.5° in 3 min |
 | 122 | The arm camera sometimes returns a one-colour image (218) with all depth −inf — a block in front is "not there", the tower blob is never seen from a diagonal | The sensor sat at the `depth_cam_link` origin, which is **inside** the housing; the mesh sticks out 5.8 mm in front. When the camera's world yaw was 45°±9° (the four diagonals, about 20 % of headings) the front plate was drawn and blocked the view. Not reproduced by a static camera at the same pose, a minimal world, or with shadows off — it is the robot's own mesh | Add a `depth_cam_lens` link just outside the front plate (+7 mm) and mount the sensor there. Image geometry uses that frame too (`block_finder.CAMERA_FRAME`) |
+| 123 | A block that was "placed" stays stuck to the hand and blocks the camera while looking for the next one | Only one block's (jenga_7) detach never got from the ROS → GZ bridge to the plugin — the plugin still believed it attached (a re-attach was ignored as "already attached") and the gripper was open. One detach sent straight to GZ (`ign topic -p`) dropped it. Other blocks and other times the bridge delivered fine | After the ROS messages, send attach/detach once more straight to GZ (0.9 s; the plugin ignores duplicates) — `arm_pick_node.attach` |
 | `step_length_mm_per_mps` | 700 | bigger stride per command | smaller |
 
 **The official IK and the URDF disagree by 25 mm.** `tools/calibrate_signs.py` shows the signs map

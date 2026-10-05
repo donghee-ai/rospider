@@ -3,7 +3,7 @@ id: guide-commands-en
 title: Commands per simulator
 type: guide
 status: active
-updated: 2026-10-01
+updated: 2026-10-05
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
 related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-en]
 ---
@@ -134,10 +134,9 @@ ros2 launch rospider_sim gazebo.launch.py gui:=false \
   world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
 ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml -p use_sim_time:=true
 
-cd src/rospider_sim/tools
-python3 jenga_task.py setup    # work stance (front legs spread) + two supply piles + floor square
-python3 jenga_task.py build    # 9 moves; stops at the first failure — resume with --moves 4-9
-python3 jenga_task.py check    # each block against its final place
+ros2 run rospider_task jenga_task setup    # work stance (front legs spread) + two supply piles + floor square
+ros2 run rospider_task jenga_task build    # 9 moves; stops at the first failure — resume with --moves 4-9
+ros2 run rospider_task jenga_task check    # each block against its final place
 ```
 
 **Success**: `check` marks all 9 blocks ✓ (within 5 mm and 5°). About 70 s per block.
@@ -151,9 +150,8 @@ Depth is not used — the real camera cannot measure closer than 0.3 m and the w
 ([experiment 0009](../../실험-0009-카메라로찾아집기.md)). Positions come from the colour image + the block top height.
 
 ```bash
-cd src/rospider_sim/tools
-python3 block_finder.py --truth --save /tmp/view.png   # find from the current arm pose (compared with ground truth)
-python3 vision_pick.py --place 0.18 0.0 --yaw 90       # observe → find → move (robot frame, m and °)
+ros2 run rospider_perception block_finder --truth --save /tmp/view.png   # find from the current arm pose (compared with ground truth)
+ros2 run rospider_task vision_pick --place 0.18 0.0 --yaw 90       # observe → find → move (robot frame, m and °)
 ```
 
 **Success**: `놓인 자리 오차 … (통과)` (placement error … pass) — within 5 mm and 5°. 0.7–1.2 mm in sim.

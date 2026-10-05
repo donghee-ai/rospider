@@ -3,7 +3,7 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-10-01
+updated: 2026-10-05
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013, exp-0015]
 ---
@@ -296,6 +296,7 @@ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.2}}'
 | `max_step_mm` | 120 | 보폭이 커져 빨라짐. 너무 크면 IK 도달 불가 | 안전하지만 느려짐 |
 | 121 | rf2o를 뺀 뒤 어떤 시뮬에선 방향이 일정하게 −0.09°/s로 흐른다 (27분에 −144°) | `imu_lowpass_node`가 "최근 100개가 **모든 축**에서 0.004 rad/s 안"일 때만 자이로 편향을 잡는데, 그 시뮬은 선 채로 x축만 0.025 rad/s 폭으로 흔들려 끝내 못 잡았다. rf2o가 섞여 있을 땐 일부 가려졌다 | 축마다 따로 잡는다 — z는 시작 직후 잡히고, 3분에 1.5° 안 |
 | 122 | 팔 카메라가 가끔 한 색(218) 영상, 깊이 전부 −inf를 낸다 — 블록이 앞에 있는데 "없다", 탑 덩어리를 비스듬히선 못 본다 | 센서를 `depth_cam_link` 원점에 달았는데 그 원점이 하우징 **안**이고 메시가 5.8 mm 앞까지 나와 있다. 카메라 월드 요가 45°±9°(네 대각선, 방향의 약 20 %)일 때 앞판이 그려져 화면을 막았다. 같은 자세의 정적 카메라, 최소 월드, 그림자 끔으로는 재현 안 됨 — 로봇 자기 메시다 | 하우징 앞판 바깥(+7 mm)에 `depth_cam_lens` 링크를 두고 센서를 거기 단다. 영상 좌표 계산도 그 틀로 (`block_finder.CAMERA_FRAME`) |
+| 123 | 놓았다던 블록이 손에 붙은 채 남아 다음 블록을 찾는 카메라를 가린다 | 블록 하나(jenga_7)의 떼기만 ROS → GZ 브리지에서 플러그인까지 가지 않았다 — 플러그인은 붙은 상태로 알고 있었고(다시 붙이기는 "이미 붙음"으로 무시), 그리퍼는 열려 있었다. GZ로 직접(`ign topic -p`) 보낸 떼기 한 번에 떨어졌다. 다른 블록·다른 시각에는 브리지가 정상 전달 | 붙이기·떼기를 ROS로 보낸 뒤 GZ로도 직접 한 번 더 보낸다 (0.9 s, 플러그인은 중복 요청을 무시) — `arm_pick_node.attach` |
 | `step_length_mm_per_mps` | 700 | 같은 명령에 보폭이 커짐 | 작아짐 |
 
 **공식 IK와 URDF는 25mm 어긋난다.** `tools/calibrate_signs.py`로 맞춰 보면 부호는 그대로

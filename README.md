@@ -3,7 +3,7 @@ id: index-root
 title: rospider
 type: index
 status: active
-updated: 2026-09-23
+updated: 2026-10-05
 tags: [project, entry]
 related: [index-agents, index-follow, index-ours, index-facts, index-notes, index-blocked, doc-rules, log-changelog, index-docs]
 ---
@@ -41,8 +41,8 @@ Hiwonder ROSpider(6족 보행 로봇 + 6축 팔)의 **공식 자료를 따라하
 
 | 폴더 | 무엇 |
 | --- | --- |
-| `docker/` | 개발 환경 (Ubuntu 22.04 + ROS 2 Humble). `./run.sh shell`로 들어간다 |
-| `ws/src/` | 우리가 만든 ROS 패키지 |
+| `docker/` | 개발 환경 (Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress로 확정). `./run.sh shell`로 들어간다 |
+| `ws/src/` | 우리가 만든 ROS 2 패키지: `rospider_sim`(시뮬) · `rospider_perception` · `rospider_manipulation` · `rospider_task` |
 | `tools/` | 원격 화면 보기 같은 잡다한 스크립트 |
 
 ## 그 밖에
@@ -50,7 +50,7 @@ Hiwonder ROSpider(6족 보행 로봇 + 6축 팔)의 **공식 자료를 따라하
 | 파일 | 무엇 |
 | --- | --- |
 | [규칙.md](규칙.md) | 폴더·문서 작성 규칙 |
-| [CHANGELOG.md](CHANGELOG.md) | 무엇이 언제 추가·제거됐나 |
+| [CHANGELOG.md](CHANGELOG.md) | 원장 (하나뿐) — 무엇이 언제 추가·제거됐나 |
 | [AGENTS.md](AGENTS.md) | AI 에이전트용 진입점 |
 | [ONBOARDING.md](ONBOARDING.md) | ROS·도커가 처음인 사람용 |
 | `결정기록/` | 왜 그렇게 정했는지 (로컬 전용, 저장소에 없음) |

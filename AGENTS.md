@@ -3,9 +3,9 @@ id: index-agents
 title: AI 에이전트 진입점
 type: index
 status: active
-updated: 2026-09-23
+updated: 2026-10-05
 tags: [agent, navigation, knowledge-graph]
-related: [index-root, doc-rules, doc-rules, index-claude]
+related: [index-root, doc-rules, index-claude, index-packages, log-changelog]
 ---
 
 # AGENTS.md
@@ -17,16 +17,19 @@ related: [index-root, doc-rules, doc-rules, index-claude]
 
 ---
 
-## 폴더 (2026-09-22 재편)
+## 폴더 (2026-10 정리)
 
 | 폴더 | 무엇 | 인용해도 되나 |
 | --- | --- | --- |
-| `docs/3-사실과출처/` | 확정된 사실·규칙 | 예 |
 | `docs/1-따라하기/` | 공식 튜토리얼 재현 기록 | 예 |
-| `docs/2-우리가한것/` | 우리가 따로 해 본 것 | 예 (환경 차이 명시할 것) |
-| `docs/3-사실과출처/` | 외부 자료 출처 | 예 |
+| `docs/2-우리가한것/` | 우리가 따로 해 본 것 (실험, 실행 방법) | 예 (환경 차이 명시할 것) |
+| `docs/3-사실과출처/` | 확정된 사실, 외부 자료 출처 | 예 |
 | `docs/4-메모/` | 확정 전 설계·계획 | **아니오** |
+| `docs/5-막힌것/` | 한 시간 넘게 막혔던 문제와 해결 | 예 |
 | `결정기록/` | 결정 기록 (저장소에 없음, 로컬 보관) | 로컬에서만 |
+| `docker/` | 개발 컨테이너 (Humble + Fortress) | 예 |
+| `ws/src/` | ROS 2 패키지 (`rospider_sim`·`_perception`·`_manipulation`·`_task`) | 예 |
+| `CHANGELOG.md` | **원장 (하나뿐)** — 무엇이 언제 들어오고 빠졌나 | 예 |
 
 **공식 자료 재현과 우리 실험을 섞지 않는다.** 강의 자료는 `docs/1-따라하기/`만 쓴다.
 
@@ -80,8 +83,9 @@ AGENTS.md              ← 지금 여기
 | 폴더·패키지 규칙 | [규칙.md](규칙.md) |
 | 문서 작성 규칙 | [규칙.md](규칙.md) |
 | 왜 X를 안 쓰기로 했어 | [결정기록/](결정기록/) |
-| X가 안 되는데 | [docs/5-막힌것/](docs/5-막힌것/), [docs/5-막힌것/](docs/5-막힌것/) |
-| 무엇이 언제 바뀌었어 | [CHANGELOG.md](CHANGELOG.md) |
+| X가 안 되는데 | [docs/5-막힌것/](docs/5-막힌것/), 가이드의 "막힌 곳" 표 ([SIMULATION.md](docs/2-우리가한것/실행방법/ko/SIMULATION.md)) |
+| 무엇이 언제 바뀌었어 | [CHANGELOG.md](CHANGELOG.md) (원장은 이것 하나) |
+| ROS 패키지가 뭐가 있어 | [ws/src/README.md](ws/src/README.md) |
 | 환경을 어떻게 세팅해 | [docs/2-우리가한것/실행방법/ko/SETUP.md](docs/2-우리가한것/실행방법/ko/SETUP.md) |
 | 브랜치·PR·커밋 규칙 | [CONTRIBUTING.md](CONTRIBUTING.md) (RobosEasy 컨벤션: `main`/`develop`/`feature`, `Tag: 설명`) |
 | Python 코드 규칙 | [규칙.md](규칙.md) 3부 (탭, 80자, 타입 힌트, `is_`/`has_`) |
@@ -107,6 +111,7 @@ AGENTS.md              ← 지금 여기
 | 공식 팔 IK는 소스 비공개. 저장소에는 컴파일된 `.so`만 있음 | [doc-controller-comparison](docs/3-사실과출처/컨트롤러비교.md) |
 | 공식 다리 보행 IK(`kinematics.so`)는 aarch64 전용이지만 qemu로 x86에서도 호출된다 (초당 18,600회) | [guide-simulation-ko](docs/2-우리가한것/실행방법/ko/SIMULATION.md) |
 | 시뮬에서 걷는다. 평지 직진·회전 확인 (18~23 mm/s, 실기체 공시 30~50 mm/s) | [guide-simulation-ko](docs/2-우리가한것/실행방법/ko/SIMULATION.md) |
+| 개발 플랫폼은 **ROS 2 Humble (Ubuntu 22.04) + Gazebo Fortress**, 컨테이너 `rospider-dev:humble`. 실기체·공식 위키와 같은 배포판 | [docker/README.md](docker/README.md), [실험-0003](docs/2-우리가한것/실험-0003-22.04이식.md) |
 
 **미확인 사항을 확정처럼 답하지 않는다.**
 현재 미확인: URDF 파일 실물 유무, 구매할 Kit 등급·컨트롤러·대수, 팔 페이로드·리치 실측값,
@@ -134,7 +139,7 @@ AGENTS.md              ← 지금 여기
 ROS 패키지 구조와 의존 규칙은 [규칙.md](규칙.md) 5절.
 요약하면:
 
-- 패키지는 `ws/src/rospider_<모듈>/`
+- 패키지는 `ws/src/rospider_<모듈>/`. 지금 있는 것과 규칙과 다른 곳은 [ws/src/README.md](ws/src/README.md)
 - `perception` / `manipulation` / `navigation`은 **서로 직접 import 금지**.
   토픽·서비스로만 통신
 - 공유 메시지는 `rospider_interfaces`에 정의
