@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """바닥 네모 안에 젠가 3층을 쌓는다 (Gazebo). 층마다 3개, 층마다 90° 돌려.
 
-    python3 jenga_task.py setup   # 블록 9개를 로봇 옆 공급 더미 두 곳에 쌓는다
-    python3 jenga_task.py build   # 9번 집어 옮긴다 (arm_pick_node를 차례로 돌린다)
-    python3 jenga_task.py build --moves 4-9   # 중간부터 (실패 뒤 이어 하기)
-    python3 jenga_task.py check   # 블록이 목표 자리에 있는지 본다
-    python3 jenga_task.py --selftest
+    ros2 run rospider_task jenga_task setup   # 블록 9개를 로봇 옆 공급 더미 두 곳에 쌓는다
+    ros2 run rospider_task jenga_task build   # 9번 집어 옮긴다 (arm_pick_node)
+    ros2 run rospider_task jenga_task build --moves 4-9   # 중간부터 (실패 뒤 이어 하기)
+    ros2 run rospider_task jenga_task check   # 블록이 목표 자리에 있는지 본다
+    ros2 run rospider_task jenga_task --selftest
 
 보행 노드(공식 기본 자세)가 떠 있어야 한다. 배치는 **로봇이 실제로 선 자리
 기준**이다 — setup이 그때 로봇 위치·방향을 읽어 공급 더미와 바닥 네모를 로봇 앞에
@@ -32,7 +32,7 @@ import sys
 import time
 from typing import Final, NamedTuple
 
-from terrain_test import robot_state
+from rospider_sim.sim_truth import model_poses, robot_state  # noqa: F401
 
 BLOCK_WIDTH: Final[float] = 0.025
 BLOCK_HEIGHT: Final[float] = 0.015
@@ -231,35 +231,6 @@ def plan() -> list[Move]:
 	return moves
 
 
-def model_poses() -> dict[str, tuple[float, float, float, float]]:
-	"""Gazebo 참값: 모델 이름 → (x, y, z, yaw)."""
-	out = subprocess.run(
-		['ign', 'topic', '-e', '-n', '1', '-t', f'/world/{WORLD}/pose/info'],
-		capture_output=True,
-		text=True,
-		timeout=20
-	).stdout
-	poses = {}
-	for block in out.split('pose {')[1:]:
-		name = re.search(r'name: "([^"]+)"', block)
-		if not name or name.group(1) in poses:
-			continue
-
-		def value(section: str, key: str, default: float = 0.0) -> float:
-			part = re.search(section + r' \{([^}]*)\}', block)
-			found = re.search(
-				key + r': ([-\d.e]+)', part.group(1)
-			) if part else None
-			return float(found.group(1)) if found else default
-
-		x, y, z = (value('position', axis) for axis in 'xyz')
-		qw = value('orientation', 'w', 1.0)
-		qx, qy, qz = (value('orientation', axis) for axis in 'xyz')
-		yaw = math.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
-		poses[name.group(1)] = (x, y, z, yaw)
-	return poses
-
-
 def set_pose(name: str, position: Point, yaw: float = 0.0) -> None:
 	"""모델을 순간이동한다 (시뮬 준비 단계 — 사람이 블록을 놓는 것에 해당)."""
 	x, y, z = position
@@ -389,7 +360,10 @@ def build(first: int = 1, last: int = 9) -> int:
 			arguments['push_height'] = END_PUSH_HEIGHT
 		if move.grip:
 			arguments['grip_offset'] = move.grip
-		command = ['ros2', 'run', 'rospider_sim', 'arm_pick_node', '--ros-args']
+		command = [
+			'ros2', 'run', 'rospider_manipulation', 'arm_pick_node',
+			'--ros-args'
+		]
 		for key, value in arguments.items():
 			command += ['-p', f'{key}:={value}']
 		print(
@@ -435,7 +409,7 @@ def reach_pitch(point: Point, above: float) -> float | None:
 	"""로봇 기준 점 위 above에 공구점을 둘 때 쓸 손끝각 (못 닿으면 None)."""
 	# 패키지를 설치하지 않은 채로도 돌도록 소스 폴더에서 읽는다
 	sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-	from rospider_sim.arm_ik import solve, to_shoulder
+	from rospider_manipulation.arm_ik import solve, to_shoulder
 	world = (point[0], point[1], point[2] + above - BASE_HEIGHT)
 	return solve(to_shoulder(world), math.pi, tool=TOOL)[1]
 

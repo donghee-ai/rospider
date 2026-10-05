@@ -20,6 +20,7 @@ import time
 from typing import Final, NamedTuple
 
 import terrain_lanes
+from rospider_sim.sim_truth import robot_state
 
 WORLD: Final[str] = 'rospider'
 EDGE_X: Final[float] = 0.5  # 장애물 앞면 (월드 파일과 같게)
@@ -74,35 +75,6 @@ LANES: Final = (
 		) for name, y, _ in terrain_lanes.ROUGH
 	),
 )
-
-
-def robot_state() -> tuple[float, float, float, float, float, float]:
-	"""로봇 참값 (x, y, z, roll, pitch, yaw) [m, rad]."""
-	out = subprocess.run(
-		['ign', 'topic', '-e', '-n', '1', '-t', f'/world/{WORLD}/pose/info'],
-		capture_output=True,
-		text=True,
-		timeout=20
-	).stdout
-	for block in out.split('pose {')[1:]:
-		if '"rospider"' not in block.split('\n')[1]:
-			continue
-
-		def value(section: str, key: str, default: float = 0.0) -> float:
-			part = re.search(section + r' \{([^}]*)\}', block)
-			found = re.search(
-				key + r': ([-\d.e]+)', part.group(1)
-			) if part else None
-			return float(found.group(1)) if found else default
-
-		x, y, z = (value('position', axis) for axis in 'xyz')
-		w = value('orientation', 'w', 1.0)
-		qx, qy, qz = (value('orientation', axis) for axis in 'xyz')
-		roll = math.atan2(2 * (w * qx + qy * qz), 1 - 2 * (qx * qx + qy * qy))
-		pitch = math.asin(max(-1.0, min(1.0, 2 * (w * qy - qz * qx))))
-		yaw = math.atan2(2 * (w * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
-		return x, y, z, roll, pitch, yaw
-	raise RuntimeError('로봇 자세를 못 읽었다')
 
 
 def place_robot(y: float, stance_z: float = STANCE_Z) -> None:

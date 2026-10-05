@@ -12,9 +12,9 @@
 5. 층을 모르면(더미) 1~MAX_LAYER층 높이를 다 해 보고 윗면이 75×25 mm에 가장
    가깝게 나오는 층을 고른다 — 잘못된 높이로 옮기면 크기가 틀린다
 
-    python3 block_finder.py              # 한 장 찍어 찾은 블록을 찍는다
-    python3 block_finder.py --truth      # 시뮬 참값과 비교
-    python3 block_finder.py --selftest
+    ros2 run rospider_perception block_finder              # 한 장 찍어 찾은 블록을 찍는다
+    ros2 run rospider_perception block_finder --truth      # 시뮬 참값과 비교
+    ros2 run rospider_perception block_finder --selftest
 
 로봇 자세는 지금 Gazebo 참값이다 (jenga_task와 같다). 실기체라면 상태 추정으로.
 """
@@ -353,7 +353,7 @@ def capture(
 	from rclpy.node import Node
 	from sensor_msgs.msg import CameraInfo, Image
 
-	from terrain_test import robot_state
+	from rospider_sim.sim_truth import robot_state
 
 	rclpy.init()
 	node = Node('block_finder')
@@ -491,7 +491,7 @@ def main() -> int:
 	found = find_blocks(rgb, intrinsics, camera, layers)
 	poses = {}
 	if args.truth:
-		from jenga_task import model_poses
+		from rospider_sim.sim_truth import model_poses
 		poses = {
 			k: v for k, v in model_poses().items() if k.startswith('jenga_')
 		}

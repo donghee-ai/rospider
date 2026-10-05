@@ -1,0 +1,33 @@
+---
+id: pkg-perception
+title: rospider_perception
+type: package
+status: active
+updated: 2026-10-05
+tags: [ros2, package]
+related: [index-packages, pkg-sim, pkg-task, exp-0009, exp-0015]
+---
+
+# rospider_perception
+
+팔 카메라(Aurora930 사양 640×400, 수평 71°) **컬러 영상**으로 블록과 탑 자리(빨간 테이프 네모)를 찾는다.
+깊이는 0.3 m 안이 안 나와 쓰지 않는다 ([실험-0009](../../../docs/2-우리가한것/실험-0009-카메라로찾아집기.md)).
+
+| 함수 (`block_finder.py`) | 무엇 |
+| --- | --- |
+| `capture(pose)` | 영상 한 장 + 내부 파라미터 + 카메라 → 월드 (TF `base_footprint` → `depth_cam_lens`). `pose`를 주면 그 틀(odom)로 |
+| `find_blocks` | 관찰 자세(앞 0.09~0.34 m)에서 블록 중심·yaw·층 |
+| `coarse_blocks` | 멀리 보는 자세(바닥 0.39~2.2 m)에서 블록 대략 자리 — 둘러보기·시각 서보용 |
+| `square_pose` | 빨간 네모 중심·방향 (탑 앞 자리) |
+
+```bash
+ros2 run rospider_perception block_finder --truth --save /tmp/view.png   # 지금 팔 자세에서 찾기 + 참값 비교
+ros2 run rospider_perception block_finder --selftest
+```
+
+시뮬 참값은 비교에만 쓴다 (`rospider_sim.sim_truth`). 지금은 작업 패키지가 이 모듈을 **라이브러리로 직접 부른다** —
+규칙상 서비스로 바꿔야 한다 ([ws/src/README.md](../README.md)).
+
+## 상위
+
+[../README.md](../README.md)

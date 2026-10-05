@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """바닥에 흩어진 젠가 9개를 주워 와 3층으로 쌓는다 (Gazebo).
 
-    python3 scatter_task.py scatter --seed 1   # 탑 자리를 정하고 블록을 흩뿌린다
-    python3 scatter_task.py run                # 9개를 주워 와 쌓는다
-    python3 scatter_task.py run --moves 4-9    # 중간부터
-    python3 scatter_task.py check              # 쌓인 블록 채점
-    python3 scatter_task.py --selftest
+    ros2 run rospider_task scatter_task scatter --seed 1   # 탑 자리를 정하고 블록을 흩뿌린다
+    ros2 run rospider_task scatter_task run                # 9개를 주워 와 쌓는다
+    ros2 run rospider_task scatter_task run --moves 4-9    # 중간부터
+    ros2 run rospider_task scatter_task check              # 쌓인 블록 채점
+    ros2 run rospider_task scatter_task --selftest
 
 jenga_task(공급 더미를 로봇 앞에 둔 판)와 쌓는 계획·동작은 같다. 다른 것은
 블록을 가지러 **걸어간다**는 것 하나다. 한 번 옮기기:
@@ -33,13 +33,13 @@ from typing import Final
 
 import numpy as np
 
-import jenga_task
-from jenga_task import (
+from rospider_task import jenga_task
+from rospider_task.jenga_task import (
 	END_PUSH_HEIGHT, END_PUSH_OPEN, GRASP_HEIGHT, GRIP_CLOSE,
 	RELEASE_OPEN, SQUARE_MODEL, TOWER_CENTER, TOWER_YAW, model_poses, plan,
 	set_pose, set_work_stance, to_world, vector
 )
-from terrain_test import robot_state
+from rospider_sim.sim_truth import robot_state
 
 # 로봇 자세를 주는 함수 (x, y, z, roll, pitch, yaw). 'truth'면 시뮬 참값(월드),
 # 'odom'이면 로봇 자체 추정(odom 틀) — run·scatter가 --pose로 바꾼다
@@ -762,8 +762,8 @@ def servo_to_block(
 
 def locate(expected: tuple[float, float]) -> tuple[float, float, float] | None:
 	"""관찰 자세에서 카메라로 expected 근처 블록을 찾는다 (x, y, yaw)."""
-	from block_finder import capture, find_blocks
-	from vision_pick import OBSERVE_JOINTS
+	from rospider_perception.block_finder import capture, find_blocks
+	from rospider_task.vision_pick import OBSERVE_JOINTS
 
 	look(OBSERVE_JOINTS)
 	rgb, intrinsics, camera = capture(local)
@@ -818,7 +818,7 @@ def arm_node():
 	from rclpy.executors import SingleThreadedExecutor
 	from rclpy.parameter import Parameter
 
-	from rospider_sim.arm_pick_node import ArmPickNode
+	from rospider_manipulation.arm_pick_node import ArmPickNode
 
 	class ArmServer(ArmPickNode):
 		log = _ArmLog()
@@ -961,7 +961,7 @@ def scan(walker: Walker, known: dict[str, Seen], wanted: int) -> None:
 
 	둘러보는 곳을 차례로 가서 몸을 돌려 가며 찍는다. wanted개를 찾으면 멈춘다.
 	"""
-	from block_finder import capture, coarse_blocks
+	from rospider_perception.block_finder import capture, coarse_blocks
 
 	home = home_pose()
 	tower = to_world((*TOWER_CENTER, 0.0), home)
@@ -1148,7 +1148,7 @@ def fetch_and_place(
 				)
 			if seen is not None:
 				home_local = seen
-		from vision_pick import OBSERVE_JOINTS
+		from rospider_task.vision_pick import OBSERVE_JOINTS
 
 		prepare_look(holding_pose(OBSERVE_JOINTS))  # 들어가며 네모 볼 자세로
 		walker.go(home_local[:2], home_local[2], source=local)
@@ -1319,7 +1319,7 @@ def prepare_look(joints: tuple[float, ...]) -> None:
 	from builtin_interfaces.msg import Duration
 	from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-	from rospider_sim.arm_pick_node import ARM_JOINTS
+	from rospider_manipulation.arm_pick_node import ARM_JOINTS
 
 	if _LAST_LOOK.get('joints') == tuple(joints):
 		return
@@ -1365,7 +1365,9 @@ def look_far(
 	Returns:
 		블록이면 (x, y, yaw 또는 0), 네모면 탑 앞에 설 자리 (x, y, yaw). 없으면 None.
 	"""
-	from block_finder import capture, coarse_blocks, square_pose
+	from rospider_perception.block_finder import (
+		capture, coarse_blocks, square_pose
+	)
 
 	look(holding_pose(SCAN_JOINTS) if holding else SCAN_JOINTS)
 	rgb, intrinsics, camera = capture(local)
@@ -1411,11 +1413,11 @@ def align_home(
 	가까운 일 틀(local).
 	참값 모드에선 하지 않는다. **자체 추정 모드는 아직 통과 못 했다** (실험-0015).
 	"""
-	from block_finder import capture, square_pose
+	from rospider_perception.block_finder import capture, square_pose
 
 	if POSE['mode'] == 'truth':  # 참값이면 고칠 것이 없다 (검증된 흐름 그대로)
 		return home
-	from vision_pick import OBSERVE_JOINTS
+	from rospider_task.vision_pick import OBSERVE_JOINTS
 
 	searches = list(SQUARE_SEARCH)
 	tries = 0
@@ -1525,7 +1527,7 @@ def tower_seen(
 	쌓인 높이의 절반 평면에 투영한 나무색 덩어리 중 예상 탑 자리에서 가장 가까운
 	것 (RECHECK_MAX_SHIFT 안). 방향은 guess 그대로 둔다.
 	"""
-	from block_finder import capture, coarse_blocks
+	from rospider_perception.block_finder import capture, coarse_blocks
 
 	look(holding_pose(SCAN_JOINTS))
 	rgb, intrinsics, camera = capture(local)
