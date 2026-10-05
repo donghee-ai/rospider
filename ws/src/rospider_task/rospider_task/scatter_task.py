@@ -127,10 +127,10 @@ ACCEL_WINDOW: Final[int] = 25  # 기울기에 쓸 가속도 샘플 (50 Hz × 0.5
 # IMU 장착 방향 (공식 URDF: base_footprint → imu_link yaw −90°)
 IMU_YAW_IN_BASE: Final[float] = -math.pi / 2
 # 탑 앞에서 빨간 네모로 자리를 다시 잡는 허용 (이만큼 안이면 그대로 놓는다)
-# 팔은 도착한 자세 기준으로 계산해 도착 오차가 놓기 오차가 되지 않는다 (참값 판: 도착
-# 5.6~9 mm에 놓기 0.9~3.1 mm). 4 mm·1°로 맞추느라 한 번에 세 번씩 다시 봤다
-ALIGN_XY: Final[float] = 0.010
-ALIGN_YAW: Final[float] = math.radians(2.0)
+# 10 mm·2°로 넓혀 봤더니 (팔은 도착한 자세로 계산하니 괜찮을 줄 알았다) 9개 중 1층 둘이
+# 5.1~5.2 mm 밀린 판이 나왔다 — 아낀 시간은 10~20 s. 검증된 값으로 둔다
+ALIGN_XY: Final[float] = 0.004
+ALIGN_YAW: Final[float] = math.radians(1.0)
 ALIGN_TRIES: Final[int] = 3
 # 네모는 90° 돌려도 같다 — 방향 믿음이 45° 넘게 틀리자 90° 돌린 자리로 맞춰 블록을
 # 260 mm 옆에 놓았다. 이 밖이면 못 찾은 것으로 친다 (restage가 멀리서 다시 잡는다)
