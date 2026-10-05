@@ -248,6 +248,9 @@ class ArmPickNode(Node):
 		# ── 2) 상태 ──
 		self._robot_pose: tuple[float, float, float] | None = None
 		self._joints: dict[str, float] = {}
+		# 파지 보조를 다 뗐나. 띄워 둔 노드는 처음 한 번만 (매번 9개 × 3번 0.3 s =
+		# 2.7 s). 실패하면 다시 다 뗀다 — 붙은 채 남은 블록이 있을 수 있다
+		self._released_all = False
 
 		# ── 3) Pub / Sub ──
 		self._arm_pub = self.create_publisher(
@@ -469,8 +472,10 @@ class ArmPickNode(Node):
 		"""
 		# 로봇 위치를 알아야 팔 기준 좌표를 만든다. /odom이 없으면 고정값
 		self.wait(self._start_wait)  # /clock·관절 상태를 받을 때까지
-		if self._stage != 'place':  # 'place'는 든 블록을 붙인 채로 시작한다
+		# 'place'는 든 블록을 붙인 채로 시작한다
+		if self._stage != 'place' and not self._released_all:
 			self.release_all()
+			self._released_all = True
 		robot_pose = self._robot_pose or self._fixed_pose
 		# 놓을 때 로봇 자세. 'pick'이면 나중에 설 자세, 아니면 지금
 		place_pose = (
@@ -566,6 +571,7 @@ class ArmPickNode(Node):
 			self._step_seconds = seconds[0] if seconds else self._seconds
 			if not action():
 				self.get_logger().error(f'{name}에서 실패. 중단')
+				self._released_all = False
 				return False
 			self.wait(self._step_seconds + self._pause)
 		self.get_logger().info('완료')
