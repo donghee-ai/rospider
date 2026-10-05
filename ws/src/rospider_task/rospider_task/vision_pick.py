@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """위치를 주지 않고 집기: 팔 카메라로 블록을 찾아 정한 자리로 옮긴다.
 
-    python3 vision_pick.py --place 0.185 0.0            # 로봇 기준 놓을 곳 (m)
-    python3 vision_pick.py --place 0.185 0.0 --yaw 45   # 놓는 방향 (로봇 기준 °)
+    ros2 run rospider_task vision_pick --place 0.185 0.0   # 놓을 곳 (로봇 기준 m)
+    ros2 run rospider_task vision_pick --place 0.185 0.0 --yaw 45 # 놓는 방향 (°)
 
 1. 팔을 관찰 자세로 (카메라가 작업 영역을 내려다본다)
 2. `block_finder`로 보이는 블록을 찾는다 — 참값을 쓰지 않는다
@@ -18,9 +18,9 @@ import sys
 import time
 from typing import Final
 
-from block_finder import BLOCK_HEIGHT, capture, find_blocks
-from jenga_task import model_poses, to_world
-from terrain_test import robot_state
+from rospider_perception.block_finder import BLOCK_HEIGHT, capture, find_blocks
+from rospider_task.jenga_task import model_poses, to_world
+from rospider_sim.sim_truth import robot_state
 
 # 관찰 자세 (joint1~5, rad) = (0°, 28°, −77°, −119°, 0°). 카메라 축이 탑 자리
 # (로봇 앞 0.19 m 바닥)를 0.26 m 떨어져 바로 본다. 팔을 몸 앞에만 두는 자세 중
@@ -118,7 +118,9 @@ def main() -> int:
 		f'  추정 오차 {math.hypot(tx - block.x, ty - block.y) * 1000:.1f} mm, '
 		f'{(math.degrees(block.yaw - tyaw) + 90) % 180 - 90:+.1f}° ({name})'
 	)
-	command = ['ros2', 'run', 'rospider_sim', 'arm_pick_node', '--ros-args']
+	command = [
+		'ros2', 'run', 'rospider_manipulation', 'arm_pick_node', '--ros-args'
+	]
 	for key, value in arguments.items():
 		command += ['-p', f'{key}:={value}']
 	result = subprocess.run(command, capture_output=True, text=True)

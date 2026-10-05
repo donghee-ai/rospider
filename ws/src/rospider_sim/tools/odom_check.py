@@ -73,7 +73,7 @@ def run(motion: Motion) -> tuple[tuple[float, float], tuple[float, float]]:
 	from rclpy.node import Node
 	from rclpy.parameter import Parameter
 
-	from terrain_test import robot_state
+	from rospider_sim.sim_truth import robot_state
 
 	node = Node(
 		'odom_check',

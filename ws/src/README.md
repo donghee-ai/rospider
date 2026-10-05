@@ -3,9 +3,9 @@ id: index-packages
 title: ROS 패키지
 type: index
 status: active
-updated: 2026-09-20
+updated: 2026-10-05
 tags: [index, ros2, package]
-related: [index-root, doc-rules, doc-architecture, pkg-sim]
+related: [index-root, doc-rules, doc-architecture, pkg-sim, pkg-manipulation, pkg-perception, pkg-task]
 ---
 
 # ws/src/
@@ -20,14 +20,24 @@ ROS2 패키지. **패키지 하나가 기능 모듈 하나**다.
 | id | 패키지 | 책임 | 의존 | 상태 |
 | --- | --- | --- | --- | --- |
 | `pkg-interfaces` | `rospider_interfaces` | msg / srv / action 정의만 | 없음 | 예정 |
-| `pkg-description` | `rospider_description` | URDF, xacro, 메시 | 없음 | 예정 |
-| `pkg-sim` | `rospider_sim` | MuJoCo 변환 도구, Gazebo 래퍼·월드·launch | description | 작성 중 |
-| `pkg-moveit` | `rospider_moveit_config` | SRDF, 플래닝, 컨트롤러 | description | 예정 |
-| `pkg-perception` | `rospider_perception` | 블록 검출, 파지 자세 산출 | interfaces | 예정 |
-| `pkg-manipulation` | `rospider_manipulation` | IK, 파지·배치, 재검출 루프 | interfaces, moveit | 예정 |
-| `pkg-navigation` | `rospider_navigation` | Nav2 설정, 이동 스킬 | interfaces | 예정 |
-| `pkg-task` | `rospider_task` | 상태기계, 스킬 오케스트레이션 | interfaces | 예정 |
+| — | `rospider_description` | URDF, xacro, 메시 — **공식 저장소 것을 링크**(`../hiwonder_rospider/...`, 커밋 안 함) | 없음 | 공식 |
+| [`pkg-sim`](rospider_sim/README.md) | `rospider_sim` | 시뮬 전용: URDF 래퍼·월드·launch·브리지, 보행 노드, `imu_lowpass_node`, 시뮬 참값(`sim_truth`), 시뮬 도구 | description | 사용 중 |
+| — | `robot_moveit_config` | 공식 MoveIt 설정 (링크, 안 씀) | description | 공식 |
+| [`pkg-perception`](rospider_perception/README.md) | `rospider_perception` | 블록·빨간 네모 찾기 (팔 카메라 컬러 영상) | sim(참값 비교만) | 사용 중 |
+| [`pkg-manipulation`](rospider_manipulation/README.md) | `rospider_manipulation` | 팔 IK, 집기·놓기·밀기 (`arm_pick_node`) | — | 사용 중 |
+| `pkg-navigation` | `rospider_navigation` | Nav2 설정, 이동 스킬 — 지금은 `rospider_sim` config·launch에 있다 | interfaces | 예정 |
+| [`pkg-task`](rospider_task/README.md) | `rospider_task` | 작업 순서: 젠가 3층, 찾아 집기, 흩뿌린 젠가 | perception, manipulation, sim | 사용 중 |
 | `pkg-bringup` | `rospider_bringup` | 전체 기동 launch, 파라미터 | 전부 | 예정 |
+
+플랫폼은 **ROS 2 Humble (Ubuntu 22.04) + Gazebo Fortress** 로 정했다 — 실기체(Jetson)와 같은 배포판이다
+([docker/README.md](../../docker/README.md)).
+
+### 규칙과 다른 곳 (남은 일)
+
+- `rospider_task`가 `rospider_perception`·`rospider_manipulation`을 **라이브러리로 직접 부른다** (아래 "의존 방향"은
+  토픽·서비스만 허용). `rospider_interfaces`에 `FindBlocks`·`PickBlock`·`PlaceBlock` 서비스(또는 액션)를 정의해 바꾼다
+- 파라미터 일부가 코드 상수다 (`scatter_task`의 서보·정렬 값 등) — `config/*.yaml`로 뺀다
+- 보행(`gait_node`)과 Nav2 설정이 `rospider_sim`에 있다 — 실기체에서도 쓸 것이라 `rospider_navigation`(또는 locomotion)으로 옮긴다
 
 ## 의존 방향
 

@@ -12,7 +12,7 @@
 좌표는 어깨(joint2) 기준이다. 어깨는 몸통 기준 (0.065, 0, 0.2416)에 있다.
 로봇이 +x를 향한다고 본다 — 방향까지 다루려면 TF로 바꿔야 한다.
 
-    ros2 run rospider_sim arm_pick_node --ros-args \\
+    ros2 run rospider_manipulation arm_pick_node --ros-args \\
         -p target:="[1.42, 0.0, 0.2275]"
 """
 import math
@@ -30,7 +30,7 @@ from rclpy.node import Node
 from std_msgs.msg import Empty
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-from rospider_sim.arm_ik import SHOULDER_IN_BASE, Point, solve
+from rospider_manipulation.arm_ik import SHOULDER_IN_BASE, Point, solve
 
 NODE_NAME: Final[str] = 'arm_pick_node'
 # ros2_control·EKF 표준 이름 그대로 (규칙.md 3부 예외)

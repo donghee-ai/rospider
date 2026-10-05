@@ -5,6 +5,9 @@ ws/src/*
 !ws/src/.gitkeep
 !ws/src/README.md
 !ws/src/rospider_sim/
+!ws/src/rospider_manipulation/
+!ws/src/rospider_perception/
+!ws/src/rospider_task/
 docs/3-사실과출처/snapshots/
 __pycache__/
 *.pyc

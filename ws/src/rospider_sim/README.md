@@ -3,15 +3,18 @@ id: pkg-sim
 title: rospider_sim
 type: package
 status: active
-updated: 2026-10-01
+updated: 2026-10-05
 tags: [simulation, mujoco, gazebo, isaac-sim, teleop]
-related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation, exp-0015]
+related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation, exp-0015, pkg-manipulation, pkg-perception, pkg-task]
 ---
 
 # rospider_sim
 
-공식 URDF를 시뮬레이터(Gazebo·MuJoCo·Isaac Sim)에 올리고 걷고·보고·집게 하는
-**우리 쪽 패키지**. 공식 저장소(`ws/hiwonder_rospider/`)는 고치지 않고 여기서 덧붙인다.
+공식 URDF를 시뮬레이터(Gazebo·MuJoCo·Isaac Sim)에 올리는 **시뮬 전용 패키지**:
+URDF 래퍼·월드·launch·센서 브리지, 보행 노드, 시뮬 전용 노드와 점검 도구.
+공식 저장소(`ws/hiwonder_rospider/`)는 고치지 않고 여기서 덧붙인다.
+팔은 [`rospider_manipulation`](../rospider_manipulation/README.md), 블록 찾기는
+[`rospider_perception`](../rospider_perception/README.md), 작업(젠가)은 [`rospider_task`](../rospider_task/README.md).
 절차는 [COMMANDS.md](../../../docs/2-우리가한것/실행방법/ko/COMMANDS.md).
 
 ## 노드
@@ -20,7 +23,6 @@ related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulati
 | --- | --- |
 | `gait_node` | 삼각보행. `/cmd_vel` → 다리 18축 궤적. IK는 공식 `kinematics.so`(ARM64 IK 서버) |
 | `teleop_wasd_node` | WASD 키보드 → `/cmd_vel` |
-| `arm_pick_node` | 블록 하나를 집어 옮긴다 (13단계, 옆 이동은 안전 높이에서, 선택으로 밀어 붙이기). IK는 `arm_ik.py` (해석해 + URDF 순기구학 보정) |
 | `imu_lowpass_node` | 시뮬 전용. gz IMU 250 Hz를 5개씩 평균해 `/imu_corrected` 50 Hz (실기체 IMU 칩처럼). 멈춰 있을 때 자이로 편향을 축마다 잡아 뺀다 (실기체 `imu_calib` 자리) |
 
 ### gait_node
@@ -54,35 +56,6 @@ ros2 param set /gait_node stance_feet_mm "[100.0, 200.0, -70.0, 0.0, 183.535, -7
 - 발행: `/cmd_vel` (geometry_msgs/Twist)
 - 파라미터: `linear_speed` 0.2 m/s, `angular_speed` 0.5 rad/s
 
-### arm_pick_node
-
-- 구독: `/odom` (nav_msgs/Odometry, `use_odom:=true`일 때), `/joint_states` (쥠 판정)
-- 발행: `/arm_controller/joint_trajectory`, `/gripper_controller/joint_trajectory`
-  (trajectory_msgs/JointTrajectory), `/rospider/<블록>/attach`·`detach` (std_msgs/Empty, 파지 보조)
-
-| 이름 | 기본값 | 뜻 |
-| --- | --- | --- |
-| `target`, `place` | — | 집을 곳·놓을 곳 블록 중심 (월드, m) |
-| `target_yaw`, `place_yaw` | 0.0 | 블록 긴 축 yaw (rad). 손목으로 맞춘다 |
-| `robot_xy`, `robot_yaw`, `use_odom` | [0, 0], 0, true | 로봇 위치·방향을 직접 주거나 `/odom`에서 |
-| `base_height` | −0.048 | 서 있을 때 base_footprint 높이 (m, 공식 기본 자세) |
-| `tool_offset` | 0.082 | 손바닥 → 손가락 패드 (m) |
-| `grasp_height` | 0.019 | 잡을 때 공구점을 블록 중심 위 (m). 닫힌 손끝이 블록 바닥 3.5 mm 위 |
-| `grip_open`, `grip_close`, `release_open` | 0.2, −0.25, −0.16 | 그리퍼 열기(44 mm)·닫기·놓기 명령. 표면 값은 `tools/gripper_geometry.py` |
-| `hold_margin` | 0.01 | 쥠 판정 — 안쪽 손가락 관절이 명령보다 덜 닫힌 양(rad)이 이보다 커야 파지 보조를 붙인다 |
-| `safe_height` | 0.08 | 옆으로 옮길 때 올리는 높이 (m) |
-| `push`, `push_from`, `push_to`, `push_height` | false, —, —, 0.012 | 놓은 뒤 밀기. 미는 **손가락 면**의 시작·끝 (월드) |
-| `grasp_model`, `all_models` | `jenga_1`, `jenga_0~8` | 파지 보조 대상 |
-| `use_sim_time` | false | 켜면 단계 사이를 시뮬 시계로 기다린다 (Gazebo에서 켤 것 — [이슈-0003](../../../docs/5-막힌것/이슈-0003-손가락-접촉이-시뮬을-느리게.md)) |
-| `stage` | `all` | `pick`은 집어 들고 멈춘다, `place`는 든 채로 시작해 놓는다 (들고 걸어가려고 나눈다) |
-| `place_robot` | [0.0] | `pick`일 때 놓을 때의 로봇 자세 (x, y, yaw) — 손끝각·쥐는 쪽을 그 자세 기준으로 |
-| `move_seconds`, `step_pause` | 2.5, 0.5 | 팔 한 동작 시간, 동작 사이 더 기다리는 시간 (s) |
-| `start_wait` | 1.0 | `run()` 시작 때 `/clock`·관절 상태를 받으며 기다리는 시간 (s) |
-
-`ros2 run`으로 한 번 쓰고 끝내도 되고, 한 번 띄워 두고 계속 써도 된다: 파라미터를 바꾼 뒤
-`load_parameters()` → `run(target, place)`. `all_models`·`use_odom`은 띄울 때만 본다.
-`tools/scatter_task.py`의 `arm()`이 이렇게 쓴다 (매번 기본값 + 이번 인자로 전부 다시 써서 이전 값이 남지 않게).
-
 ## 런치
 
 | 파일 | 올리는 것 |
@@ -101,16 +74,13 @@ Gazebo만 `/depth_cam/rgb/image_raw`·`/depth_cam/depth/points`.
 
 | 파일 | 무엇 |
 | --- | --- |
+| `rospider_sim/sim_truth.py` (모듈) | 시뮬 참값 읽기 `robot_state()`·`model_poses()` — 채점·비교·참값 판에만 |
 | `make_sim_urdf.py` | 충돌 메시 삼각형 줄이기(작은 메시는 원본) + 팔·그리퍼 관절 한계를 실기체 서보 값으로 (Gazebo) |
-| `jenga_task.py` | 바닥 젠가 3층: 작업 자세·공급 더미 준비(`setup`), 9번 옮기기(`build`), 판정(`check`) |
-| `scatter_task.py` | 흩뿌린 젠가: 흩뿌리기(`scatter`), 둘러봐 찾고 걸어가 집어 와 3층(`run`), 판정(`check`). `--pose truth\|odom\|map` — `odom`이면 로봇 자세를 참값 없이 (실험-0015) |
 | `terrain_lanes.py` | 험지 시험장에 넣을 계단 오르내리기·울퉁불퉁한 바닥 줄의 SDF를 낸다 (`rospider_terrain.sdf` 끝에 붙인다, 실험-0014) |
 | `gripper_geometry.py` | 그리퍼 명령값별 손가락 표면 간격·손끝 깊이 (URDF 순기구학) |
 | `terrain_test.py` | 험지 시험장(`worlds/rospider_terrain.sdf`) 줄마다 걷기 판정 (몸이 장애물 위에 있는 구간 최고 높이) |
-| `block_finder.py` | 팔 카메라 **컬러 영상**으로 블록 위치·yaw·층 찾기 (깊이는 0.3 m 안이라 안 씀) |
 | `odom_check.py` | 상태 추정(/odom)을 참값과 비교: 제자리 회전·직진·옆걸음 |
 | `map_check.py` | 저장한 지도를 월드 참값(정적 상자)과 비교: 유령 칸 비율·거리 분포·면 덮음 |
-| `vision_pick.py` | 위치를 주지 않고 집기: 관찰 자세 → 찾기 → 옮기기 (참값은 채점에만) |
 | `ik_server.py` | 공식 `kinematics.so`(aarch64)를 ARM64 컨테이너에서 TCP로 |
 | `make_mjcf.py` · `mj_check.py` · `mj_view.py` · `mj_teleop.py` | MuJoCo: 변환·점검·뷰어·ROS 연결 |
 | `make_usd.py` · `isaac_check.py` · `isaac_teleop.py` · `isaac_sim.sh` | Isaac Sim 5.1: 변환·점검·ROS 연결·실행 |

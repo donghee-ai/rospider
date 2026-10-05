@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 젠가 쌓기를 Gazebo 화면으로 본다. **컨테이너 안에서** 실행한다.
 #
-#   bash src/rospider_sim/tools/show_jenga.sh            # 가지런한 더미 9개 (jenga_task)
-#   bash src/rospider_sim/tools/show_jenga.sh scatter 2  # 흩뿌린 9개 (scatter_task, seed 2)
+#   bash src/rospider_sim/tools/show_jenga.sh            # 가지런한 더미 9개 (rospider_task jenga_task)
+#   bash src/rospider_sim/tools/show_jenga.sh scatter 2  # 흩뿌린 9개 (rospider_task scatter_task, seed 2)
 #   bash src/rospider_sim/tools/show_jenga.sh stop       # 모두 끄기
 #
 # 서버(헤드리스)를 먼저 띄우고 화면 창(ign gazebo -g)을 따로 붙인다. 화면은
@@ -66,12 +66,12 @@ PY
 echo "4/4 쌓기 ($MODE)"
 cd "$T"
 if [ "$MODE" = scatter ]; then
-	python3 -u scatter_task.py scatter --seed "$SEED" && \
-		python3 -u scatter_task.py run --scan camera
+	ros2 run rospider_task scatter_task scatter --seed "$SEED" && \
+		ros2 run rospider_task scatter_task run --scan camera
 else
-	python3 jenga_task.py setup > /dev/null && \
+	ros2 run rospider_task jenga_task setup > /dev/null && \
 		for k in 1 2 3 4 5 6 7 8 9; do
-			python3 jenga_task.py build --moves "$k-$k" | grep "^\["
+			ros2 run rospider_task jenga_task build --moves "$k-$k" | grep "^\["
 		done
-	python3 jenga_task.py check
+	ros2 run rospider_task jenga_task check
 fi

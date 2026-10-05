@@ -35,7 +35,7 @@ setup(
 	zip_safe=True,
 	maintainer='RobosEasy',
 	maintainer_email='danny20049090@gmail.com',
-	description='ROSpider 시뮬레이션: Gazebo·MuJoCo·Isaac Sim 도구와 노드',
+	description='ROSpider 시뮬레이션: Gazebo·MuJoCo·Isaac 월드·launch·시뮬 노드·도구',
 	license='Proprietary',
 	entry_points={
 		'console_scripts':
@@ -43,7 +43,6 @@ setup(
 				# {실행이름} = {모듈경로}:{함수명}
 				'gait_node = rospider_sim.gait_node:main',
 				'teleop_wasd_node = rospider_sim.teleop_wasd_node:main',
-				'arm_pick_node = rospider_sim.arm_pick_node:main',
 				'imu_lowpass_node = rospider_sim.imu_lowpass_node:main',
 			],
 	},
