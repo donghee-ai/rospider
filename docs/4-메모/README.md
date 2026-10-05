@@ -3,9 +3,9 @@ id: index-notes
 title: 확정 전 문서
 type: index
 status: active
-updated: 2026-09-24
+updated: 2026-10-05
 tags: [draft, staging]
-related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-night-log, doc-rl-judgement]
+related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-rl-judgement]
 ---
 
 # 4. 메모 (확정 전)
@@ -33,7 +33,6 @@ related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-nig
 | [05-simulation](05-simulation.md) | 시뮬레이터 선택 판단 | 실제 결과는 [docs/2-우리가한것/](../2-우리가한것/)로 대체됨 |
 | [06-roadmap](06-roadmap.md) | 마일스톤·주차 계획 | 날짜가 미확정 |
 | [13-m0-brief](13-m0-brief.md) | 특정 미팅용 요약 | 일회성 |
-| [14-야간자율작업](14-야간자율작업.md) | 야간 자율 작업 시나리오·일지 | 계획은 판단, 결과는 실험 문서로 옮긴다 |
 | [15-강화학습판단](15-강화학습판단.md) | 강화학습 보행을 해 볼 것인가 | 한 사람의 판단 |
 
 ## 상위
