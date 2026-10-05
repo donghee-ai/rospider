@@ -99,6 +99,8 @@ ESCAPE_COST: Final[float] = 5.0  # 장애물 둘레 안에서 한 칸 가는 값
 PICK_REACH: Final[float] = 0.19
 # 블록·탑 앞 곧게 들어가기 시작하는 거리 (로봇 중심 기준, 장애물을 비킨 곳)
 LEAD_IN: Final[float] = 0.45
+# 놓은 뒤 물러나는 거리: 탑 금지 구역 바로 밖까지 (예전엔 LEAD_IN 0.45 m)
+BACK_OFF: Final[float] = TOWER_KEEP + 0.05 - jenga_task.TOWER_CENTER[0]
 # 걷기 (cmd_vel). 멀면 몸을 돌려 앞으로, 가까우면 옆걸음까지 섞어 맞춘다
 FAR: Final[float] = 0.10
 SPEED: Final[float] = 0.1  # m/s (보폭 상한 65 mm에서 평지 약 63 mm/s)
@@ -142,7 +144,8 @@ MAX_MISSES: Final[int] = 10
 # 시각 서보: 멀리 보는 자세는 블록이 SERVO_FAR 앞이 될 때까지 SERVO_STEP씩, 그다음
 # SERVO_NEAR 앞까지 눈 감고 가서 관찰 자세로 맞춘다 (설 자리와 SERVO_DONE 안이면 끝)
 SERVO_FAR: Final[float] = 0.44
-SERVO_STEP: Final[float] = 0.25
+# 0.25이면 블록 하나에 멀리 보기 2.4번 — 한 걸음에 SERVO_FAR까지 가고 다시 본다
+SERVO_STEP: Final[float] = 0.45
 SERVO_NEAR: Final[float] = 0.22  # 0.28이면 블록이 관찰 영상 위 끝에 잘렸다
 SERVO_LOOK_TURNS: Final[tuple[float, ...]] = (
 	math.radians(35), math.radians(-35)
@@ -171,8 +174,11 @@ PUSH_RAISE_SELF: Final[float] = 0.0025
 # 빠르게 (1차 목표: 9개 20분 안) — 보기: 팔 이동·도착 뒤 대기 (s), 팔 동작 한 단계 (s)
 LOOK_MOVE: Final[float] = 1.2
 LOOK_SETTLE: Final[float] = 1.0
-ARM_MOVE_SECONDS: Final[float] = 1.2
-ARM_STEP_PAUSE: Final[float] = 0.2
+# 팔 서보 무부하 0.20 s/60° — 1.2 s는 그보다 한참 느렸다. 밀기는 블록·탑에 닿아
+# 그대로 둔다 (ARM_PUSH_SECONDS)
+ARM_MOVE_SECONDS: Final[float] = 0.8
+ARM_STEP_PAUSE: Final[float] = 0.15
+ARM_PUSH_SECONDS: Final[float] = 1.2
 ARM_START_WAIT: Final[float] = 0.2  # 띄워 둔 팔 노드가 관절 상태를 새로 받는 시간
 WAYPOINT_TOLERANCE: Final[float] = 0.06
 GOAL_TOLERANCE: Final[float] = 0.008
@@ -871,7 +877,8 @@ def arm(arguments: dict) -> bool:
 	forget_look()
 	arguments = {
 		'move_seconds': ARM_MOVE_SECONDS, 'step_pause': ARM_STEP_PAUSE,
-		'start_wait': ARM_START_WAIT, **arguments
+		'push_seconds': ARM_PUSH_SECONDS, 'start_wait': ARM_START_WAIT,
+		**arguments
 	}
 	node = arm_node()
 	values = dict(_ARM['defaults'])
@@ -1051,6 +1058,7 @@ def fetch_and_place(
 		# 자체 추정은 걸은 거리를 틀리게 센다 (작업 자세에서 한 번에 0.45 m를
 		# 걸으니 블록이 몸 아래로 들어갔다). 들어가는 곳까지만 가서 카메라로 보며
 		# 조금씩 다가간다
+		prepare_look(SCAN_JOINTS)  # 블록까지 걷는 동안 멀리 보는 자세로
 		if not walk_path(walker, stand, yaw, blocked, stop_at_lead=True):
 			del known[key]
 			return ''
@@ -1103,6 +1111,8 @@ def fetch_and_place(
 		# 못 쥐었거나 들다 놓쳤다 — 블록은 바닥에 있으니 다시 둘러봐 찾는다
 		print('  집기 실패 — 다시 찾는다')
 		return ''
+	if POSE['mode'] != 'truth':  # 탑 쪽으로 걷는 동안 멀리 보는 자세로
+		prepare_look(holding_pose(SCAN_JOINTS))
 	# 탑으로: 탑 뒤 LEAD_IN에서 곧게 들어가 선다
 	if POSE['mode'] == 'truth':
 		if not walk_path(walker, home[:2], home[2], obstacles(known)):
@@ -1138,6 +1148,9 @@ def fetch_and_place(
 				)
 			if seen is not None:
 				home_local = seen
+		from vision_pick import OBSERVE_JOINTS
+
+		prepare_look(holding_pose(OBSERVE_JOINTS))  # 들어가며 네모 볼 자세로
 		walker.go(home_local[:2], home_local[2], source=local)
 	tick('걷기(탑)')
 	home = align_home(walker, home_local)
@@ -1166,9 +1179,11 @@ def fetch_and_place(
 	tick('놓기')
 	if not ok:
 		return None
-	# 곧게 물러난다 (돌면 발이 탑을 찬다)
+	# 곧게 물러난다 (돌면 발이 탑을 찬다) — 금지 구역 밖까지만, 다음 길은 거기서
 	walker.go(
-		behind(home), home[2], tolerance=0.03, sideways=True, source=local
+		(home[0] - BACK_OFF * math.cos(home[2]),
+			home[1] - BACK_OFF * math.sin(home[2])),
+		home[2], tolerance=0.03, sideways=True, source=local
 	)
 	tick('물러나기')
 	return name
@@ -1289,13 +1304,35 @@ def look(joints: tuple[float, ...]) -> None:
 	한 번 볼 때 5.5 s(연결 1 + 이동 2 + 대기 2.5)를 썼다 — 블록 하나에 10번 넘게
 	본다. 이동 LOOK_MOVE, 도착 뒤 LOOK_SETTLE (몸이 걸음을 멈춘 뒤 흔들림 포함).
 	"""
-	from vision_pick import observe
+	if _LAST_LOOK.get('joints') != tuple(joints):
+		prepare_look(joints)
+	# 도착(미리 보냈으면 걷는 동안 이미) 뒤 LOOK_SETTLE — 걸음을 멈춘 뒤 흔들림도
+	arrive = _LAST_LOOK['ready'] - time.time()
+	time.sleep(max(0.0, arrive) + LOOK_SETTLE)
+
+
+def prepare_look(joints: tuple[float, ...]) -> None:
+	"""팔을 보기 자세로 보내고 기다리지 않는다 (걷는 동안 옮겨 둔다).
+
+	다음 look(joints)는 도착 시각까지만 기다린다. 띄워 둔 팔 노드의 발행기를 쓴다.
+	"""
+	from builtin_interfaces.msg import Duration
+	from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+
+	from rospider_sim.arm_pick_node import ARM_JOINTS
 
 	if _LAST_LOOK.get('joints') == tuple(joints):
-		time.sleep(LOOK_SETTLE)
 		return
-	observe(joints, seconds=LOOK_MOVE, settle=LOOK_SETTLE)
-	_LAST_LOOK['joints'] = tuple(joints)
+	message = JointTrajectory()
+	message.joint_names = list(ARM_JOINTS)
+	point = JointTrajectoryPoint()
+	point.positions = [float(v) for v in joints]
+	point.time_from_start = Duration(
+		sec=int(LOOK_MOVE), nanosec=int((LOOK_MOVE % 1) * 1e9)
+	)
+	message.points = [point]
+	arm_node()._arm_pub.publish(message)  # noqa: SLF001 — 같은 팔 제어기
+	_LAST_LOOK.update(joints=tuple(joints), ready=time.time() + LOOK_MOVE)
 
 
 def forget_look() -> None:
