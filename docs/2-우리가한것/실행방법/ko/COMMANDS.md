@@ -3,7 +3,7 @@ id: guide-commands-ko
 title: 시뮬레이터별 명령어
 type: guide
 status: active
-updated: 2026-10-01
+updated: 2026-10-05
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
 related: [index-howto, guide-commands-en, guide-simulation-ko, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-ko]
 ---
@@ -134,10 +134,9 @@ ros2 launch rospider_sim gazebo.launch.py gui:=false \
   world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
 ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml -p use_sim_time:=true
 
-cd src/rospider_sim/tools
-python3 jenga_task.py setup    # 작업 자세(앞다리 벌리기) + 공급 더미 두 곳 + 바닥 네모
-python3 jenga_task.py build    # 9번 옮기기. 실패하면 거기서 멈춘다 — 이어서: --moves 4-9
-python3 jenga_task.py check    # 블록마다 최종 자리와의 차이
+ros2 run rospider_task jenga_task setup    # 작업 자세(앞다리 벌리기) + 공급 더미 두 곳 + 바닥 네모
+ros2 run rospider_task jenga_task build    # 9번 옮기기. 실패하면 거기서 멈춘다 — 이어서: --moves 4-9
+ros2 run rospider_task jenga_task check    # 블록마다 최종 자리와의 차이
 ```
 
 **성공 기준**: `check`에서 9개 모두 ✓ (5 mm·5° 안). 블록 하나에 약 70 s.
@@ -151,9 +150,8 @@ python3 jenga_task.py check    # 블록마다 최종 자리와의 차이
 ([실험-0009](../../실험-0009-카메라로찾아집기.md)). 컬러 영상 + 블록 윗면 높이로 계산한다.
 
 ```bash
-cd src/rospider_sim/tools
-python3 block_finder.py --truth --save /tmp/view.png   # 지금 팔 자세에서 찾기 (참값과 비교)
-python3 vision_pick.py --place 0.18 0.0 --yaw 90       # 관찰 자세 → 찾기 → 옮기기 (로봇 기준 m, °)
+ros2 run rospider_perception block_finder --truth --save /tmp/view.png   # 지금 팔 자세에서 찾기 (참값과 비교)
+ros2 run rospider_task vision_pick --place 0.18 0.0 --yaw 90       # 관찰 자세 → 찾기 → 옮기기 (로봇 기준 m, °)
 ```
 
 **성공 기준**: `놓인 자리 오차 … (통과)` — 5 mm·5° 안. 시뮬에서 0.7~1.2 mm.

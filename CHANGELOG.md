@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-10-01
+updated: 2026-10-05
 tags: [changelog, ledger]
 related: [doc-rules]
 ---
@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- ROS 2 패키지 셋: `rospider_manipulation`(`arm_pick_node`·`arm_ik`), `rospider_perception`(`block_finder`), `rospider_task`(`jenga_task`·`scatter_task`·`vision_pick`, `ros2 run`으로 실행). 시뮬 참값 읽기는 `rospider_sim.sim_truth` 하나로
 - 확인한 사실: 공식 URDF의 IMU가 몸통에 yaw −90°로 달림, 카메라 링크 원점이 하우징 메시 안 (x +5.8 mm까지) — 파일을 열어 확인
 - 흩뿌린 젠가 `tools/scatter_task.py`: 팔 카메라 둘러보기(`block_finder.coarse_blocks`) → 격자 A* → 다시 찾아 집기(`arm_pick_node stage:=pick`) → 탑으로 와 놓기(`stage:=place`). 로봇 자세 참값으로 9개 통과 (실험-0015). `--pose odom`(자체 추정 + 빨간 네모 `square_pose`)은 **아직 통과 못 함**
 - 험지 시험장에 계단 오르내리기(한 단 30·40·50 mm × 3)·울퉁불퉁한 바닥(0~20·35·50 mm) 줄 (`tools/terrain_lanes.py`), `terrain_test.py --heading-gain`(방향 붙들기) — 붙들면 모든 줄 통과, 열린 루프는 내려오며 방향이 돌아 30 mm 계단 실패 (실험-0014)
@@ -91,6 +92,7 @@ related: [doc-rules]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- 놓았다던 블록이 손에 붙은 채 다음 블록을 찾다 카메라를 가리던 것 — 브리지 발행기와 파지 보조 플러그인 사이 연결이 한 토픽(jenga_7 detach)에서만 끊겼다. 붙이기·떼기를 GZ로도 직접 한 번 더 보낸다 (막힌 곳 123)
 - 팔 카메라가 월드 대각선(요 45°±9°)을 볼 때마다 빈 영상을 내던 것 — 센서가 하우징 안에서 앞판을 통해 봤다. 앞판 바깥 `depth_cam_lens` 링크로 옮김 (막힌 곳 122)
 - 자이로 편향을 축마다 잡는다 (`imu_lowpass_node`) — 선 채로 x축만 흔들리는 시뮬에서 "모든 축 조용" 조건을 못 채워 z 편향이 안 빠졌고 yaw가 27분에 −144° 흘렀다 (막힌 곳 121)
 - 흩뿌린 젠가(참값 없음): 다가가다 놓친 블록은 마지막으로 본 자리로, 헛걸음 기억이 가린 후보는 둘러봐 없을 때 되살린다, 탑 앞 네모는 ±25° 안에서만 (90° 대칭 오인으로 블록을 260 mm 옆에 놓았다), 첫눈에 없으면 좌우 35° 돌아본다 (막힌 곳 116~120, 실험-0015)
@@ -140,6 +142,8 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- 개발 구조를 ROS 2 Humble + Gazebo Fortress 기반으로 확정: 작업·인식·팔 코드를 `rospider_sim/tools`(ROS 노드 아님)에서 기능별 패키지로 옮김 (`git mv`). 명령이 `python3 tools/scatter_task.py` → `ros2 run rospider_task scatter_task`로 바뀜
+- 흩뿌린 젠가(참값 없음) 19.3 → 17.2분: 팔 이동 0.8 s(밀기 1.2 s 그대로 — `arm_pick_node push_seconds`), 걷는 동안 다음 보기 자세로 팔 옮겨 두기, 서보 한 걸음 0.45 m, 금지 구역 밖까지만 물러나기. 탑 맞추기 허용 10 mm·2°, 파지 보조 전부 떼기는 띄워 둔 노드에서 처음 한 번만 (실험-0015)
 - 흩뿌린 젠가(참값 없음) 9/9 20.1 → 19.3분: 탑 0.7 m 앞에서 탑을 봤으면 진입점에서 다시 보지 않는다, 팔 노드를 한 번 띄워 계속 쓴다 (실험-0015)
 - `arm_pick_node`: 파라미터 읽기를 `load_parameters()`로 떼어 띄워 둔 노드가 매번 다시 읽는다, 시작 대기 `start_wait`(기본 1.0 s), 다른 context의 실행기로도 돈다. `ros2 run`으로 한 번 쓰는 방식은 그대로
 - 멀리 갈 때 제자리에서 먼저 돌지 않고 걸으며 동시에 돈다 (`scatter_task.Walker.go`) — 0.8 m + 180°가 21.5 → 16 s
@@ -223,6 +227,8 @@ related: [doc-rules]
   운동량 관측기 기반 추정 불가
 
 ### Removed
+- 야간 작업 일지(`docs/4-메모/14-야간자율작업.md`) — **원장은 이 CHANGELOG 하나만** 둔다. 결과는 실험 문서(0008~0015)에 있고 일지는 git 이력에
+- `docker/Dockerfile.jazzy`·`Dockerfile.isaac-jazzy` — 개발을 Humble로 확정해 안 쓴다 (git 이력에)
 - 젠가 데모 3주 로드맵(M0 URDF 확보 ~ M6 데모 리허설) — 방향 전환(ADR-0004)
 - 용접 심 트래킹 관련 설계 — 범위 밖. 참고자료만 보존
 - VeriGraph 기반 플래닝 — 보류. 3×3 적층은 순서가 고정이라 플래너가 불필요.
