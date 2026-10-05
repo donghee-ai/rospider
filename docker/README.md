@@ -3,24 +3,27 @@ id: index-docker
 title: 개발 컨테이너
 type: index
 status: active
-updated: 2026-09-20
+updated: 2026-10-05
 tags: [index, docker, environment]
-related: [index-root, guide-setup-ko, guide-simulation-ko, doc-simulation, adr-0005]
+related: [index-root, guide-setup-ko, guide-simulation-ko, doc-simulation, adr-0005, exp-0003]
 ---
 
 # docker/
 
-ROS2 Jazzy (Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo 개발 환경.
-배포판을 Humble에서 옮긴 이유는 [ADR-0005](../결정기록/ADR-0005-jazzy-dev-container.md).
-**Isaac Sim은 포함하지 않는다.** 별도 이미지와 RTX GPU가 필요하다.
+**ROS 2 Humble (Ubuntu 22.04) + Gazebo Fortress** + MuJoCo 개발 환경. 실기체(Jetson)와 공식 위키가
+22.04 + Humble이라 같은 배포판으로 정했다 ([실험-0003](../docs/2-우리가한것/실험-0003-22.04이식.md)).
+예전 Jazzy(24.04) 판은 지웠다 — 그때 결과는 실험-0001·0002, 파일은 git 이력에.
+**Isaac Sim은 별도 이미지**(`Dockerfile.isaac`, 5.1, RTX GPU 필요).
 
 ## 파일
 
 | 파일 | 무엇 |
 | --- | --- |
-| `Dockerfile` | 이미지 정의 |
-| `docker-compose.yml` | 마운트, X11, GPU 설정 |
+| `Dockerfile` | 개발 이미지 `rospider-dev:humble` |
+| `Dockerfile.isaac` | Isaac Sim 5.1 이미지 `rospider-isaac:humble` (위 이미지 위에 얹음) |
+| `docker-compose.yml` | 마운트, X11, GPU 설정 (`dev`, `isaac`) |
 | `run.sh` | 빌드·실행·워크스페이스 빌드 래퍼 |
+| `roboseasy_bashrc.sh` | 컨테이너 셸 설정 |
 
 ## 사용
 
