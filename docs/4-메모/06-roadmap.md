@@ -3,9 +3,9 @@ id: doc-roadmap
 title: 로드맵
 type: design
 status: draft
-updated: 2026-09-22
+updated: 2026-10-05
 tags: [schedule, milestone, risk]
-related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-m0-brief, doc-night-log]
+related: [doc-overview, doc-scenario, log-changelog, adr-0004, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-m0-brief]
 ---
 
 # 06. 로드맵
