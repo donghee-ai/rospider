@@ -3,9 +3,9 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-10-05
+updated: 2026-10-06
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013, exp-0015]
+related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013, exp-0015, doc-environment, doc-urdf-changes]
 ---
 
 # Bringing Up the ROSpider Simulation (English)
@@ -67,15 +67,17 @@ cd ~/rospider/docker
 Inside the container:
 
 ```bash
-printenv ROS_DISTRO     # must print jazzy (Jazzy has no `ros2 --version`)
+printenv ROS_DISTRO     # must print humble
+ign gazebo --versions   # 6.x (Fortress)
 python3 -c "import mujoco; print(mujoco.__version__)"
 ```
 
-**You are done when** it prints `jazzy` and the mujoco version.
+**You are done when** it prints `humble`, Gazebo 6.x and the mujoco version.
 
-The container is ROS 2 Jazzy (Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo.
-Why Jazzy and not Humble is recorded in
-[ADR-0005](../../../../결정기록/ADR-0005-jazzy-dev-container.md).
+The container is **Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress** + MoveIt2 + MuJoCo (`rospider-dev:humble`),
+the same distribution as the real robot and the official wiki. It was briefly 24.04 + Jazzy + Harmonic and was moved back
+([experiment 0003](../../실험-0003-22.04이식.md), [ADR-0006](../../../../결정기록/ADR-0006-ros-humble-packages.md)).
+Versions are listed in [the run environment](../../../3-사실과출처/실행환경.md).
 
 ---
 
@@ -314,12 +316,10 @@ fall recovery are out of scope, as is walking while using the arm.
 
 ## 6. Isaac Sim (step 4)
 
-Isaac Sim uses a **separate image**: our `rospider-dev:jazzy` with Isaac Sim 6.1 on top, so the OS,
-ROS and workspace stay the same. It is 46GB, so it is not the everyday image.
-
-**Isaac Sim 6.x requires Python 3.12**, which is exactly what 24.04 ships, so there is no reason to
-split distributions. Up to 5.x it was 3.11, which would have forced 22.04
-([ADR-0005](../../../../결정기록/ADR-0005-jazzy-dev-container.md)).
+Isaac Sim **5.1** uses a **separate image**, `rospider-isaac:humble`: `rospider-dev:humble` with Isaac Sim 5.1
+(Python 3.11 venv at `/opt/isaac-venv`) on top, so the OS, ROS and workspace stay the same. It is over 30GB, so it is
+not the everyday image. **5.1 requires Python 3.11**, installed as a venv on 22.04.
+(The earlier 6.1 build was a 24.04 / Python 3.12 image; it is no longer used.)
 
 ```bash
 cd ~/rospider/docker
@@ -328,61 +328,18 @@ cd ~/rospider/docker
 
 ### URDF to USD
 
-```bash
-# run from the host: this is a one-shot job, so use docker run
-docker run --rm --gpus all --user root \
-  -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
-  -v ~/rospider/ws:/home/dev/ws rospider-isaac:jazzy \
-  /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/make_usd.py \
-    --urdf /home/dev/ws/build/sim/rospider.urdf \
-    --out  /home/dev/ws/build/sim/rospider.usd
-```
-
-`build/sim/rospider.usd/` appears as a **directory** (18MB). The 6.1 converter splits geometry,
-materials and physics into `payloads/` rather than writing a single file.
-
-### Physics check
+Run once **on the host**. It expands the official xacro and converts it with `make_usd.py` (masses and joint limits from `hardware.py`).
 
 ```bash
-docker run --rm --gpus all --user root \
-  -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
-  -v ~/rospider/ws:/home/dev/ws rospider-isaac:jazzy \
-  /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/isaac_check.py \
-    /home/dev/ws/build/sim/rospider.usd
+cd ~/rospider
+./ws/src/rospider_sim/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (a few minutes)
 ```
 
-**You are done when** you see:
-
-```
-Physics 변형 ['mujoco', 'none', 'physics', 'physx'] 중 'physics' 선택
-articulation 루트: /rospider/Geometry/base_footprint/base_link
-관절 29개
-2.0초 뒤 몸통 높이 0.179 m
-OK
-```
-
-29 joints is the same count MuJoCo and Gazebo report. **All three simulators derive the same joint
-set from the same URDF.**
-
-The body height differs from MuJoCo's 0.064 m because **the reference link differs**: MuJoCo measures
-`base_footprint` (at the feet), Isaac measures the articulation root `base_link` (the torso).
-Match the reference link before comparing numbers.
-
-### Looking at it
-
-```bash
-docker run -d --name rospider-isaac-gui --gpus all --user root \
-  -e PYTHONUNBUFFERED=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y -e DISPLAY=:0 \
-  -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v ~/rospider/ws:/home/dev/ws \
-  rospider-isaac:jazzy /opt/isaac-venv/bin/python \
-  /home/dev/ws/src/rospider_sim/tools/isaac_check.py \
-  /home/dev/ws/build/sim/rospider.usd --gui --hold=900
-```
+To check physics alone, run `tools/isaac_check.py <usd>` inside the Isaac image — it prints 29 joints and the body height
+after two seconds. 29 joints is the same count MuJoCo and Gazebo report.
+When comparing the body height with MuJoCo, note the reference link differs (MuJoCo `base_footprint`, Isaac `base_link`).
 
 ![ROSpider in Isaac Sim](../images/04-isaac-usd.png)
-
-The GUI starts far slower than headless: even after the window appears, materials keep loading for
-minutes. Watch `docker logs rospider-isaac-gui`.
 
 ### Driving it with WASD in Isaac Sim
 
@@ -432,10 +389,11 @@ Measured (RTX 3090 Ti, default settings):
 | Forward (0.2 m/s command) | about 0.18 m/s in simulated time |
 | After a stop command | the distance stops dead (it does not drift) |
 
-**Isaac and Gazebo differ by a factor of ten.** The same gait gives 18.6mm/s in Gazebo and about
-180mm/s in Isaac. Foot-ground contact is handled differently — in Gazebo the feet slip a lot.
-Which one is closer to the real robot **can only be settled by measuring the real robot.**
-The published figure is 30–50mm/s.
+**Isaac and Gazebo walk at very different speeds.** The same gait command gives about 180mm/s in Isaac and
+62mm/s in Gazebo (current settings); the published figure is 30–50mm/s. We first blamed contact handling, but in
+2026-10 we confirmed that our `gait_node` **does not use the official gait trajectory generator** (only the official IK)
+and computes the step length with its own formula — switching to the official generator to match the spec is next
+([confirmed facts](../../../3-사실과출처/확인한사실.md) section 5).
 
 **Walking speed follows the real-time factor.** The gait node sends 50Hz on the wall clock, so if
 the simulator runs slower, the gait is effectively faster inside the simulation. That is why we
@@ -511,7 +469,7 @@ turning from the **gyro yaw rate only**. rf2o gets both forward speed and turn r
 
 ### Preparation
 
-`rf2o_laser_odometry` has no Jazzy binary. Clone and build it once.
+`rf2o_laser_odometry` is built from source rather than taken from apt (a choice made when Jazzy had no binary). Clone and build it once.
 
 ```bash
 # on the host
@@ -524,14 +482,13 @@ colcon build --packages-select rf2o_laser_odometry rospider_sim
 ### Bringing it up
 
 An empty world **cannot be used to verify state estimation**: the lidar sees nothing and rf2o only
-repeats `Eigensolver couldn't find a solution`. Use the Nav2 warehouse world that ships with
-ROS 2 Jazzy (first run downloads 51MB from Fuel into `ws/.gz_cache`).
+repeats `Eigensolver couldn't find a solution`. Use our room world with walls and pillars.
+(The figures and results below were made in the Jazzy era with the Nav2 warehouse world `nav2_minimal_tb4_sim`, which is not part of a Humble install.)
 
 ```bash
 # inside the container, /home/dev/ws
-export GZ_FUEL_CACHE_PATH=/home/dev/ws/.gz_cache
 ros2 launch rospider_sim gazebo.launch.py \
-  world:=/opt/ros/jazzy/share/nav2_minimal_tb4_sim/worlds/warehouse.sdf
+  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
 
 # another window — state estimation + RViz
 ros2 launch rospider_sim localization.launch.py
@@ -612,10 +569,10 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 
 ![Warehouse map built with SLAM](../images/08-slam-map.png)
 
-**The official launch cannot be copied as-is.** On Jazzy slam_toolbox is a **lifecycle node**.
-Started as a plain `Node` (as the Humble-era official launch does) it sits in `unconfigured`:
-no topics, no map, and **no error message either**. `ros2 lifecycle get /slam_toolbox` shows it
-immediately. Our launch uses `LifecycleNode` and emits configure → activate itself.
+**On Humble slam_toolbox is a plain node**, so it starts like the official launch (`slam.launch.py` default `lifecycle:=false`).
+On Jazzy it was a **lifecycle node**: started as a plain `Node` it sat in `unconfigured` with no topics, no map and
+**no error message either** (`ros2 lifecycle get /slam_toolbox` showed it). For that case `lifecycle:=true` starts a
+`LifecycleNode` and emits configure → activate itself.
 
 Result (warehouse world, roughly two minutes of driving):
 

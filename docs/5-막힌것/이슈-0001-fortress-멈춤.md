@@ -3,9 +3,9 @@ id: issue-0001
 title: Fortress에서 gz_ros2_control을 붙이면 시뮬이 멈춘다
 type: postmortem
 status: resolved
-updated: 2026-09-23
+updated: 2026-10-06
 tags: [simulation, gazebo, fortress, ros2-control, humble]
-related: [index-blocked, exp-0001, guide-simulation-ko]
+related: [index-blocked, exp-0001, guide-simulation-ko, doc-urdf-changes]
 ---
 
 # ISSUE-0001. Fortress에서 gz_ros2_control을 붙이면 시뮬이 멈춘다

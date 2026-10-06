@@ -3,9 +3,9 @@ id: index-docker
 title: 개발 컨테이너
 type: index
 status: active
-updated: 2026-10-05
+updated: 2026-10-06
 tags: [index, docker, environment]
-related: [index-root, guide-setup-ko, guide-simulation-ko, doc-simulation, adr-0005, exp-0003]
+related: [index-root, guide-setup-ko, guide-simulation-ko, doc-simulation, adr-0005, exp-0003, doc-environment]
 ---
 
 # docker/

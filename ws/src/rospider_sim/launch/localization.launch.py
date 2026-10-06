@@ -11,12 +11,13 @@
 - `laser_filters` (0.2~15 m) → `/scan`  ⇒  같은 설정 + 각도 크롭
   (드라이버가 하던 몫)
 - `ros_robot_controller/imu_raw` → `imu_calib` → `imu_corrected`
-  ⇒  gz IMU 50Hz → `imu_corrected`
+  ⇒  gz IMU 250Hz → `imu_lowpass_node`(5개 평균 + 자이로 편향 빼기) → `imu_corrected`
 - `imu_filter_madgwick` → `/imu`  ⇒  같은 노드, 같은 파라미터
-- `rf2o` + `ekf_node` → `/odom`  ⇒  같음
+- `rf2o` + `ekf_node` → `/odom`  ⇒  같음. 단 기본 `ekf_legged.yaml`은 rf2o 입력을 끄고
+  다리 오도메트리(`/odom_gait`) + 자이로만 쓴다 (공식 `ekf.yaml`은 `legged_ekf:=false`)
 
-`imu_calib`만 빠진다. 실기체 IMU의 편향을 보정하는 단계라 시뮬에는 보정할
-것이 없다. 그래서 gz IMU를 그 출력 이름(`imu_corrected`)으로 바로 낸다.
+`imu_calib` 자리는 시뮬 전용 `imu_lowpass_node`가 맡는다. gz IMU에도 자이로 편향이
+있어, 멈춰 있을 때 축마다 평균을 잡아 뺀다.
 
 rf2o·EKF 파라미터는 공식 값 그대로다 (rf2o 5Hz, publish_tf=false — TF는
 EKF가 낸다). 토픽 이름도 실기체와 같다 (규칙.md 3부 예외).

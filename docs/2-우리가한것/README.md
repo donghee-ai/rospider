@@ -3,9 +3,9 @@ id: index-ours
 title: 우리가 해 본 것
 type: index
 status: active
-updated: 2026-10-01
+updated: 2026-10-06
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes]
 ---
 
 # 2. 우리가 해 본 것
@@ -41,6 +41,12 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0013](실험-0013-손가락도형과겹친발충돌.md) | 손가락 충돌을 도형으로, 겹친 발 충돌 제거 — 바꾼 점과 원본과의 차이 | 쥐는 면 0.23 mm 안, 접촉점 250 → 4~5, 실시간 계수 0.27 → 1.0. 쥘 때 몸통 꺼짐(공식 URDF 발끝 충돌 겹침) 해결. 젠가 9개 1.0~2.4 mm·1.9°, 11분 | 완료 (시뮬) |
 | [0014](실험-0014-계단오르내리기와울퉁불퉁한바닥.md) | 계단 오르내리기·울퉁불퉁한 바닥 (발 충돌 수정 뒤 험지 다시) | 방향을 붙들면 모든 줄 통과 — 계단 50 mm×3 오르내리기, 울퉁불퉁 0~50 mm, 단 60 mm. 열린 루프는 내려오며 방향이 돌아 30 mm 계단 실패 | 완료 (시뮬) |
 | [0015](실험-0015-흩뿌린젠가.md) | 흩뿌린 젠가 — 둘러봐 찾고 걸어가 주워 와 3층 | 로봇 자세 참값으로 9개 통과 (0.9~3.1 mm, 블록 위치는 카메라만). **참값 없이(EKF·카메라·빨간 네모)도 9/9, 0.5~3.4 mm, 19.3분**. 밀기에서 탑이 도는 실패가 드물게 남음 | 통과 (시뮬) |
+
+## 실험 밖 기록
+
+| 문서 | 무엇 |
+| --- | --- |
+| [URDF수정기록](URDF수정기록.md) | 공식 URDF 위에 무엇을 왜 바꿨나 (래퍼 xacro·`make_sim_urdf.py`·`hardware.py`, 시뮬별) |
 
 자세한 절차는 [docs/2-우리가한것/실행방법/ko/SIMULATION.md](../2-우리가한것/실행방법/ko/SIMULATION.md), 확인된 사실은
 [docs/3-사실과출처/확인한사실.md](../3-사실과출처/확인한사실.md)에 있다. 여기에는 **무엇을 왜 해 봤고 무엇을 알았는지**만 적는다.

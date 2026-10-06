@@ -3,9 +3,9 @@ id: guide-setup-ko
 title: 환경 구축 가이드 (한국어)
 type: guide
 status: active
-updated: 2026-09-23
+updated: 2026-10-06
 tags: [setup, docker, ros]
-related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding]
+related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding, doc-environment]
 ---
 
 # ROSpider 개발 환경 구축 가이드 (한국어)
