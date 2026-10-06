@@ -143,6 +143,7 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- 패키지 세분화 (회의 3, ADR-0007): `rospider_sim`을 `rospider_sim_description`(래퍼 xacro·시뮬 URDF)·`rospider_gazebo`·`rospider_isaac`·`rospider_locomotion`·`rospider_navigation`으로 나누고, `rospider_interfaces`(SetModelPose·GraspAssist·ModelPoses)·`rospider_sim_client`·`rospider_bringup`(`sim.launch.py backend:=gazebo|isaac`, `contract_check`)을 새로. 작업 코드는 `ign`을 부르지 않고 백엔드 계약(`/sim/*` 토픽·서비스)만 쓴다. Isaac 쪽은 `topic_based_ros2_control` launch까지 (브리지는 아직). IK 서버를 docker compose `ik` 서비스로
 - 개발 구조를 ROS 2 Humble + Gazebo Fortress 기반으로 확정: 작업·인식·팔 코드를 `rospider_sim/tools`(ROS 노드 아님)에서 기능별 패키지로 옮김 (`git mv`). 명령이 `python3 tools/scatter_task.py` → `ros2 run rospider_task scatter_task`로 바뀜
 - 흩뿌린 젠가(참값 없음) 19.3 → 17.2분: 팔 이동 0.8 s(밀기 1.2 s 그대로 — `arm_pick_node push_seconds`), 걷는 동안 다음 보기 자세로 팔 옮겨 두기, 서보 한 걸음 0.45 m, 금지 구역 밖까지만 물러나기. 파지 보조 전부 떼기는 띄워 둔 노드에서 처음 한 번만, 빈손이면 그 자리에서 다시 보고 한 번 더 — 9/9 17.1분. 탑 맞추기 허용을 10 mm·2°로 넓혔다가 1층이 밀린 판이 나와 4 mm·1°로 되돌림 (실험-0015)
 - 흩뿌린 젠가(참값 없음) 9/9 20.1 → 19.3분: 탑 0.7 m 앞에서 탑을 봤으면 진입점에서 다시 보지 않는다, 팔 노드를 한 번 띄워 계속 쓴다 (실험-0015)

@@ -353,7 +353,7 @@ def capture(
 	from rclpy.node import Node
 	from sensor_msgs.msg import CameraInfo, Image
 
-	from rospider_sim.sim_truth import robot_state
+	from rospider_sim_client.sim_client import robot_state
 
 	rclpy.init()
 	node = Node('block_finder')
@@ -491,7 +491,7 @@ def main() -> int:
 	found = find_blocks(rgb, intrinsics, camera, layers)
 	poses = {}
 	if args.truth:
-		from rospider_sim.sim_truth import model_poses
+		from rospider_sim_client.sim_client import model_poses
 		poses = {
 			k: v for k, v in model_poses().items() if k.startswith('jenga_')
 		}

@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rospider_bringup</name>
+  <version>0.1.0</version>
+  <description>ROSpider 전체 기동: backend:=gazebo|isaac 한 줄로 시뮬·보행·위치 추정·지도·주행, 백엔드 계약 점검</description>
+  <maintainer email="danny20049090@gmail.com">RobosEasy</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>rospider_gazebo</exec_depend>
+  <exec_depend>rospider_isaac</exec_depend>
+  <exec_depend>rospider_locomotion</exec_depend>
+  <exec_depend>rospider_navigation</exec_depend>
+  <exec_depend>rospider_sim_description</exec_depend>
+  <exec_depend>rospider_interfaces</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

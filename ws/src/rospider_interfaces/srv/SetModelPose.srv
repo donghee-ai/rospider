@@ -1,0 +1,6 @@
+# 시뮬 모델을 월드 자세로 옮긴다 (블록 흩뿌리기·시험 배치용. 시뮬 전용)
+string name
+geometry_msgs/Pose pose
+---
+bool success
+string message

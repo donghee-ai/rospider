@@ -43,6 +43,19 @@ services:
               count: all
               capabilities: [gpu]
 
+  # 공식 보행 IK(kinematics.so, aarch64 전용)를 TCP로 내준다. x86 호스트에서는 qemu로 돈다
+  # (binfmt 등록 필요 — docs/2-우리가한것/실행방법/ko/SETUP.md). gait_node가 127.0.0.1:5599로 묻는다
+  ik:
+    image: python:3.10-slim
+    platform: linux/arm64
+    container_name: rospider-ik
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ../ws/hiwonder_rospider/src/driver/kinematics/kinematics:/k:ro
+      - ../ws/src/rospider_locomotion/tools:/tools:ro
+    command: python /tools/ik_server.py --kinematics /k
+
   # Isaac Sim 전용. 평소에는 뜨지 않는다 (profiles).
   #   ./run.sh isaac-build   이미지 빌드
   #   ./run.sh isaac         셸 진입

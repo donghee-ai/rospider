@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rospider_sim_description</name>
+  <version>0.1.0</version>
+  <description>ROSpider 시뮬용 로봇 모델: 공식 URDF 래퍼 xacro, 시뮬 URDF 생성(충돌 메시·질량·서보 한계), ros2_control 설정 (백엔드 공통)</description>
+  <maintainer email="danny20049090@gmail.com">RobosEasy</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>rospider_description</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

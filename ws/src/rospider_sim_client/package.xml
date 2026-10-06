@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rospider_sim_client</name>
+  <version>0.1.0</version>
+  <description>ROSpider 시뮬 참값·순간이동·파지 보조 클라이언트 (/sim/* 백엔드 계약만 씀, 시뮬레이터 무관)</description>
+  <maintainer email="danny20049090@gmail.com">RobosEasy</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>rospider_interfaces</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

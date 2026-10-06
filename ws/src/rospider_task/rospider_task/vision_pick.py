@@ -20,7 +20,7 @@ from typing import Final
 
 from rospider_perception.block_finder import BLOCK_HEIGHT, capture, find_blocks
 from rospider_task.jenga_task import model_poses, to_world
-from rospider_sim.sim_truth import robot_state
+from rospider_sim_client.sim_client import robot_state
 
 # 관찰 자세 (joint1~5, rad) = (0°, 28°, −77°, −119°, 0°). 카메라 축이 탑 자리
 # (로봇 앞 0.19 m 바닥)를 0.26 m 떨어져 바로 본다. 팔을 몸 앞에만 두는 자세 중
@@ -103,7 +103,6 @@ def main() -> int:
 		'place': f'[{place[0]}, {place[1]}, {place[2]}]',
 		'place_yaw': yaw + math.radians(args.yaw),
 		'release_open': 0.0,
-		'all_models': '[' + ', '.join(f'jenga_{i}' for i in range(9)) + ']',
 	}
 	# 파지 보조가 붙일 모델은 **가장 가까운 모델 이름**이 필요하다 (시뮬 전용
 	# 장치 — 실기체엔 없다). 위치는 영상 추정값을 그대로 쓴다

@@ -1,0 +1,111 @@
+"""ROSpider 시뮬을 한 줄로 띄운다 — 백엔드만 고르면 나머지는 같다.
+
+    ros2 launch rospider_bringup sim.launch.py          # Gazebo, 방, 위치 추정
+    ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam
+    ros2 launch rospider_bringup sim.launch.py mode:=nav map:=<지도.yaml>
+    ros2 launch rospider_bringup sim.launch.py backend:=isaac
+        # Isaac 앱을 먼저 띄운다 (rospider_isaac tools/isaac_sim.sh start)
+
+인자:
+    backend:=gazebo|isaac   시뮬레이터 (백엔드 계약은 README)
+    world:=room|empty|terrain|tb3_house|aws_small_house 또는 .sdf 경로 (Gazebo만)
+    mode:=none|odom|slam|nav   none = 시뮬+보행, odom = + 위치 추정(EKF) (기본),
+                               slam = + slam_toolbox, nav = + 지도·AMCL·Nav2
+    gui:=true|false         Gazebo 창
+    rviz:=true|false        RViz
+    map:=<yaml>             mode:=nav일 때 지도
+                            (기본: rospider_navigation maps/room.yaml)
+
+보행 IK 서버(`rospider-ik` 컨테이너, `docker compose up -d ik`)가 떠 있어야 걷는다.
+"""
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchContext, LaunchDescription
+from launch.actions import (
+	DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+)
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+MODES = ('none', 'odom', 'slam', 'nav')
+
+
+def world_path(world: str) -> str:
+	"""월드 이름 → Gazebo SDF 경로 (경로면 그대로)."""
+	if os.sep in world or world.endswith('.sdf'):
+		return world
+	share = get_package_share_directory('rospider_gazebo')
+	name = world if world.startswith('rospider_') else f'rospider_{world}'
+	for candidate in (name, world):
+		path = os.path.join(share, 'worlds', f'{candidate}.sdf')
+		if os.path.exists(path):
+			return path
+	raise RuntimeError(f'월드가 없다: {world} (share/rospider_gazebo/worlds)')
+
+
+def include(
+	package: str, launch: str, **arguments: str
+) -> IncludeLaunchDescription:
+	"""다른 패키지 launch 하나를 인자와 함께 포함한다."""
+	path = os.path.join(get_package_share_directory(package), 'launch', launch)
+	return IncludeLaunchDescription(
+		PythonLaunchDescriptionSource(path), launch_arguments=arguments.items()
+	)
+
+
+def setup(context: LaunchContext) -> list:
+	"""인자를 읽어 백엔드·보행·위치 추정·지도·주행을 고른다."""
+	get = lambda name: LaunchConfiguration(name).perform(context)  # noqa: E731
+	backend, mode, rviz = get('backend'), get('mode'), get('rviz')
+	if mode not in MODES:
+		raise RuntimeError(f'mode는 {MODES} 중 하나: {mode}')
+	actions = []
+	if backend == 'gazebo':
+		actions.append(include(
+			'rospider_gazebo', 'gazebo.launch.py',
+			world=world_path(get('world')), gui=get('gui')
+		))
+	elif backend == 'isaac':
+		actions.append(include('rospider_isaac', 'isaac_control.launch.py'))
+	else:
+		raise RuntimeError(f'backend는 gazebo 또는 isaac: {backend}')
+	locomotion = get_package_share_directory('rospider_locomotion')
+	actions.append(Node(
+		package='rospider_locomotion',
+		executable='gait_node',
+		output='screen',
+		parameters=[os.path.join(locomotion, 'config', 'gait.yaml'),
+			{'use_sim_time': True}],
+	))
+	if mode in ('odom', 'slam', 'nav'):
+		actions.append(include(
+			'rospider_navigation', 'localization.launch.py',
+			use_sim_time='true', rviz=rviz
+		))
+	if mode == 'slam':
+		actions.append(include(
+			'rospider_navigation', 'slam.launch.py', use_sim_time='true'
+		))
+	if mode == 'nav':
+		actions.append(include(
+			'rospider_navigation', 'navigation.launch.py', map=get('map')
+		))
+	return actions
+
+
+def generate_launch_description() -> LaunchDescription:
+	"""인자 선언 + 고르기."""
+	default_map = os.path.join(
+		get_package_share_directory('rospider_navigation'), 'maps', 'room.yaml'
+	)
+	return LaunchDescription([
+		DeclareLaunchArgument('backend', default_value='gazebo'),
+		DeclareLaunchArgument('world', default_value='room'),
+		DeclareLaunchArgument('mode', default_value='odom'),
+		DeclareLaunchArgument('gui', default_value='false'),
+		DeclareLaunchArgument('rviz', default_value='false'),
+		DeclareLaunchArgument('map', default_value=default_map),
+		OpaqueFunction(function=setup),
+	])

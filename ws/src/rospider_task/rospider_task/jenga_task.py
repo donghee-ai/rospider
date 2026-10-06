@@ -32,7 +32,9 @@ import sys
 import time
 from typing import Final, NamedTuple
 
-from rospider_sim.sim_truth import model_poses, robot_state  # noqa: F401
+from rospider_sim_client.sim_client import (  # noqa: F401 — scatter_task가 다시 씀
+	model_poses, robot_state, set_pose
+)
 
 BLOCK_WIDTH: Final[float] = 0.025
 BLOCK_HEIGHT: Final[float] = 0.015
@@ -103,7 +105,6 @@ LAYERS: Final[int] = 3
 TOLERANCE_XY: Final[float] = 0.005
 TOLERANCE_Z: Final[float] = 0.002
 TOLERANCE_YAW_DEG: Final[float] = 5.0
-WORLD: Final[str] = 'rospider'
 SQUARE_MODEL: Final[str] = 'stack_square'
 # setup 때 로봇 자세를 저장해 build·check가 같은 배치를 쓴다
 LAYOUT_FILE: Final[str] = '/tmp/jenga_layout.txt'
@@ -229,23 +230,6 @@ def plan() -> list[Move]:
 				)
 			)
 	return moves
-
-
-def set_pose(name: str, position: Point, yaw: float = 0.0) -> None:
-	"""모델을 순간이동한다 (시뮬 준비 단계 — 사람이 블록을 놓는 것에 해당)."""
-	x, y, z = position
-	qz, qw = math.sin(yaw / 2), math.cos(yaw / 2)
-	subprocess.run(
-		[
-			'ign', 'service', '-s', f'/world/{WORLD}/set_pose', '--reqtype',
-			'ignition.msgs.Pose', '--reptype', 'ignition.msgs.Boolean',
-			'--timeout', '3000', '--req',
-			f'name: "{name}", position: {{x: {x}, y: {y}, z: {z}}}, '
-			f'orientation: {{z: {qz}, w: {qw}}}'
-		],
-		check=True,
-		capture_output=True
-	)
 
 
 def to_world(local: tuple[float, float, float],
@@ -407,8 +391,6 @@ def check() -> int:
 
 def reach_pitch(point: Point, above: float) -> float | None:
 	"""로봇 기준 점 위 above에 공구점을 둘 때 쓸 손끝각 (못 닿으면 None)."""
-	# 패키지를 설치하지 않은 채로도 돌도록 소스 폴더에서 읽는다
-	sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 	from rospider_manipulation.arm_ik import solve, to_shoulder
 	world = (point[0], point[1], point[2] + above - BASE_HEIGHT)
 	return solve(to_shoulder(world), math.pi, tool=TOOL)[1]

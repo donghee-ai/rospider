@@ -39,7 +39,7 @@ from rospider_task.jenga_task import (
 	RELEASE_OPEN, SQUARE_MODEL, TOWER_CENTER, TOWER_YAW, model_poses, plan,
 	set_pose, set_work_stance, to_world, vector
 )
-from rospider_sim.sim_truth import robot_state
+from rospider_sim_client.sim_client import robot_state
 
 # 로봇 자세를 주는 함수 (x, y, z, roll, pitch, yaw). 'truth'면 시뮬 참값(월드),
 # 'odom'이면 로봇 자체 추정(odom 틀) — run·scatter가 --pose로 바꾼다
@@ -931,7 +931,6 @@ def move_arguments(
 		'release_open': RELEASE_OPEN,
 		'grasp_height': GRASP_HEIGHT,
 		'grip_close': GRIP_CLOSE,
-		'all_models': '[' + ', '.join(BLOCKS) + ']',
 	}
 	if move.push:
 		arguments['push'] = 'true'
@@ -1590,7 +1589,7 @@ def restage(
 		**robot_arguments(), 'stage': 'place', 'grasp_model': name,
 		'place': vector(spot), 'place_yaw': yaw + math.pi / 2,
 		'release_open': RELEASE_OPEN, 'grasp_height': GRASP_HEIGHT,
-		'grip_close': GRIP_CLOSE, 'all_models': '[' + ', '.join(BLOCKS) + ']'
+		'grip_close': GRIP_CLOSE,
 	}
 	if not arm(down):
 		return None
