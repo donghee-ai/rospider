@@ -4,10 +4,19 @@ gait_node:  # 최상위 키 = 노드 이름 (RobosEasy 규칙)
     ik_host: "127.0.0.1"
     ik_port: 5599
 
-    rate_hz: 50.0              # 제어 주기
-    cycle_seconds: 1.6         # 한 걸음 주기. 줄이면 빨리 걷고 불안정해진다
-    step_length_mm_per_mps: 700.0   # 속도 1 m/s 명령 → 보폭 700mm 환산
-    step_height_mm: 25.0       # 스윙 다리를 드는 높이
+    rate_hz: 50.0              # 제어 주기 (공식 궤적도 20 ms마다 한 칸)
+    # 궤적: official = 공식 CmdVelGenerator(controller/move.py)를 IK 서버가 kinematics.so로 낸다.
+    # 실제 제품과 같은 걸음이다 — 보행 속도 문제의 원인이 자체 공식이었다 (확인한사실 5절).
+    # ours = 예전 자체 공식 (아래 step_length_mm_per_mps·max_step_mm·turn_gain·tripod_a, 비교용)
+    trajectory: "official"
+    gait_type: 2               # 공식 step_controller 기본 cmd_gait
+    # 공식 move_controller.py가 /cmd_vel을 자르는 값
+    max_linear_x: 0.12         # m/s
+    max_linear_y: 0.10         # m/s
+    max_angular_z: 0.6         # rad/s
+    cycle_seconds: 1.0         # 한 걸음 주기 (공식 cmd_period 기본)
+    step_height_mm: 20.0       # 발 들기 높이 (공식 cmd_height 기본)
+    step_length_mm_per_mps: 700.0   # [ours] 속도 1 m/s 명령 → 보폭 700mm 환산
     # 보폭 상한 (mm). 공식 설명서 2.1: 보폭 기본 40, 범위 0~65 — "넘으면 걸리거나
     # 넘어질 수 있다". 예전 120은 시뮬에서만 되는 값이었다
     max_step_mm: 65.0

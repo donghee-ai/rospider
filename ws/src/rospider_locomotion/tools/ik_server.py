@@ -14,6 +14,9 @@ x86 PC에서 직접은 못 부른다. 그래서 **이 서버만 ARM64 컨테이�
                                                  기준
     응답  {"joints": [j1..j5], "rpy": [r,p,y]}   라디안. 해가 없으면
                                                  {"joints": null}
+    요청  {"cmd_vel": [vx, vy, wz], "pose": [[x,y,z]×6], "period": 1.0,
+           "height": 20, "gait": 2}         **공식 보행 궤적** (mm/s, rad/s)
+    응답  {"steps": [[[x,y,z]×6] × 50]}      20 ms마다 한 칸 (공식 CmdVelGenerator)
     요청  {"ping": 1}  →  응답 {"pong": 1}
 
 팔 역기구학도 같은 방식이다 (`inverse_kinematics.so`, aarch64 ·
@@ -29,6 +32,7 @@ CPython 3.10). 팔 폴더를 `/arm`으로 함께 마운트하면 켜진다.
 """
 import argparse
 import json
+import math
 import pathlib
 import socket
 import sys
@@ -237,6 +241,41 @@ def serve(
 		).start()
 
 
+def gait_cycle(
+	kinematics: types.ModuleType,
+	velocity: Sequence[float],
+	pose: Sequence[Sequence[float]],
+	period: float = 1.0,
+	height: float = 20.0,
+	gait: int = 2,
+) -> list[list[list[float]]]:
+	"""공식 `CmdVelGenerator`(controller/move.py)와 같은 순서로 한 주기 발끝 궤적을 낸다.
+
+	속도는 mm/s·rad/s, 발끝은 mm(몸체 중심 기준, 공식 다리 번호 1~6). 20 ms마다 한 칸이라
+	주기 1.0 s면 50칸이다. 공식은 `gait`를 뒤집어 넘긴다 (`2 if gait == 1 else 1`).
+
+	Returns:
+	    [칸][다리 6][x, y, z].
+	"""
+	vx, vy, wz = velocity
+	inner_gait = 2 if gait == 1 else 1
+	phases = math.ceil(round(period * 1000.0 / 20.0, 1))
+	offset_x, offset_y, frac_sin, frac_cos = kinematics.cmd_vel_basic_data(
+		vx, vy, wz, period
+	)
+	aep, pep = kinematics.cmd_vel_aep_pep(
+		[list(foot) for foot in pose], offset_x, offset_y, frac_sin, frac_cos
+	)
+	steps = []
+	for index in range(phases):
+		phase = index / phases * 2.0 * math.pi
+		points = kinematics.cmd_vel_new_point(
+			inner_gait, height, phase, aep, pep
+		)
+		steps.append([_to_list(point) for point in points])
+	return steps
+
+
 def _to_list(value: Any) -> list[float]:
 	"""Pose/Quaternion 모양이면 [x, y, z]로, 아니면 그대로 목록으로 푼다."""
 	if hasattr(value, 'x'):
@@ -288,6 +327,12 @@ def handle(
 				elif 'set_links' in request:
 					arm['set_link'](*request['set_links'])
 					reply = {'links': list(arm['get_link']())}
+				elif 'cmd_vel' in request:
+					reply = {'steps': gait_cycle(
+						kinematics, request['cmd_vel'], request['pose'],
+						request.get('period', 1.0), request.get('height', 20.0),
+						request.get('gait', 2)
+					)}
 				elif 'arm' in request:
 					if arm is None:
 						reply = {
