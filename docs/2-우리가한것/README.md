@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-06
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016]
 ---
 
 # 2. 우리가 해 본 것
@@ -41,6 +41,7 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0013](실험-0013-손가락도형과겹친발충돌.md) | 손가락 충돌을 도형으로, 겹친 발 충돌 제거 — 바꾼 점과 원본과의 차이 | 쥐는 면 0.23 mm 안, 접촉점 250 → 4~5, 실시간 계수 0.27 → 1.0. 쥘 때 몸통 꺼짐(공식 URDF 발끝 충돌 겹침) 해결. 젠가 9개 1.0~2.4 mm·1.9°, 11분 | 완료 (시뮬) |
 | [0014](실험-0014-계단오르내리기와울퉁불퉁한바닥.md) | 계단 오르내리기·울퉁불퉁한 바닥 (발 충돌 수정 뒤 험지 다시) | 방향을 붙들면 모든 줄 통과 — 계단 50 mm×3 오르내리기, 울퉁불퉁 0~50 mm, 단 60 mm. 열린 루프는 내려오며 방향이 돌아 30 mm 계단 실패 | 완료 (시뮬) |
 | [0015](실험-0015-흩뿌린젠가.md) | 흩뿌린 젠가 — 둘러봐 찾고 걸어가 주워 와 3층 | 로봇 자세 참값으로 9개 통과 (0.9~3.1 mm, 블록 위치는 카메라만). **참값 없이(EKF·카메라·빨간 네모)도 9/9, 0.5~3.4 mm, 19.3분**. 밀기에서 탑이 도는 실패가 드물게 남음 | 통과 (시뮬) |
+| [0016](실험-0016-공식보행궤적.md) | 공식 보행 궤적 — 걷는 속도가 사양과 다르던 원인 | 공식 `CmdVelGenerator`로 바꿈. 몸은 명령의 1.25배(앞뒤)·1.07배(옆), 0.04 명령에 50 mm/s. 다리 오도메트리 배율 다시 재서 /odom 100~105% | 완료 (Gazebo) |
 
 ## 실험 밖 기록
 

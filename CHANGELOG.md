@@ -143,6 +143,7 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- 보행 궤적을 공식 `CmdVelGenerator`(`move.py`)로 (회의 4-1·4-4): IK 서버 `cmd_vel` 요청, `gait_node trajectory: official`(기본), 명령을 공식 한계 0.12/0.10/0.6으로 자름. 예전 자체 궤적(보폭 700 mm/(m/s), 주기 1.6 s)이 시뮬마다 속도가 10배 다르던 원인. 몸은 명령의 1.25배(앞뒤)·1.07배(옆)로 걷는다 — 다리 오도메트리 배율 0.63·0.53(작업 자세 0.65·0.47), 작업·조종 걷기 명령 0.04 m/s(≈50 mm/s, 공시 30~50) (실험-0016)
 - 패키지 세분화 (회의 3, ADR-0007): `rospider_sim`을 `rospider_sim_description`(래퍼 xacro·시뮬 URDF)·`rospider_gazebo`·`rospider_isaac`·`rospider_locomotion`·`rospider_navigation`으로 나누고, `rospider_interfaces`(SetModelPose·GraspAssist·ModelPoses)·`rospider_sim_client`·`rospider_bringup`(`sim.launch.py backend:=gazebo|isaac`, `contract_check`)을 새로. 작업 코드는 `ign`을 부르지 않고 백엔드 계약(`/sim/*` 토픽·서비스)만 쓴다. Isaac 쪽은 `topic_based_ros2_control` launch까지 (브리지는 아직). IK 서버를 docker compose `ik` 서비스로
 - 개발 구조를 ROS 2 Humble + Gazebo Fortress 기반으로 확정: 작업·인식·팔 코드를 `rospider_sim/tools`(ROS 노드 아님)에서 기능별 패키지로 옮김 (`git mv`). 명령이 `python3 tools/scatter_task.py` → `ros2 run rospider_task scatter_task`로 바뀜
 - 흩뿌린 젠가(참값 없음) 19.3 → 17.2분: 팔 이동 0.8 s(밀기 1.2 s 그대로 — `arm_pick_node push_seconds`), 걷는 동안 다음 보기 자세로 팔 옮겨 두기, 서보 한 걸음 0.45 m, 금지 구역 밖까지만 물러나기. 파지 보조 전부 떼기는 띄워 둔 노드에서 처음 한 번만, 빈손이면 그 자리에서 다시 보고 한 번 더 — 9/9 17.1분. 탑 맞추기 허용을 10 mm·2°로 넓혔다가 1층이 밀린 판이 나와 4 mm·1°로 되돌림 (실험-0015)

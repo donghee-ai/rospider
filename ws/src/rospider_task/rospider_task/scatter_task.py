@@ -103,10 +103,12 @@ LEAD_IN: Final[float] = 0.45
 BACK_OFF: Final[float] = TOWER_KEEP + 0.05 - jenga_task.TOWER_CENTER[0]
 # 걷기 (cmd_vel). 멀면 몸을 돌려 앞으로, 가까우면 옆걸음까지 섞어 맞춘다
 FAR: Final[float] = 0.10
-SPEED: Final[float] = 0.1  # m/s (보폭 상한 65 mm에서 평지 약 63 mm/s)
-FINE_SPEED: Final[float] = 0.05
-TURN_SPEED: Final[float] = 0.25  # rad/s (보행 노드가 이 근처에서 포화)
-MIN_SPEED: Final[float] = 0.006  # 이보다 느리면 보폭이 4 mm 밑이라 안 움직인다
+# 공식 궤적은 명령의 약 1.25배로 걷는다 (시뮬 평지). 0.04 → 약 50 mm/s,
+# 공시 보행 속도 30~50 mm/s의 위 끝
+SPEED: Final[float] = 0.04  # m/s
+FINE_SPEED: Final[float] = 0.02
+TURN_SPEED: Final[float] = 0.25  # rad/s (실측 약 1.2배)
+MIN_SPEED: Final[float] = 0.005  # 보행 노드가 1 mm/s 단위로 궤적을 묶는다. 0.005 → 5.5 mm/s
 # 둘러보기 팔 자세 (joint1~5): 팔을 세우고 손목을 젖혀 카메라가 0.40 m 높이에서
 # 35° 아래를 본다 → 바닥 0.39~2.2 m (URDF 순기구학). 몸을 60°씩 돌려 한 바퀴
 SCAN_JOINTS: Final = (0.0, 0.0, -0.2, -2.0, 0.0)

@@ -13,6 +13,7 @@
 import json
 import math
 import socket
+import sys
 from typing import Final
 
 import rclpy
@@ -71,30 +72,69 @@ class IkClient:
 		sock.settimeout(self._timeout)
 		self._stream = sock.makefile('rw')
 
-	def solve(self,
-				feet_mm: list[list[float]]) -> list[list[float] | None] | None:
-		"""발끝 좌표 6개로 관절 각도 6묶음을 구한다.
-
-		Args:
-		    feet_mm: 다리별 발끝 (x, y, z) [mm].
-
-		Returns:
-		    다리별 (coxa, femur, tibia) [rad]. 도달 불가인 다리는 None,
-		    서버에 닿지 못하면 전체가 None.
-		"""
+	def request(self, payload: dict) -> dict | None:
+		"""JSON 한 줄 요청 → 한 줄 응답. 서버에 닿지 못하면 None."""
 		for attempt in (1, 2):  # 끊겼으면 한 번 다시 잇는다
 			try:
 				if self._stream is None:
 					self._connect()
-				self._stream.write(json.dumps({'legs': feet_mm}) + '\n')
+				self._stream.write(json.dumps(payload) + '\n')
 				self._stream.flush()
-				reply = json.loads(self._stream.readline())
-				return reply.get('angles')
+				return json.loads(self._stream.readline())
 			except Exception:
 				self._stream = None
 				if attempt == 2:
 					return None
 		return None
+
+	def solve(self,
+				feet_mm: list[list[float]]) -> list[list[float] | None] | None:
+		"""발끝 좌표 6개로 관절 각도 6묶음을 구한다.
+
+		Returns:
+		    다리별 (coxa, femur, tibia) [rad]. 도달 불가인 다리는 None,
+		    서버에 닿지 못하면 전체가 None.
+		"""
+		reply = self.request({'legs': feet_mm})
+		return None if reply is None else reply.get('angles')
+
+	def cycle(
+		self,
+		velocity: tuple[float, float, float],
+		stance: list[list[float]],
+		period: float,
+		height: float,
+		gait: int,
+	) -> list[list[list[float]]] | None:
+		"""공식 보행 궤적 한 주기 ([칸][다리][x, y, z] mm). 속도는 mm/s·rad/s."""
+		reply = self.request({
+			'cmd_vel': list(velocity), 'pose': stance, 'period': period,
+			'height': height, 'gait': gait
+		})
+		return None if reply is None else reply.get('steps')
+
+
+def stance_speed(
+	steps: list[list[list[float]]], period: float
+) -> tuple[float, float]:
+	"""공식 궤적에서 디딘 발이 몸을 미는 이론 속도 (m/s, 몸 기준).
+
+	바닥에 붙은 칸(z가 가장 낮은 칸)끼리 발끝이 뒤로 가는 만큼 몸이 앞으로 간다.
+	삼각보행은 두 조가 반 주기씩 디디므로, 명령 속도의 두 배가 나올 수 있다.
+	"""
+	dt = period / len(steps)
+	ground = min(point[2] for step in steps for point in step)
+	vx = vy = 0.0
+	count = 0
+	for now, after in zip(steps, steps[1:]):
+		for a, b in zip(now, after):
+			if abs(a[2] - ground) < 0.5 and abs(b[2] - ground) < 0.5:
+				vx -= (b[0] - a[0]) / dt
+				vy -= (b[1] - a[1]) / dt
+				count += 1
+	if count == 0:
+		return 0.0, 0.0
+	return vx / count / 1000.0, vy / count / 1000.0
 
 
 class GaitNode(Node):
@@ -110,7 +150,15 @@ class GaitNode(Node):
 				('ik_host', '127.0.0.1'),
 				('ik_port', 5599),
 				('rate_hz', 50.0),
-				('cycle_seconds', 1.6),
+				# 'official' = 공식 CmdVelGenerator 궤적 (IK 서버가 kinematics.so로 낸다),
+				# 'ours' = 예전 자체 공식 (비교용)
+				('trajectory', 'official'),
+				('gait_type', 2),  # 공식 step_controller 기본 cmd_gait
+				# 공식 move_controller.py가 명령을 자르는 값 (m/s, rad/s)
+				('max_linear_x', 0.12),
+				('max_linear_y', 0.10),
+				('max_angular_z', 0.6),
+				('cycle_seconds', 1.0),
 				('step_length_mm_per_mps', 700.0),
 				('step_height_mm', 25.0),
 				('max_step_mm', 45.0),
@@ -125,16 +173,21 @@ class GaitNode(Node):
 				('leg_names', ['LF', 'LM', 'LR', 'RR', 'RM', 'RF']),
 				('tripod_a', [0, 2, 4]),  # 공식 번호 1,3,5 → LF, LR, RM
 				# 다리 오도메트리 배율 = 실제 속도 / 보폭 이론 속도 (미끄러짐).
-				# 시뮬 평지 실측 (하드웨어 정의 뒤 3.2 kg, 두 번 평균): 앞뒤 0.68, 옆 0.51.
-				# 1.66 kg일 때는 0.76·0.58이었다 — 무거울수록 더 미끄러진다.
-				# 실기체는 다시 잰다
-				('odom_scale_x', 0.68),
-				('odom_scale_y', 0.51),
+				# 공식 궤적, Gazebo 평지 참값 10 s씩: 이론은 명령의 2배(삼각보행),
+				# 실측 앞 1.28·뒤 1.25·옆 1.07배 → 0.63, 0.53. 실기체는 다시 잰다
+				('odom_scale_x', 0.63),
+				('odom_scale_y', 0.53),
 				('odom_velocity_stddev', 0.02),  # m/s
 			]
 		)
 		param = self.get_parameter
 		self._rate = param('rate_hz').value
+		self._trajectory = param('trajectory').value
+		self._gait_type = int(param('gait_type').value)
+		self._limits = (
+			param('max_linear_x').value, param('max_linear_y').value,
+			param('max_angular_z').value
+		)
 		self._cycle = param('cycle_seconds').value
 		self._step_scale = param('step_length_mm_per_mps').value
 		self._lift = param('step_height_mm').value
@@ -156,6 +209,9 @@ class GaitNode(Node):
 		self._ik = IkClient(param('ik_host').value, int(param('ik_port').value))
 		self._cmd = Twist()
 		self._phase = 0.0
+		self._cycle_key = None  # 공식 궤적을 받은 (명령, 자세)
+		self._steps: list[list[list[float]]] = []
+		self._step_speed = (0.0, 0.0)  # 그 궤적의 이론 몸 속도 (m/s)
 		# 발끝이 지금 있는 자세. 목표(_stance)와 다르면 다리 하나씩 옮긴다
 		self._current = [list(foot) for foot in self._stance]
 		self._shift_progress = 0.0
@@ -205,8 +261,33 @@ class GaitNode(Node):
 		return SetParametersResult(successful=True)
 
 	def cmd_vel_callback(self, msg: Twist) -> None:
-		"""속도 명령을 저장한다. 다음 주기에 반영된다."""
+		"""속도 명령을 공식 한계로 잘라 저장한다. 다음 주기에 반영된다."""
+		limit_x, limit_y, limit_z = self._limits
+		msg.linear.x = max(-limit_x, min(limit_x, msg.linear.x))
+		msg.linear.y = max(-limit_y, min(limit_y, msg.linear.y))
+		msg.angular.z = max(-limit_z, min(limit_z, msg.angular.z))
 		self._cmd = msg
+
+	def _official_feet(self) -> list[list[float]] | None:
+		"""공식 궤적에서 지금 위상의 발끝. 명령·자세가 바뀌면 궤적을 다시 받는다."""
+		# 1 mm/s·0.01 rad/s로 묶는다 — 비례 제어는 매 주기 명령이 조금씩 바뀐다
+		velocity = (
+			round(self._cmd.linear.x * 1000.0),
+			round(self._cmd.linear.y * 1000.0),
+			round(self._cmd.angular.z, 2)
+		)
+		stance = tuple(map(tuple, self._stance))
+		key = (velocity, stance, self._lift, self._cycle)
+		if key != self._cycle_key:
+			steps = self._ik.cycle(
+				velocity, self._stance, self._cycle, self._lift, self._gait_type
+			)
+			if not steps:
+				return None
+			self._steps, self._cycle_key = steps, key
+			self._step_speed = stance_speed(steps, self._cycle)
+		count = len(self._steps)
+		return self._steps[int(self._phase * count) % count]
 
 	def _foot_targets(self) -> tuple[list[list[float]], bool]:
 		"""지금 위상에서 각 다리의 발끝 목표를 만든다.
@@ -222,6 +303,10 @@ class GaitNode(Node):
 		if not is_moving and self._current != self._stance:
 			return self._shift_feet(), False  # 걷기 위상은 그대로
 		self._current = [list(foot) for foot in self._stance]
+		if is_moving and self._trajectory == 'official':
+			official = self._official_feet()
+			if official is not None:
+				return [list(foot) for foot in official], True
 		feet = []
 		for index, (x0, y0, z0) in enumerate(self._stance):
 			if not is_moving:
@@ -300,6 +385,11 @@ class GaitNode(Node):
 		vx, vy = self._cmd.linear.x, self._cmd.linear.y
 		if max(abs(vx), abs(vy), abs(self._cmd.angular.z)) <= MOVING_THRESHOLD:
 			return 0.0, 0.0
+		if self._trajectory == 'official' and self._steps:
+			return (
+				self._step_speed[0] * self._odom_scale[0],
+				self._step_speed[1] * self._odom_scale[1],
+			)
 		limit = self._max_step
 		half = self._cycle / 2.0
 		step_x = max(-limit, min(limit, vx * self._step_scale))
@@ -360,8 +450,22 @@ class GaitNode(Node):
 			self._phase = (self._phase + step / self._cycle) % 1.0
 
 
+def selftest() -> None:
+	"""디딘 발이 20 ms에 2 mm 뒤로 가면 몸은 0.1 m/s 앞으로."""
+	steps = [
+		[[0.0, 0.0, -70.0], [0.0, 0.0, -50.0]],
+		[[-2.0, 0.0, -70.0], [9.0, 0.0, -50.0]],  # 든 발은 세지 않는다
+	]
+	vx, vy = stance_speed(steps, 0.04)
+	assert abs(vx - 0.1) < 1e-9 and vy == 0.0, (vx, vy)
+	print('selftest OK')
+
+
 def main(args: list[str] | None = None) -> None:
-	"""노드 진입점."""
+	"""노드 진입점. `--selftest`면 궤적 속도 계산만 본다."""
+	if '--selftest' in sys.argv:
+		selftest()
+		return
 	rclpy.init(args=args)
 	node = GaitNode()
 	try:
