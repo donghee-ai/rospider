@@ -12,14 +12,8 @@ Gazebo에는 `gz_ros2_control`이 있어서 `/leg_controller/joint_trajectory`�
 
 즉 Gazebo에서 쓰던 노드 두 개를 그대로 쓰고, 시뮬레이터만 바꿔 끼운다.
 
-사용법 (호스트에서, GUI로):
-    docker run -d --name rospider-isaac-gui --gpus all --user root \\
-      -e DISPLAY=:0 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \\
-      --network host --ipc host \\
-      -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v ~/rospider/ws:/home/dev/ws \\
-      rospider-isaac:jazzy bash -lc \\
-      '/opt/isaac-venv/bin/python \\
-       /home/dev/ws/src/rospider_sim/tools/isaac_teleop.py'
+사용법 (호스트에서): `tools/isaac_sim.sh start`가 이 스크립트를 Isaac Sim 5.1 이미지
+(`rospider-isaac:humble`)에서 GUI로 띄운다. 직접 띄우는 명령은 그 스크립트의 `start` 절.
 
 Isaac 없이 이름 대응만 확인하려면:
     python3 isaac_teleop.py --selftest

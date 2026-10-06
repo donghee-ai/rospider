@@ -3,9 +3,9 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-10-05
+updated: 2026-10-06
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013, exp-0015]
+related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013, exp-0015, doc-environment, doc-urdf-changes]
 ---
 
 # ROSpider 시뮬레이션 올리기 (한국어)
@@ -67,14 +67,17 @@ cd ~/rospider/docker
 컨테이너 안에서 확인:
 
 ```bash
-printenv ROS_DISTRO     # jazzy 가 나와야 한다 (ros2 --version은 Jazzy에 없는 인자다)
+printenv ROS_DISTRO     # humble 이 나와야 한다
+ign gazebo --versions   # 6.x (Fortress)
 python3 -c "import mujoco; print(mujoco.__version__)"
 ```
 
-**이렇게 보이면 성공**: `jazzy`와 mujoco 버전이 찍힌다.
+**이렇게 보이면 성공**: `humble`, Gazebo 6.x, mujoco 버전이 찍힌다.
 
-컨테이너는 ROS 2 Jazzy(Ubuntu 24.04) + Gazebo Harmonic + MoveIt2 + MuJoCo다.
-왜 Humble이 아니라 Jazzy인지는 [ADR-0005](../../../../결정기록/ADR-0005-jazzy-dev-container.md)에 적었다.
+컨테이너는 **Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress** + MoveIt2 + MuJoCo다 (`rospider-dev:humble`).
+실기체·공식 위키와 같은 배포판이다. 한때 24.04 + Jazzy + Harmonic이었다가 되돌렸다
+([실험-0003](../../실험-0003-22.04이식.md), [ADR-0006](../../../../결정기록/ADR-0006-ros-humble-packages.md)).
+판 목록은 [실행 환경](../../../3-사실과출처/실행환경.md).
 
 ---
 
@@ -312,11 +315,10 @@ URDF 치수가 다르다는 뜻이다. 걷는 데는 지장이 없지만, 정밀
 
 ## 6. Isaac Sim (4단계)
 
-Isaac Sim은 **별도 이미지**를 쓴다. 우리 `rospider-dev:jazzy` 위에 Isaac Sim 6.1만 얹은 것이라
-OS·ROS·워크스페이스는 그대로다. 이미지가 46GB라 평소 작업에는 쓰지 않는다.
-
-**Isaac Sim 6.x는 Python 3.12를 요구한다.** 24.04의 기본 파이썬이 3.12라 배포판을 나눌 이유가
-없다. 5.x까지는 3.11이라 22.04가 필요했다 ([ADR-0005](../../../../결정기록/ADR-0005-jazzy-dev-container.md)).
+Isaac Sim **5.1**은 **별도 이미지** `rospider-isaac:humble`을 쓴다. `rospider-dev:humble` 위에 Isaac Sim 5.1
+(Python 3.11 venv `/opt/isaac-venv`)만 얹은 것이라 OS·ROS·워크스페이스는 그대로다. 이미지가 30 GB를 넘어
+평소 작업에는 쓰지 않는다. **5.1은 Python 3.11을 요구한다** — 22.04에서 venv로 깐다.
+(예전 6.1 판은 24.04·Python 3.12 이미지였다. 지금은 쓰지 않는다.)
 
 ```bash
 cd ~/rospider/docker
@@ -325,60 +327,18 @@ cd ~/rospider/docker
 
 ### URDF → USD
 
-```bash
-# 컨테이너 안이 아니라 호스트에서, 한 번만 도는 작업이라 docker run으로 띄운다
-docker run --rm --gpus all --user root \
-  -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
-  -v ~/rospider/ws:/home/dev/ws rospider-isaac:jazzy \
-  /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/make_usd.py \
-    --urdf /home/dev/ws/build/sim/rospider.urdf \
-    --out  /home/dev/ws/build/sim/rospider.usd
-```
-
-`build/sim/rospider.usd/`가 **폴더**로 생긴다 (18MB). 6.1 변환기는 파일 하나가 아니라
-`payloads/` 아래로 지오메트리·머티리얼·물리를 나눠 담는다.
-
-### 물리 검증
+**호스트에서** 한 번 실행한다. 공식 xacro를 펼쳐 `make_usd.py`로 바꾼다 (질량·관절 한계는 `hardware.py`).
 
 ```bash
-docker run --rm --gpus all --user root \
-  -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
-  -v ~/rospider/ws:/home/dev/ws rospider-isaac:jazzy \
-  /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_sim/tools/isaac_check.py \
-    /home/dev/ws/build/sim/rospider.usd
+cd ~/rospider
+./ws/src/rospider_sim/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (몇 분)
 ```
 
-**이렇게 보이면 성공**:
-
-```
-Physics 변형 ['mujoco', 'none', 'physics', 'physx'] 중 'physics' 선택
-articulation 루트: /rospider/Geometry/base_footprint/base_link
-관절 29개
-2.0초 뒤 몸통 높이 0.179 m
-OK
-```
-
-관절 29개는 MuJoCo·Gazebo와 같은 수다. **세 시뮬레이터가 같은 URDF에서 같은 관절 구성을 낸다.**
-
-몸통 높이가 MuJoCo(0.064 m)와 다른 것은 **재는 기준이 다르기 때문**이다. MuJoCo는
-`base_footprint`(발밑 기준)를, Isaac은 articulation 루트인 `base_link`(몸통)를 잰다.
-같은 값으로 비교하려면 기준 링크를 맞춰야 한다.
-
-### 화면으로 보기
-
-```bash
-docker run -d --name rospider-isaac-gui --gpus all --user root \
-  -e PYTHONUNBUFFERED=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y -e DISPLAY=:0 \
-  -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v ~/rospider/ws:/home/dev/ws \
-  rospider-isaac:jazzy /opt/isaac-venv/bin/python \
-  /home/dev/ws/src/rospider_sim/tools/isaac_check.py \
-  /home/dev/ws/build/sim/rospider.usd --gui --hold=900
-```
+물리만 따로 볼 때는 `tools/isaac_check.py <usd>`를 Isaac 이미지 안에서 돌린다 — 관절 29개와
+2초 뒤 몸통 높이를 찍는다. 관절 29개는 MuJoCo·Gazebo와 같은 수다.
+몸통 높이를 MuJoCo와 비교할 때는 기준 링크가 다르다 (MuJoCo `base_footprint`, Isaac `base_link`).
 
 ![Isaac Sim에 올린 ROSpider](../images/04-isaac-usd.png)
-
-GUI 기동은 헤드리스보다 훨씬 느리다. 창이 떠도 머티리얼 로딩에 몇 분이 더 걸린다.
-`docker logs rospider-isaac-gui`로 진행을 본다.
 
 ### Isaac Sim에서 WASD로 몰기
 
@@ -427,9 +387,10 @@ Q 좌로 게걸음   E 우로 게걸음   스페이스 정지   +/- 속도   Ctr
 | 전진 (0.2 m/s 명령) | 시뮬 시간 기준 약 0.18 m/s |
 | 정지 명령 후 | 이동값이 그대로 멈춘다 (미끄러져 흐르지 않는다) |
 
-**Gazebo와 속도가 10배 차이 난다.** 같은 보행 명령에 Gazebo는 18.6mm/s, Isaac은 약 180mm/s다.
-발과 바닥의 접촉 처리가 다르다 — Gazebo에서는 발이 많이 미끄러진다. 어느 쪽이 실기체에 가까운지는
-**실기체를 재 봐야 안다.** 실기체 공시값은 30~50mm/s다.
+**Gazebo와 속도가 크게 다르다.** 같은 보행 명령에 Isaac은 약 180mm/s, Gazebo는 62mm/s다(지금 설정).
+실기체 공시값은 30~50mm/s다. 처음엔 접촉 처리 차이로 봤지만, 우리 `gait_node`가 **공식 보행 궤적 생성기를
+쓰지 않고**(IK만 공식) 자체 공식으로 보폭을 만든다는 것을 2026-10에 확인했다 — 공식 생성기로 바꿔
+사양에 맞추는 것이 다음 일이다 ([확인한 사실](../../../3-사실과출처/확인한사실.md) 5절).
 
 **보행 속도가 실시간 계수에 딸려 간다.** 보행 노드는 벽시계로 50Hz를 쏘는데 시뮬이 그보다 느리게
 돌면, 시뮬 안에서는 그만큼 빠른 걸음이 된다. 그래서 물리 4번에 화면 1번만 그린다
@@ -500,7 +461,7 @@ ros2 run rospider_sim teleop_wasd_node
 
 ### 준비
 
-`rf2o_laser_odometry`는 Jazzy 바이너리가 없다. 소스로 받아 한 번 빌드한다.
+`rf2o_laser_odometry`는 apt 판을 쓰지 않고 소스로 받아 한 번 빌드한다 (Jazzy 시절 바이너리가 없어 정한 방식을 그대로 둔다).
 
 ```bash
 # 호스트에서
@@ -513,14 +474,13 @@ colcon build --packages-select rf2o_laser_odometry rospider_sim
 ### 띄우기
 
 빈 월드는 **상태 추정 검증에 못 쓴다.** 라이다가 볼 것이 없어 rf2o가
-`Eigensolver couldn't find a solution`만 반복한다. ROS 2 Jazzy에 이미 깔려 있는
-Nav2 표준 창고 월드를 쓴다 (첫 실행 때 Fuel에서 51MB를 받아 `ws/.gz_cache`에 캐시한다).
+`Eigensolver couldn't find a solution`만 반복한다. 벽·기둥이 있는 우리 방 월드를 쓴다.
+(아래 그림·결과는 Jazzy 시절 Nav2 표준 창고 월드 `nav2_minimal_tb4_sim` 기준이다. 그 월드는 Humble 설치에 없다.)
 
 ```bash
 # 컨테이너 안, /home/dev/ws
-export GZ_FUEL_CACHE_PATH=/home/dev/ws/.gz_cache
 ros2 launch rospider_sim gazebo.launch.py \
-  world:=/opt/ros/jazzy/share/nav2_minimal_tb4_sim/worlds/warehouse.sdf
+  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
 
 # 다른 창 — 상태 추정 + RViz
 ros2 launch rospider_sim localization.launch.py
@@ -601,10 +561,10 @@ ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
 
 ![SLAM으로 만든 창고 지도](../images/08-slam-map.png)
 
-**공식 런치를 그대로 쓰면 안 된다.** Jazzy의 slam_toolbox는 **lifecycle 노드**다.
-공식(Humble)처럼 `Node`로 띄우면 `unconfigured` 상태로 가만히 있는다 — 토픽도, 지도도,
-**오류 메시지조차** 안 나온다. `ros2 lifecycle get /slam_toolbox`로 보면 바로 드러난다.
-우리 런치는 `LifecycleNode`로 띄우고 configure → activate를 직접 쏜다.
+**Humble에서는 slam_toolbox가 일반 노드**라 공식처럼 띄우면 된다 (`slam.launch.py` 기본 `lifecycle:=false`).
+Jazzy에서는 **lifecycle 노드**라 `Node`로 띄우면 `unconfigured`로 가만히 있었다 — 토픽도, 지도도,
+**오류 메시지조차** 안 나온다(`ros2 lifecycle get /slam_toolbox`로 드러남). 그때를 위해 `lifecycle:=true`면
+`LifecycleNode`로 띄우고 configure → activate를 직접 쏘게 남겨 뒀다.
 
 결과 (창고 월드, 2분 남짓 주행):
 

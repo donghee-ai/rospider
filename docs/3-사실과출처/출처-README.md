@@ -3,9 +3,9 @@ id: index-sources
 title: 자료 출처
 type: reference
 status: active
-updated: 2026-09-23
+updated: 2026-10-06
 tags: [sources, links, data]
-related: [index-root, doc-facts, index-sources, doc-kit-comparison, doc-controller-comparison, doc-localization-plan]
+related: [index-root, doc-facts, index-sources, doc-kit-comparison, doc-controller-comparison, doc-localization-plan, doc-environment]
 ---
 
 # 자료 출처

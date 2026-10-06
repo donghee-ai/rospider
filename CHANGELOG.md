@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-10-05
+updated: 2026-10-06
 tags: [changelog, ledger]
 related: [doc-rules]
 ---
@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- 실행 환경 문서(`docs/3-사실과출처/실행환경.md`)와 URDF 수정 기록(`docs/2-우리가한것/URDF수정기록.md`) — 회의 결정 1·5. 개발 방향은 ADR-0007(시뮬 무관 구조 + Gazebo·Isaac 백엔드, MuJoCo 보류)
 - ROS 2 패키지 셋: `rospider_manipulation`(`arm_pick_node`·`arm_ik`), `rospider_perception`(`block_finder`), `rospider_task`(`jenga_task`·`scatter_task`·`vision_pick`, `ros2 run`으로 실행). 시뮬 참값 읽기는 `rospider_sim.sim_truth` 하나로
 - 확인한 사실: 공식 URDF의 IMU가 몸통에 yaw −90°로 달림, 카메라 링크 원점이 하우징 메시 안 (x +5.8 mm까지) — 파일을 열어 확인
 - 흩뿌린 젠가 `tools/scatter_task.py`: 팔 카메라 둘러보기(`block_finder.coarse_blocks`) → 격자 A* → 다시 찾아 집기(`arm_pick_node stage:=pick`) → 탑으로 와 놓기(`stage:=place`). 로봇 자세 참값으로 9개 통과 (실험-0015). `--pose odom`(자체 추정 + 빨간 네모 `square_pose`)은 **아직 통과 못 함**

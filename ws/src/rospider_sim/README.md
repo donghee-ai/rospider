@@ -3,9 +3,9 @@ id: pkg-sim
 title: rospider_sim
 type: package
 status: active
-updated: 2026-10-05
+updated: 2026-10-06
 tags: [simulation, mujoco, gazebo, isaac-sim, teleop]
-related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation, exp-0015, pkg-manipulation, pkg-perception, pkg-task]
+related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation, exp-0015, pkg-manipulation, pkg-perception, pkg-task, doc-urdf-changes]
 ---
 
 # rospider_sim

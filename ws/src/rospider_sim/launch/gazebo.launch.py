@@ -116,7 +116,7 @@ def generate_launch_description() -> LaunchDescription:
 		],
 	)
 
-	# 브리지를 둘로 나눈다. 한 노드에 몰면 640x480 포인트클라우드가 그 노드를
+	# 브리지를 둘로 나눈다. 한 노드에 몰면 640x400 포인트클라우드가 그 노드를
 	# 막아 라이다·IMU가 10분의 1 속도로 떨어진다 (Harmonic의 lazy 옵션이
 	# Fortress엔 없다). 토픽 이름은 실기체 드라이버와 같다 (규칙.md 3부 예외)
 	sensor_bridge = Node(
