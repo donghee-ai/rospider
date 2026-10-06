@@ -22,28 +22,20 @@ setup(
 			['resource/' + package_name]
 		),
 		('share/' + package_name, ['package.xml']),
-		# launch / config 등을 install 공간으로 복사 (새 파일을 넣으면 확인)
+		# 보조 도구 (MuJoCo — 보류, IK 부호 교정). 파일로 돌린다
 		(share('config'), glob('config/*.yaml')),
-		(share('launch'), glob('launch/*.launch.py')),
-		(share('urdf'), glob('urdf/*.xacro')),
-		(share('worlds'), glob('worlds/*.sdf')),
-		(share('rviz'), glob('rviz/*.rviz')),
 		(share('tools'), glob('tools/*.py')),
-		(share('maps'), glob('maps/*')),
 	],
 	install_requires=['setuptools'],
 	zip_safe=True,
 	maintainer='RobosEasy',
 	maintainer_email='danny20049090@gmail.com',
-	description='ROSpider 시뮬레이션: Gazebo·MuJoCo·Isaac 월드·launch·시뮬 노드·도구',
+	description='ROSpider 보조 도구: MuJoCo 변환·점검(보류), 공식 IK 부호 교정',
 	license='Proprietary',
 	entry_points={
 		'console_scripts':
 			[
-				# {실행이름} = {모듈경로}:{함수명}
-				'gait_node = rospider_sim.gait_node:main',
-				'teleop_wasd_node = rospider_sim.teleop_wasd_node:main',
-				'imu_lowpass_node = rospider_sim.imu_lowpass_node:main',
+				# 노드 없음 (보행은 rospider_locomotion, IMU는 rospider_gazebo)
 			],
 	},
 )

@@ -16,7 +16,6 @@
         -p target:="[1.42, 0.0, 0.2275]"
 """
 import math
-import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from typing import Final
@@ -28,9 +27,9 @@ from builtin_interfaces.msg import Duration
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import JointState
 from rclpy.node import Node
-from std_msgs.msg import Empty
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
+from rospider_interfaces.srv import GraspAssist
 from rospider_manipulation.arm_ik import SHOULDER_IN_BASE, Point, solve
 
 NODE_NAME: Final[str] = 'arm_pick_node'
@@ -40,8 +39,8 @@ TOPIC_GRIPPER_TRAJECTORY: Final[str] = '/gripper_controller/joint_trajectory'
 TOPIC_ODOM: Final[str] = '/odom'
 TOPIC_JOINT_STATES: Final[str] = '/joint_states'
 # 파지 보조 (Gazebo DetachableJoint). 우리가 만든 토픽이라 /rospider/ 아래
-TOPIC_ATTACH: Final[str] = '/rospider/{model}/attach'
-TOPIC_DETACH: Final[str] = '/rospider/{model}/detach'
+SERVICE_GRASP: Final[str] = '/sim/grasp_assist'  # 시뮬 백엔드 계약 (실기체엔 없다)
+GRASP_WAIT: Final[float] = 10.0  # s, 파지 보조 서비스 기다림
 
 ARM_JOINTS: Final = ['joint1', 'joint2', 'joint3', 'joint4', 'joint5']
 # URDF의 <mimic> 배율 그대로. Fortress에서는 mimic이 안 걸려 직접 명령한다
@@ -228,9 +227,8 @@ class ArmPickNode(Node):
 				('base_height', -0.048),
 				('use_odom', True),
 				# 파지 보조: 잡는 순간 손목과 이 모델을 고정한다
-				# (DetachableJoint). 빈 값이면 안 쓴다
+				# (시뮬 서비스 /sim/grasp_assist). 빈 값이면 안 쓴다 (실기체)
 				('grasp_model', 'jenga_1'),
-				('all_models', [f'jenga_{i}' for i in range(9)]),
 				# 나눠 하기: 'pick'은 집어 들고 멈춘다 (들고 걸어가려고),
 				# 'place'는 든 채로 시작해 놓는다. 'all'은 한 번에
 				('stage', 'all'),
@@ -248,9 +246,6 @@ class ArmPickNode(Node):
 		# ── 2) 상태 ──
 		self._robot_pose: tuple[float, float, float] | None = None
 		self._joints: dict[str, float] = {}
-		# 파지 보조를 다 뗐나. 띄워 둔 노드는 처음 한 번만 (매번 9개 × 3번 0.3 s =
-		# 2.7 s). 실패하면 다시 다 뗀다 — 붙은 채 남은 블록이 있을 수 있다
-		self._released_all = False
 
 		# ── 3) Pub / Sub ──
 		self._arm_pub = self.create_publisher(
@@ -259,16 +254,7 @@ class ArmPickNode(Node):
 		self._grip_pub = self.create_publisher(
 			JointTrajectory, TOPIC_GRIPPER_TRAJECTORY, 10
 		)
-		self._assist = {}
-		for model in self.get_parameter('all_models').value:
-			self._assist[model] = (
-				self.create_publisher(
-					Empty, TOPIC_ATTACH.format(model=model), 10
-				),
-				self.create_publisher(
-					Empty, TOPIC_DETACH.format(model=model), 10
-				)
-			)
+		self._grasp_client = self.create_client(GraspAssist, SERVICE_GRASP)
 		self._joint_sub = self.create_subscription(
 			JointState, TOPIC_JOINT_STATES, self.joint_states_callback, 10
 		)
@@ -280,7 +266,7 @@ class ArmPickNode(Node):
 	def load_parameters(self) -> None:
 		"""한 번 옮기기에 쓸 파라미터를 읽는다 (띄워 둔 노드는 매번 다시).
 
-		all_models·use_odom은 띄울 때만 본다 (구독·발행을 만든다).
+		use_odom은 띄울 때만 본다 (구독을 만든다).
 		"""
 		param = self.get_parameter
 		self._approach = param('approach_height').value
@@ -403,46 +389,32 @@ class ArmPickNode(Node):
 		self._grip_pub.publish(message)
 
 	def attach(self, is_on: bool) -> bool:
-		"""파지 보조를 붙이거나(True) 푼다(False). 받는 쪽이 없으면 False."""
-		if not self._grasp_model or self._grasp_model not in self._assist:
-			return True
-		pub = self._assist[self._grasp_model][0 if is_on else 1]
-		# 받는 쪽(ros_gz 브리지)이 붙은 걸 확인하고 보낸다. 안 붙은 채 보내면
-		# 메시지가 사라져 블록이 마찰로만 들렸다 — 팔을 크게 움직이자 기울거나
-		# 공중에서 빠졌다 (실험-0015)
-		for _ in range(50):
-			if pub.get_subscription_count() > 0:
-				break
-			self.wait(0.1)
-		else:
-			# 브리지가 없으면 블록이 마찰로만 들려 팔을 크게 움직일 때 기울거나
-			# 빠졌다 — 시험 스크립트가 launch를 죽여 브리지가 사라졌던 적이 있다
-			self.get_logger().error('파지 보조 브리지(grasp_bridge)가 없다')
-			return False
-		for _ in range(3):  # 브리지가 늦게 붙어도 받도록 몇 번 보낸다
-			pub.publish(Empty())
-			self.wait(0.1)
-		# GZ로도 직접 한 번 보낸다 (새 연결, 0.9 s). 브리지 발행기와 플러그인 사이
-		# 연결이 한 토픽에서만 끊겨, 놓았다던 블록이 손에 붙은 채 다음 블록을 찾다
-		# 카메라를 가렸다 (실험-0015). 플러그인은 이미 그 상태면 무시한다
-		topic = (TOPIC_ATTACH if is_on else TOPIC_DETACH).format(
-			model=self._grasp_model
-		)
-		subprocess.run(
-			[
-				'ign', 'topic', '-t', topic, '-m', 'ignition.msgs.Empty',
-				'-p', ' '
-			],
-			capture_output=True, timeout=10, check=False
-		)
-		return True
+		"""파지 보조를 붙이거나(True) 푼다(False) — 시뮬 서비스 `/sim/grasp_assist`.
 
-	def release_all(self) -> None:
-		"""파지 보조를 전부 푼다. 플러그인은 붙은 채로 시작한다."""
-		for _, detach in self._assist.values():
-			for _ in range(3):
-				detach.publish(Empty())
-				self.wait(0.1)
+		grasp_model이 비면(실기체) 아무것도 안 한다. 서비스가 없으면 False: 보조 없이
+		들면 블록이 마찰로만 들려 팔을 크게 움직일 때 기울거나 빠졌다 (실험-0015).
+		서비스는 끝날 때까지 기다린다 — 떼기가 늦게 먹으면 블록을 끌고 올라간다.
+		"""
+		if not self._grasp_model:
+			return True
+		end = self.get_clock().now().nanoseconds + int(GRASP_WAIT * 1e9)
+		while not self._grasp_client.service_is_ready():
+			if self.get_clock().now().nanoseconds > end:
+				self.get_logger().error(f'파지 보조 서비스({SERVICE_GRASP})가 없다')
+				return False
+			self.wait(0.1)
+		request = GraspAssist.Request()
+		request.model, request.attach = self._grasp_model, is_on
+		future = self._grasp_client.call_async(request)
+		end = self.get_clock().now().nanoseconds + int(GRASP_WAIT * 1e9)
+		while not future.done():
+			if self.get_clock().now().nanoseconds > end:
+				self.get_logger().error('파지 보조 응답이 없다')
+				return False
+			rclpy.spin_once(self, executor=self.executor, timeout_sec=0.05)
+		if not future.result().success:
+			self.get_logger().error(f'파지 보조 실패: {future.result().message}')
+		return bool(future.result().success)
 
 	def wait(self, seconds: float) -> None:
 		"""노드 시계로 seconds만큼 콜백을 돌리며 기다린다.
@@ -472,10 +444,6 @@ class ArmPickNode(Node):
 		"""
 		# 로봇 위치를 알아야 팔 기준 좌표를 만든다. /odom이 없으면 고정값
 		self.wait(self._start_wait)  # /clock·관절 상태를 받을 때까지
-		# 'place'는 든 블록을 붙인 채로 시작한다
-		if self._stage != 'place' and not self._released_all:
-			self.release_all()
-			self._released_all = True
 		robot_pose = self._robot_pose or self._fixed_pose
 		# 놓을 때 로봇 자세. 'pick'이면 나중에 설 자세, 아니면 지금
 		place_pose = (
@@ -571,7 +539,7 @@ class ArmPickNode(Node):
 			self._step_seconds = seconds[0] if seconds else self._seconds
 			if not action():
 				self.get_logger().error(f'{name}에서 실패. 중단')
-				self._released_all = False
+				self.attach(False)  # 붙인 채 남지 않게 (다음 블록을 찾다 카메라를 가렸다)
 				return False
 			self.wait(self._step_seconds + self._pause)
 		self.get_logger().info('완료')

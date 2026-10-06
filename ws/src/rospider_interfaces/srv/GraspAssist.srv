@@ -1,0 +1,7 @@
+# 파지 보조: 손목과 모델 사이 고정 관절을 붙이거나(attach=true) 푼다 (시뮬 장치)
+# 위치 제어 그리퍼는 쥐는 힘을 못 줘 시뮬에서 블록이 빠진다. 실기체엔 없다
+string model
+bool attach
+---
+bool success
+string message

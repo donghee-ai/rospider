@@ -17,13 +17,21 @@ URDF를 그대로 주면 MuJoCo에서 로봇이 공중에 매달린 채 아무�
 """
 import argparse
 import pathlib
+import sys
 import re
 import xml.etree.ElementTree as ET
 from typing import TYPE_CHECKING, Any, Final
 
 import yaml
 
-import hardware
+# 시뮬 모델 정의(질량·서보 한계)는 rospider_sim_description에서 (설치 공간 또는 소스)
+sys.path.append(
+	str(
+		pathlib.Path(__file__).resolve().parents[2]
+		/ 'rospider_sim_description'
+	)
+)
+from rospider_sim_description import hardware  # noqa: E402
 
 if TYPE_CHECKING:
 	import mujoco
