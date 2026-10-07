@@ -39,6 +39,7 @@ from rospider_task.jenga_task import (
 	RELEASE_OPEN, SQUARE_MODEL, TOWER_CENTER, TOWER_YAW, model_poses, plan,
 	set_pose, set_work_stance, to_world, vector
 )
+from rospider_locomotion.walk import walk_speeds
 from rospider_manipulation.arm_runner import arm_node, close_arm, run_arm
 from rospider_sim_client.sim_client import robot_state
 
@@ -104,11 +105,8 @@ LEAD_IN: Final[float] = 0.45
 BACK_OFF: Final[float] = TOWER_KEEP + 0.05 - jenga_task.TOWER_CENTER[0]
 # 걷기 (cmd_vel). 멀면 몸을 돌려 앞으로, 가까우면 옆걸음까지 섞어 맞춘다
 FAR: Final[float] = 0.10
-# 공식 궤적은 명령의 약 1.9배로 걷는다 (Gazebo 평지, 제어기 열린 루프). 0.027 → 약 50 mm/s,
-# 공시 보행 속도 30~50 mm/s의 위 끝 (실험-0016)
-SPEED: Final[float] = 0.027  # m/s
+SPEED, TURN_SPEED = walk_speeds()  # m/s, rad/s (config/walk.yaml)
 FINE_SPEED: Final[float] = 0.013
-TURN_SPEED: Final[float] = 0.25  # rad/s (실측 약 1.8배)
 MIN_SPEED: Final[float] = 0.005  # 보행 노드가 1 mm/s 단위로 궤적을 묶는다
 # 둘러보기 팔 자세 (joint1~5): 팔을 세우고 손목을 젖혀 카메라가 0.40 m 높이에서
 # 35° 아래를 본다 → 바닥 0.39~2.2 m (URDF 순기구학). 몸을 60°씩 돌려 한 바퀴

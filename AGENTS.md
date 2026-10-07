@@ -110,7 +110,7 @@ AGENTS.md              ← 지금 여기
 | 버스 서보는 위치 제어만. 전류·토크 피드백 없음 | [doc-hardware](docs/3-사실과출처/하드웨어.md) |
 | 공식 팔 IK는 소스 비공개. 저장소에는 컴파일된 `.so`만 있음 | [doc-controller-comparison](docs/3-사실과출처/컨트롤러비교.md) |
 | 공식 다리 보행 IK(`kinematics.so`)는 aarch64 전용이지만 qemu로 x86에서도 호출된다 (초당 18,600회) | [guide-simulation-ko](docs/2-우리가한것/실행방법/ko/SIMULATION.md) |
-| 시뮬에서 걷는다. 평지 직진·회전 확인 (18~23 mm/s, 실기체 공시 30~50 mm/s) | [guide-simulation-ko](docs/2-우리가한것/실행방법/ko/SIMULATION.md) |
+| 시뮬에서 걷는다. 평지 직진·회전 확인 (속도는 실험-0016, 기본 명령은 `config/walk.yaml`) | [guide-simulation-ko](docs/2-우리가한것/실행방법/ko/SIMULATION.md) |
 | 개발 플랫폼은 **ROS 2 Humble (Ubuntu 22.04) + Gazebo Fortress**, 컨테이너 `rospider-dev:humble`. 실기체·공식 위키와 같은 배포판 | [docker/README.md](docker/README.md), [실험-0003](docs/2-우리가한것/실험-0003-22.04이식.md) |
 
 **미확인 사항을 확정처럼 답하지 않는다.**

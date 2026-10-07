@@ -20,6 +20,7 @@ import time
 from typing import Final, NamedTuple
 
 from rospider_gazebo import terrain_lanes
+from rospider_locomotion.walk import walk_speeds
 from rospider_sim_client.sim_client import robot_state, set_pose
 
 EDGE_X: Final[float] = 0.5  # 장애물 앞면 (월드 파일과 같게)
@@ -246,7 +247,8 @@ def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument('lanes', nargs='*', help='줄 이름 (없으면 전부)')
 	parser.add_argument(
-		'--speed', type=float, default=0.027, help='cmd_vel [m/s]'
+		'--speed', type=float, default=walk_speeds()[0],
+		help='cmd_vel [m/s] (기본: config/walk.yaml)'
 	)
 	parser.add_argument(
 		'--seconds', type=float, default=40.0, help='시뮬 시간 [s]'

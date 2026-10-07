@@ -12,6 +12,8 @@ import math
 import sys
 from typing import Final, NamedTuple
 
+from rospider_locomotion.walk import walk_speeds
+
 ROTATE_TOLERANCE: Final = (0.95, 1.05)
 DISTANCE_TOLERANCE: Final = (0.8, 1.2)
 MAX_FAKE_TRANSLATION: Final[float] = 0.05  # m
@@ -27,10 +29,11 @@ class Motion(NamedTuple):
 	seconds: float
 
 
+WALK_SPEED: Final[float] = walk_speeds()[0]  # m/s (config/walk.yaml)
 MOTIONS: Final = (
 	Motion('제자리 회전', 0.0, 0.0, 0.12, 30.0),
-	Motion('직진', 0.027, 0.0, 0.0, 20.0),
-	Motion('옆걸음', 0.0, 0.027, 0.0, 20.0),
+	Motion('직진', WALK_SPEED, 0.0, 0.0, 20.0),
+	Motion('옆걸음', 0.0, WALK_SPEED, 0.0, 20.0),
 )
 
 

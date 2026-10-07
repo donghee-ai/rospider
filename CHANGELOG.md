@@ -154,6 +154,7 @@ related: [doc-rules, index-root]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- 걷기 기본 속도(직진·회전)를 `rospider_locomotion/config/walk.yaml` 한 곳으로 — route_drive·scatter_task·odom_check·terrain_test·teleop_wasd_node가 읽는다. 문서의 숫자는 위치로 바꿈
 - 문서 규칙: `related`는 한 방향만, 사실·공용 값은 한 곳에만 둔다 (CLAUDE.md, AGENTS.md 5절)
 - 흩뿌린 젠가 회귀(공식 걸음 뒤, 참값 없음): 9개 다 쌓음, 21.3분, **5 mm 안 3/9** — 1·2층이 로봇 쪽으로 3~10 mm 밀림 (참값 판 7/9). `/odom` 흐름은 고쳐짐 (실험-0015)
 - 걷기 명령 0.04 → **0.027 m/s** (≈ 50 mm/s, 공시 30~50): 제어기를 열린 루프로 바꾼 뒤 Gazebo에서 몸이 명령의 약 1.9배로 걷는다 (0.04에 75 mm/s). `scatter_task` SPEED 0.027·미세 0.013, `teleop_wasd_node`, `terrain_test`, `odom_check`, `route_drive`, Nav2 최고 속도 (실험-0016)

@@ -299,7 +299,7 @@ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.04}}'
 
 지금은 공식 CmdVelGenerator 궤적을 쓴다 (`gait.yaml`의 `trajectory: official`, [실험-0016](../../실험-0016-공식보행궤적.md)).
 명령은 공식 `move_controller.py`처럼 vx 0.12, vy 0.10 m/s, wz 0.6 rad/s에서 자르고, 로봇은 명령의 약 1.9배로 걷는다
-— 0.027 m/s ≈ 50 mm/s (제어기 열린 루프, 실험-0016). 실기체 공시 보행 속도는 30~50 mm/s다. 조절값은 `src/rospider_locomotion/config/gait.yaml`에 있다.
+(제어기 열린 루프, 실험-0016). 실기체 공시 보행 속도는 30~50 mm/s다. 기본 걷기 명령은 `src/rospider_locomotion/config/walk.yaml`, 보행 조절값은 `gait.yaml`에 있다.
 
 **손대는 값**
 

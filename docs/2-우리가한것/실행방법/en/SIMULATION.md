@@ -299,7 +299,7 @@ Measured (RTX 3090 Ti, old own gait):
 
 The gait now uses the official CmdVelGenerator trajectory (`trajectory: official` in `gait.yaml`, [experiment 0016](../../실험-0016-공식보행궤적.md)).
 Commands are clamped like the official `move_controller.py` to vx 0.12, vy 0.10 m/s and wz 0.6 rad/s, and the robot walks about 1.9×
-the commanded speed — 0.027 m/s ≈ 50 mm/s (controllers in open loop, experiment 0016). The real robot is specified at 30–50 mm/s. The knobs live in `src/rospider_locomotion/config/gait.yaml`.
+the commanded speed (controllers in open loop, experiment 0016). The real robot is specified at 30–50 mm/s. The default walking command lives in `src/rospider_locomotion/config/walk.yaml`, the gait knobs in `gait.yaml`.
 
 **Knobs**
 
