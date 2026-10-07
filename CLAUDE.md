@@ -3,7 +3,7 @@ id: index-claude
 title: Claude Code 진입점
 type: index
 status: active
-updated: 2026-09-23
+updated: 2026-10-07
 tags: [agent, claude-code]
 related: [index-agents, index-root, doc-rules, doc-rules]
 ---
@@ -23,7 +23,9 @@ related: [index-agents, index-root, doc-rules, doc-rules]
 
 - 문서를 고치면 front matter의 `updated`를 갱신한다
 - 새 문서를 만들면 해당 폴더 `README.md`의 목록 표에 행을 추가한다
-- `related`는 양방향으로 채운다
+- `related`는 한 방향만 적는다 — 새 문서·고친 문서에서 근거가 된 문서 쪽으로. 상대 문서는 고치지 않는다
+- 숫자·경로 같은 사실은 한 곳에만 둔다 (코드·yaml, 또는 문서 하나). 다른 문서는 값을 다시 적지 말고 위치를 가리킨다. 실험 기록(`실험-*`)은 그날 잰 값이라 예외
+- 여러 노드가 쓰는 값은 공용 설정 한 곳에서 읽는다. 노드마다 상수로 다시 적지 않는다
 - `id`는 절대 바꾸지 않는다
 - 기능 추가·제거는 `CHANGELOG.md`의 `[Unreleased]`에 한 줄
 - 설계 판단은 `결정기록/`에 ADR
