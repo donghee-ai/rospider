@@ -5,7 +5,7 @@ type: reference
 status: active
 updated: 2026-10-07
 tags: [urdf, gazebo, isaac-sim, mujoco, simulation, hardware]
-related: [index-ours, doc-environment, doc-hardware, doc-facts, pkg-sim, exp-0004, exp-0012, exp-0013, exp-0015, issue-0001, issue-0002, issue-0003, guide-simulation-ko, guide-simulation-en, exp-0017]
+related: [index-ours, doc-environment, doc-hardware, doc-facts, pkg-sim, exp-0004, exp-0012, exp-0013, exp-0015, issue-0001, issue-0002, issue-0003, guide-simulation-ko, guide-simulation-en, exp-0017, doc-tf-check]
 ---
 
 # URDF 수정 기록
