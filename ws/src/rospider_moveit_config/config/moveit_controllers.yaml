@@ -1,0 +1,13 @@
+# 공식에서 고친 것: leg_controller는 이름만 있고 정의가 없어 지웠다 (다리는 보행 노드가 맡는다).
+# 그리퍼도 뺐다 — URDF의 mimic 때문에 MoveIt 궤적에는 r_joint 하나만 담기는데, 제어기는 손가락 6개를
+# 받는다 (mimic이 시뮬에서 안 걸려 6개를 다 명령한다, rospider_sim_description). 그리퍼는 arm_pick_node가 연다·닫는다
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+moveit_simple_controller_manager:
+  controller_names:
+    - arm_controller
+  arm_controller:
+    type: FollowJointTrajectory
+    action_ns: follow_joint_trajectory
+    default: true
+    joints: [joint1, joint2, joint3, joint4, joint5]
