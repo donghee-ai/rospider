@@ -14,7 +14,7 @@ related: [index-ours, pkg-moveit-config, pkg-perception, pkg-manipulation, exp-0
 | --- | --- |
 | 날짜 | 2026-10-07 |
 | 환경 | Gazebo Fortress, `rospider_room.sdf`, `ros2 launch rospider_bringup sim.launch.py mode:=nav` (지도 따기와 따로 돌리려고 `ROS_DOMAIN_ID=7`·`IGN_PARTITION=room2`), MoveIt 2 (Humble) |
-| 상태 | **MoveIt 무작위 10/10 + 집기 3/3 (작업 자세), 캘리브레이션 통과** (fx 0.07%, RMS 0.108 px) |
+| 상태 | **MoveIt 무작위 10/10 + 집기 3/3 (작업 자세), 캘리브레이션 통과** (fx 0.07%, RMS 0.108 px). Isaac: MoveIt 같음, 캘리브레이션 fx 0.2%·RMS 0.35 px (RMS 기준 넘음) |
 
 ## 왜 해 봤나
 
@@ -61,6 +61,18 @@ MoveIt (기본 자세):
 | 3차 (보드 그림자 끔·흰 면 발광) | 17/30 | 0.46 | 424.3 / 423.8 | 316.1 / 197.2 |
 | **4차 (섹터 기반 검출기, seed 2)** | 16/30 | **0.108** | **426.0 / 425.9** | **319.7 / 199.5** |
 
+Isaac 백엔드 (같은 명령, 같은 seed):
+
+| 항목 | Isaac | Gazebo |
+| --- | --- | --- |
+| 계약 | 20/20 | 20/20 |
+| MoveIt 무작위 | 10/10 (0.006~0.010 rad) | 10/10 |
+| MoveIt 집기 (기본 자세) | 앞 통과, 옆 둘 거부 (같은 충돌) | 같음 |
+| 캘리브레이션 | 15~16/30, **RMS 0.33~0.35 px**, fx 426.9~427.1 (0.2%) | 16/30, RMS 0.108 px, fx 426.0 |
+
+Isaac은 초점 거리는 맞지만 RMS가 기준(0.3)을 조금 넘는다. 로그에 "DLSS가 320×200으로 그려 키운다"는 경고가 있어
+안티에일리어싱을 꺼 봤지만(`SimulationApp anti_aliasing 0`, `/rtx/post/aa/op 0`) RMS가 그대로라 되돌렸다 — 원인 미확인.
+
 ## 알게 된 것
 
 - MoveIt 충돌 검사가 실제 문제를 잡는다: 기본 자세에서 옆쪽 바닥 블록을 손끝 아래로 집으면 카메라가 앞발에 닿는다. 젠가 작업이 작업 자세(앞다리 벌림)로 바꾸는 이유와 같다. `arm_pick_node`는 MoveIt을 쓰지 않으니 이 검사를 하지 않는다
@@ -85,4 +97,5 @@ ros2 run camera_calibration cameracalibrator --size 8x6 --square 0.03 \
 
 - 시뮬 카메라는 왜곡이 0이다 — 실기체에서는 왜곡 계수도 풀어야 한다
 - 모서리를 못 찾은 영상이 절반 가까이다 (보드가 화면 밖으로 일부 나가거나 많이 기울었을 때)
-- MoveIt은 팔만 (그리퍼는 `arm_pick_node`). Isaac 백엔드에서는 아직 안 돌려 봤다
+- MoveIt은 팔만 (그리퍼는 `arm_pick_node`)
+- Isaac 캘리브레이션 RMS가 Gazebo의 세 배다 (렌더링 차이로 보이나 미확인)
