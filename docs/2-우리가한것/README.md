@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-07
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check]
 ---
 
 # 2. 우리가 해 본 것
@@ -49,6 +49,7 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | 문서 | 무엇 |
 | --- | --- |
 | [URDF수정기록](URDF수정기록.md) | 공식 URDF 위에 무엇을 왜 바꿨나 (래퍼 xacro·`make_sim_urdf.py`·`hardware.py`, 시뮬별) |
+| [TF점검](TF점검.md) | TF 트리(누가 무엇을 내나)와 센서 틀 값 — tf2_echo 대 URDF 순기구학 |
 
 자세한 절차는 [docs/2-우리가한것/실행방법/ko/SIMULATION.md](../2-우리가한것/실행방법/ko/SIMULATION.md), 확인된 사실은
 [docs/3-사실과출처/확인한사실.md](../3-사실과출처/확인한사실.md)에 있다. 여기에는 **무엇을 왜 해 봤고 무엇을 알았는지**만 적는다.

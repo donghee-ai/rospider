@@ -24,6 +24,7 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
+- TF 점검 문서(`docs/2-우리가한것/TF점검.md`): 센서 틀 tf2_echo 값이 URDF 순기구학과 0.1 mm·0.01° 안, IMU −90°는 URDF 관절에만, `base_footprint`는 서 있을 때 바닥 5 cm 아래 (회의 4)
 - 실행 환경 문서(`docs/3-사실과출처/실행환경.md`)와 URDF 수정 기록(`docs/2-우리가한것/URDF수정기록.md`) — 회의 결정 1·5. 개발 방향은 ADR-0007(시뮬 무관 구조 + Gazebo·Isaac 백엔드, MuJoCo 보류)
 - ROS 2 패키지 셋: `rospider_manipulation`(`arm_pick_node`·`arm_ik`), `rospider_perception`(`block_finder`), `rospider_task`(`jenga_task`·`scatter_task`·`vision_pick`, `ros2 run`으로 실행). 시뮬 참값 읽기는 `rospider_sim.sim_truth` 하나로
 - 확인한 사실: 공식 URDF의 IMU가 몸통에 yaw −90°로 달림, 카메라 링크 원점이 하우징 메시 안 (x +5.8 mm까지) — 파일을 열어 확인
