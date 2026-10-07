@@ -92,7 +92,7 @@ ros2 run rospider_locomotion teleop_wasd_node
 ```
 
 The gait trajectory is the official CmdVelGenerator. Commands are clamped to vx 0.12, vy 0.10, wz 0.6,
-and the robot walks about 1.25× the commanded speed (0.04 m/s ≈ 50 mm/s, [experiment 0016](../../실험-0016-공식보행궤적.md)).
+and the robot walks about 1.9× the commanded speed (0.027 m/s ≈ 50 mm/s, [experiment 0016](../../실험-0016-공식보행궤적.md)).
 
 ### State estimation (lidar filter → rf2o + IMU filter → EKF)
 

@@ -15,7 +15,7 @@
 #     DWB는 38~40 s / 97~116 s. 오차는 비슷하다 (4~14 cm 대 8~10 cm). MPPI Omni는 목표
 #     하나를 700 s 안에 못 갔다 (실험-0011 7절). DWB 설정은 아래 DWB에 남긴다
 #     (위의 DWB 항목 넷은 그 블록 얘기다). 쓰려면 BT의 controller_id를 DWB로
-#   - 최고 속도 0.05 → 0.04 m/s (2026-10): 공식 보행 궤적은 명령의 약 1.25배로 걷는다 — 0.04 ≈ 50 mm/s,
+#   - 최고 속도 0.05 → 0.027 m/s (2026-10): 공식 보행 궤적은 명령의 약 1.9배로 걷는다 — 0.027 ≈ 50 mm/s,
 #     공시 보행 속도 30~50 mm/s의 위 끝 (실험-0016)
 #   - 장애물 최소 거리 0 → 0.3 m: 라이다 잡음(σ 2 cm)으로 자기 다리(약 0.15 m) 반사가 0.2 m
 #     필터를 가끔 넘어 몸 안에 장애물이 찍혔고, 몸 안은 광선으로 지워지지 않아 계획이 막혔다
@@ -209,7 +209,7 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: false
     feedback: OPEN_LOOP
-    max_velocity: [0.04, 0.0, 0.25]
+    max_velocity: [0.027, 0.0, 0.25]
     min_velocity: [0.0, 0.0, -0.25]
     max_accel: [0.04, 0.0, 0.3]
     max_decel: [-0.04, 0.0, -0.3]
@@ -237,7 +237,7 @@ controller_server:
       debug_trajectory_details: true
       min_vel_x: 0.0
       min_vel_y: 0.0
-      max_vel_x: 0.04
+      max_vel_x: 0.027
       max_vel_y: 0.0
       max_vel_theta: 0.25
       min_speed_xy: 0.0
@@ -282,7 +282,7 @@ controller_server:
       rotate_to_heading_angular_vel: 0.25
       max_angular_accel: 0.3
       simulate_ahead_time: 1.0
-      desired_linear_vel: 0.04
+      desired_linear_vel: 0.027
       lookahead_dist: 0.25
       min_lookahead_dist: 0.15
       max_lookahead_dist: 0.35
