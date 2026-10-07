@@ -8,12 +8,12 @@
 # /robot_description에 엉뚱한 URDF가 같이 흘러 스폰이 그걸 집는다.
 set -u
 
-for pattern in "gz sim" "ros2 launch rospider_sim" parameter_bridge \
+for pattern in "ign gazebo" "gz sim" "ros2 launch rospider_" parameter_bridge \
                controller_manager/spawner robot_state_publisher \
-               joint_state_publisher rviz2 mj_view; do
+               joint_state_publisher rviz2 mj_view lib/rospider_; do
   pkill -9 -f "$pattern" 2>/dev/null || true
 done
 
 sleep 2
-left=$(pgrep -f "gz sim|robot_state_publisher|parameter_bridge" | wc -l)
+left=$(pgrep -f "ign gazebo|gz sim|robot_state_publisher|parameter_bridge" | wc -l)
 echo "정리 완료. 남은 관련 프로세스 ${left}개"
