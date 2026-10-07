@@ -15,6 +15,7 @@ SKIP_DIRS: Final[set[str]] = {
 	'ws/install',
 	'ws/log',
 	'ws/hiwonder_rospider',
+	'ws/.gz_cache',  # 받아 둔 외부 월드 모델 (gitignore)
 	'docs/3-사실과출처/snapshots',
 	'node_modules',
 }

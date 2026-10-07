@@ -3,9 +3,9 @@ id: pkg-task
 title: rospider_task
 type: package
 status: active
-updated: 2026-10-05
+updated: 2026-10-07
 tags: [ros2, package]
-related: [index-packages, pkg-sim, pkg-manipulation, pkg-perception, exp-0008, exp-0009, exp-0015]
+related: [index-packages, pkg-sim-client, pkg-manipulation, pkg-perception, exp-0008, exp-0009, exp-0015]
 ---
 
 # rospider_task
@@ -29,7 +29,7 @@ ros2 run rospider_task scatter_task check
   (`jenga_task`·`vision_pick`은 단계마다 `ros2 run`)
 - 블록 찾기는 [`rospider_perception`](../rospider_perception/README.md)을 라이브러리로 부른다 — 규칙(스킬은 토픽·서비스로)과
   다르다. 서비스·액션(`rospider_interfaces`)으로 바꾸는 것이 남은 일이다
-- 시뮬 참값은 채점·`--pose truth`·`[진단]` 줄에만 (`rospider_sim.sim_truth`)
+- 시뮬 참값은 채점·`--pose truth`·`[진단]` 줄에만 (`rospider_sim_client.sim_client`)
 
 ## 상위
 

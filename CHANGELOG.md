@@ -3,9 +3,9 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-10-06
+updated: 2026-10-07
 tags: [changelog, ledger]
-related: [doc-rules]
+related: [doc-rules, index-root]
 ---
 
 # CHANGELOG
@@ -24,7 +24,8 @@ related: [doc-rules]
 ## [Unreleased]
 
 ### Added
-- SLAM 시험 월드 둘 (회의 7): `rospider_tb3_house.sdf`(TurtleBot3 House, Apache-2.0 — 메시 가구 4종은 상자로, `tools/import_tb3_house.py`), `rospider_aws_small_house.sdf`(AWS Small House, MIT-0 — 모델은 `tools/fetch_aws_small_house.sh`로 `ws/.gz_cache`에, 공개 지도는 `maps/aws_small_house_reference`). 출처 `worlds/LICENSES.md`. 스폰 자리 인자 `x`·`y`·`yaw`, 지도 따기 길 `route_drive`·`routes/tb3_house.yaml`, `map_check --world|--reference` 정밀도·재현율
+- 빠른 시작 `QUICKSTART.md`(설치 → 한 줄 기동 → 흩뿌린 젠가 → Isaac), 새 패키지 README 8개(인터페이스·파라미터·실행), `ws/src/README.md` 패키지 표를 새 구조로 (회의 2·3)
+- SLAM 시험 월드 둘 (회의 7): `rospider_tb3_house.sdf`(TurtleBot3 House, Apache-2.0 — 메시 가구 4종은 상자로, `tools/import_tb3_house.py`), `rospider_aws_small_house.sdf`(AWS Small House, MIT-0 — 모델은 `tools/fetch_aws_small_house.sh`로 `ws/.gz_cache`에, 공개 지도는 `maps/aws_small_house_reference`). 출처 `worlds/README.md`. 스폰 자리 인자 `x`·`y`·`yaw`, 지도 따기 길 `route_drive`·`routes/tb3_house.yaml`, `map_check --world|--reference` 정밀도·재현율
 - TF 점검 문서(`docs/2-우리가한것/TF점검.md`): 센서 틀 tf2_echo 값이 URDF 순기구학과 0.1 mm·0.01° 안, IMU −90°는 URDF 관절에만, `base_footprint`는 서 있을 때 바닥 5 cm 아래 (회의 4)
 - 실행 환경 문서(`docs/3-사실과출처/실행환경.md`)와 URDF 수정 기록(`docs/2-우리가한것/URDF수정기록.md`) — 회의 결정 1·5. 개발 방향은 ADR-0007(시뮬 무관 구조 + Gazebo·Isaac 백엔드, MuJoCo 보류)
 - ROS 2 패키지 셋: `rospider_manipulation`(`arm_pick_node`·`arm_ik`), `rospider_perception`(`block_finder`), `rospider_task`(`jenga_task`·`scatter_task`·`vision_pick`, `ros2 run`으로 실행). 시뮬 참값 읽기는 `rospider_sim.sim_truth` 하나로

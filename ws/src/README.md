@@ -3,9 +3,9 @@ id: index-packages
 title: ROS 패키지
 type: index
 status: active
-updated: 2026-10-05
+updated: 2026-10-07
 tags: [index, ros2, package]
-related: [index-root, doc-rules, doc-architecture, pkg-sim, pkg-manipulation, pkg-perception, pkg-task]
+related: [index-root, doc-rules, doc-architecture, pkg-interfaces, pkg-sim-description, pkg-gazebo, pkg-isaac, pkg-sim-client, pkg-locomotion, pkg-navigation, pkg-perception, pkg-manipulation, pkg-task, pkg-bringup, pkg-sim]
 ---
 
 # ws/src/
@@ -19,15 +19,20 @@ ROS2 패키지. **패키지 하나가 기능 모듈 하나**다.
 
 | id | 패키지 | 책임 | 의존 | 상태 |
 | --- | --- | --- | --- | --- |
-| `pkg-interfaces` | `rospider_interfaces` | msg / srv / action 정의만 | 없음 | 예정 |
+| [`pkg-interfaces`](rospider_interfaces/README.md) | `rospider_interfaces` | msg / srv 정의만 (`ModelPoses`, `SetModelPose`, `GraspAssist`) | 없음 | 사용 중 |
 | — | `rospider_description` | URDF, xacro, 메시 — **공식 저장소 것을 링크**(`../hiwonder_rospider/...`, 커밋 안 함) | 없음 | 공식 |
-| [`pkg-sim`](rospider_sim/README.md) | `rospider_sim` | 시뮬 전용: URDF 래퍼·월드·launch·브리지, 보행 노드, `imu_lowpass_node`, 시뮬 참값(`sim_truth`), 시뮬 도구 | description | 사용 중 |
+| [`pkg-sim-description`](rospider_sim_description/README.md) | `rospider_sim_description` | 시뮬 URDF (래퍼 xacro + `make_sim_urdf` + `hardware`), ros2_control 설정 — 두 백엔드 공통 | description | 사용 중 |
+| [`pkg-gazebo`](rospider_gazebo/README.md) | `rospider_gazebo` | Gazebo 백엔드: 월드, launch, 브리지, `imu_lowpass_node`, `sim_services_node` | sim_description, interfaces, sim_client | 사용 중 |
+| [`pkg-isaac`](rospider_isaac/README.md) | `rospider_isaac` | Isaac 백엔드: 브리지, USD 변환, topic_based 제어 launch, `isaac_services_node` | sim_description, interfaces, sim_client | 사용 중 |
+| [`pkg-sim-client`](rospider_sim_client/README.md) | `rospider_sim_client` | 시뮬 계약 이름·클라이언트 (참값·순간이동·파지 보조) — 시뮬레이터를 모른다 | interfaces | 사용 중 |
+| [`pkg-locomotion`](rospider_locomotion/README.md) | `rospider_locomotion` | 보행 (`/cmd_vel` → 다리, 공식 궤적·IK), WASD | 없음 (IK 서버) | 사용 중 |
+| [`pkg-navigation`](rospider_navigation/README.md) | `rospider_navigation` | EKF·SLAM·Nav2 설정과 launch, 지도, 점검 도구 | (sim_client: 점검 도구만) | 사용 중 |
+| [`pkg-perception`](rospider_perception/README.md) | `rospider_perception` | 블록·빨간 네모 찾기 (팔 카메라 컬러 영상) | sim_client (참값 비교만) | 사용 중 |
+| [`pkg-manipulation`](rospider_manipulation/README.md) | `rospider_manipulation` | 팔 IK, 집기·놓기·밀기 (`arm_pick_node`) | interfaces | 사용 중 |
+| [`pkg-task`](rospider_task/README.md) | `rospider_task` | 작업 순서: 젠가 3층, 찾아 집기, 흩뿌린 젠가 | perception, manipulation, sim_client | 사용 중 |
+| [`pkg-bringup`](rospider_bringup/README.md) | `rospider_bringup` | 한 줄 기동 `sim.launch.py backend:=gazebo\|isaac`, `contract_check` | 전부 (launch만) | 사용 중 |
+| [`pkg-sim`](rospider_sim/README.md) | `rospider_sim` | 보조 도구만: MuJoCo(보류), IK 부호 교정 | sim_description | 축소 |
 | — | `robot_moveit_config` | 공식 MoveIt 설정 (링크, 안 씀) | description | 공식 |
-| [`pkg-perception`](rospider_perception/README.md) | `rospider_perception` | 블록·빨간 네모 찾기 (팔 카메라 컬러 영상) | sim(참값 비교만) | 사용 중 |
-| [`pkg-manipulation`](rospider_manipulation/README.md) | `rospider_manipulation` | 팔 IK, 집기·놓기·밀기 (`arm_pick_node`) | — | 사용 중 |
-| `pkg-navigation` | `rospider_navigation` | Nav2 설정, 이동 스킬 — 지금은 `rospider_sim` config·launch에 있다 | interfaces | 예정 |
-| [`pkg-task`](rospider_task/README.md) | `rospider_task` | 작업 순서: 젠가 3층, 찾아 집기, 흩뿌린 젠가 | perception, manipulation, sim | 사용 중 |
-| `pkg-bringup` | `rospider_bringup` | 전체 기동 launch, 파라미터 | 전부 | 예정 |
 
 플랫폼은 **ROS 2 Humble (Ubuntu 22.04) + Gazebo Fortress** 로 정했다 — 실기체(Jetson)와 같은 배포판이다
 ([docker/README.md](../../docker/README.md)).
@@ -35,9 +40,9 @@ ROS2 패키지. **패키지 하나가 기능 모듈 하나**다.
 ### 규칙과 다른 곳 (남은 일)
 
 - `rospider_task`가 `rospider_perception`·`rospider_manipulation`을 **라이브러리로 직접 부른다** (아래 "의존 방향"은
-  토픽·서비스만 허용). `rospider_interfaces`에 `FindBlocks`·`PickBlock`·`PlaceBlock` 서비스(또는 액션)를 정의해 바꾼다
+  토픽·서비스만 허용). `rospider_interfaces`에 `FindBlocks`·`Pick`·`Place`를 정의해 바꾼다
 - 파라미터 일부가 코드 상수다 (`scatter_task`의 서보·정렬 값 등) — `config/*.yaml`로 뺀다
-- 보행(`gait_node`)과 Nav2 설정이 `rospider_sim`에 있다 — 실기체에서도 쓸 것이라 `rospider_navigation`(또는 locomotion)으로 옮긴다
+- 시뮬레이터 이름(`ign`, Isaac)을 아는 패키지는 `rospider_gazebo`·`rospider_isaac`뿐이다 (2026-10 정리, ADR-0007)
 
 ## 의존 방향
 

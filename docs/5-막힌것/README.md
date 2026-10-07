@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-07
 tags: [index, issue, troubleshooting]
-related: [index-docs, index-facts, doc-rules, issue-template, issue-0002, issue-0003, issue-0004, issue-0005]
+related: [index-docs, index-facts, doc-rules, issue-template, issue-0002, issue-0003, issue-0004, issue-0005, index-root]
 ---
 
 # docs/5-막힌것/

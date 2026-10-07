@@ -1,14 +1,14 @@
 ---
 id: worlds-licenses
-title: 월드 출처와 라이선스
-type: reference
+title: 월드 — 목록·출처·라이선스
+type: index
 status: active
 updated: 2026-10-07
 tags: [simulation, gazebo, license, slam]
 related: [pkg-gazebo, pkg-navigation]
 ---
 
-# 월드 출처와 라이선스
+# worlds/ — 월드 목록·출처·라이선스
 
 | 월드 | 출처 | 라이선스 | 우리가 바꾼 것 | 만드는 법 |
 | --- | --- | --- | --- | --- |
@@ -27,3 +27,7 @@ related: [pkg-gazebo, pkg-navigation]
 - 머리(물리 250 Hz·시스템 플러그인·ogre2·해·바닥 평면)는 모두 `rospider_room.sdf`에서 가져온다
 - 둘 다 무료 공개 저장소다. 과금이나 계정이 필요 없다
 - Apache-2.0은 NOTICE가 있으면 함께 배포해야 한다 — turtlebot3_simulations에는 NOTICE 파일이 없다 (2026-10-07 확인)
+
+## 상위
+
+[../README.md](../README.md)

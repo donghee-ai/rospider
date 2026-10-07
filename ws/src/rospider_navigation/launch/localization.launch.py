@@ -7,7 +7,7 @@
 
 실기체 경로와 한 칸씩 대응한다 (실기체 → 시뮬).
 
-- LD19 드라이버 → `/scan_raw`  ⇒  gz 라이다 450빔 → `/scan_raw`
+- LD19 드라이버 → `/scan_raw`  ⇒  시뮬 라이다 500빔 → `/scan_raw`
 - `laser_filters` (0.2~15 m) → `/scan`  ⇒  같은 설정 + 각도 크롭
   (드라이버가 하던 몫)
 - `ros_robot_controller/imu_raw` → `imu_calib` → `imu_corrected`

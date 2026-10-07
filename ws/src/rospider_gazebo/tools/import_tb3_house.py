@@ -13,7 +13,7 @@
   라이선스가 따로다 — 비슷한 크기의 상자로 바꾼다 (MESH_STANDINS, 크기는 눈대중)
 - 머리(물리 250 Hz, 시스템 플러그인, ogre2, 해, 바닥)는 rospider_room.sdf에서 그대로 가져온다
 
-출처·라이선스: worlds/LICENSES.md
+출처·라이선스: worlds/README.md
 """
 import math
 import pathlib
@@ -46,7 +46,7 @@ COMMENT: Final[str] = """<?xml version="1.0"?>
   TurtleBot3 House를 Fortress로 옮긴 SLAM 시험 월드 (15 × 10.5 m, 방 여러 개).
   만든 도구: rospider_gazebo/tools/import_tb3_house.py — 손으로 고치지 말고
   다시 만든다. 원본: {source}.
-  메시 가구 넷은 상자로 바꿨다 (worlds/LICENSES.md). 머리(물리·플러그인·해·바닥)는
+  메시 가구 넷은 상자로 바꿨다 (worlds/README.md). 머리(물리·플러그인·해·바닥)는
   rospider_room.sdf와 같다. 로봇은 원점에서 +x를 본다.
 -->
 """

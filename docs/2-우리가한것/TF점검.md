@@ -5,7 +5,7 @@ type: reference
 status: active
 updated: 2026-10-07
 tags: [tf, urdf, ros2, sensors]
-related: [index-ours, doc-urdf-changes, exp-0017, doc-environment]
+related: [index-ours, doc-urdf-changes, exp-0017, doc-environment, pkg-sim-description]
 ---
 
 # TF 점검
