@@ -38,6 +38,23 @@ MESH_STANDINS: Final[dict] = {
 	'table_marble': ((1.2, 0.8, 0.05), (0.0, 0.0, 0.0), '0.9 0.9 0.85 1'),
 }
 TABLE_PEDESTAL: Final = ((0.12, 0.12, 0.62), (0.0, 0.0, -0.335))
+# 장애물 회피 시험용 상자 — 평소엔 집 밖(20, 20)에 두고 rospider_navigation nav_check가 길 위로
+# 옮긴다 (/sim/set_model_pose)
+OBSTACLE: Final[str] = """    <model name="obstacle_box">
+      <static>true</static>
+      <pose>20 20 0.2 0 0 0</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>0.3 0.3 0.4</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.3 0.3 0.4</size></box></geometry>
+          <material><ambient>0.9 0.5 0.1 1</ambient>
+            <diffuse>0.9 0.5 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+"""
 ROOM_WORLD: Final[pathlib.Path] = (
 	pathlib.Path(__file__).resolve().parents[1] / 'worlds' / 'rospider_room.sdf'
 )
@@ -175,6 +192,7 @@ def convert(model_sdf: pathlib.Path) -> str:
 			f'    <model name="{name}">\n      <static>true</static>\n'
 			f'      <link name="link">\n{body}      </link>\n    </model>\n'
 		)
+	out.append(OBSTACLE)
 	out.append('  </world>\n</sdf>\n')
 	return ''.join(out)
 
