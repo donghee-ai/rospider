@@ -2,8 +2,8 @@
 """Isaac Sim에서 USD가 실제로 굴러가는지 보는 최소 점검.
 
 서 있는 자세를 명령하고 잠깐 굴린 뒤, 몸통이 유한한 높이에 남아 있는지 본다.
-MuJoCo 쪽 mj_check.py와 같은 역할이고, 자세 값도 같은 파일
-(config/mujoco.yaml)에서 읽는다.
+자세 값은 Gazebo와 같은 파일
+(rospider_sim_description/config/stance.yaml)에서 읽는다.
 
 순서가 중요하다. **관절 뷰를 월드에 먼저 등록하고 그다음 reset** 해야
 물리 백엔드가 붙는다. 거꾸로 하면
@@ -21,7 +21,10 @@ import yaml
 
 HERE: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parent
 WS_DIR: Final[pathlib.Path] = HERE.parents[2]
-DEFAULT_USD: Final[pathlib.Path] = WS_DIR / 'build' / 'sim' / 'rospider.usd'
+DEFAULT_USD: Final[pathlib.Path] = WS_DIR / 'build' / 'sim51' / 'rospider.usd'
+STANCE_FILE: Final[pathlib.Path] = (
+	HERE.parents[1] / 'rospider_sim_description' / 'config' / 'stance.yaml'
+)
 # 다리 18 + 팔 5 + 그리퍼 6(따라가는 5 포함)
 EXPECTED_DOF: Final[int] = 29
 MIN_STANDING_HEIGHT: Final[float] = 0.03  # m
@@ -84,7 +87,7 @@ def main(
 
 	Args:
 	    usd_path: USD 파일 또는 폴더.
-	    config_dir: isaac.yaml·mujoco.yaml이 있는 폴더.
+	    config_dir: isaac.yaml이 있는 폴더.
 	    prim_path: articulation 루트. None이면 스테이지에서 찾는다.
 	    is_gui: 화면을 띄울지.
 	    hold: GUI일 때 화면을 유지할 시간 [s].
@@ -95,9 +98,7 @@ def main(
 	cfg = yaml.safe_load(
 		(config_dir / 'isaac.yaml').read_text(encoding='utf-8')
 	)['isaac']
-	stance = yaml.safe_load(
-		(config_dir / 'mujoco.yaml').read_text(encoding='utf-8')
-	)['mujoco']['stance']
+	stance = yaml.safe_load(STANCE_FILE.read_text(encoding='utf-8'))['stance']
 
 	from isaacsim import SimulationApp
 	app = SimulationApp({'headless': not is_gui})

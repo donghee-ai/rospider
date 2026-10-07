@@ -71,13 +71,18 @@ def setup(context: LaunchContext) -> list:
 		actions.append(include('rospider_isaac', 'isaac_control.launch.py'))
 	else:
 		raise RuntimeError(f'backend는 gazebo 또는 isaac: {backend}')
-	locomotion = get_package_share_directory('rospider_locomotion')
+	config = os.path.join(
+		get_package_share_directory('rospider_locomotion'), 'config'
+	)
+	# 백엔드마다 미끄러짐이 달라 다리 오도메트리 배율만 덮어쓴다
+	gait_files = [os.path.join(config, 'gait.yaml')]
+	if backend == 'isaac':
+		gait_files.append(os.path.join(config, 'gait_isaac.yaml'))
 	actions.append(Node(
 		package='rospider_locomotion',
 		executable='gait_node',
 		output='screen',
-		parameters=[os.path.join(locomotion, 'config', 'gait.yaml'),
-			{'use_sim_time': True}],
+		parameters=[*gait_files, {'use_sim_time': True}],
 	))
 	if mode in ('odom', 'slam', 'nav'):
 		actions.append(include(

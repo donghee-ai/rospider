@@ -11,6 +11,10 @@
 
   <exec_depend>rospider_sim_description</exec_depend>
   <exec_depend>rospider_interfaces</exec_depend>
+  <exec_depend>rospider_sim_client</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_msgs</exec_depend>
   <exec_depend>topic_based_ros2_control</exec_depend>
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>

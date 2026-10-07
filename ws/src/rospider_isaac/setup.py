@@ -39,7 +39,8 @@ setup(
 		'console_scripts':
 			[
 				# {실행이름} = {모듈경로}:{함수명}
-
+				'isaac_services_node ='
+				' rospider_isaac.isaac_services_node:main',
 			],
 	},
 )

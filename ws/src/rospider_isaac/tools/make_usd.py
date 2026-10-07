@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""공식 URDF를 Isaac Sim용 USD로 바꾼다.
+"""시뮬 URDF를 Isaac Sim용 USD로 바꾼다.
 
-MuJoCo 때와 같은 문제가 여기서도 나온다.
+입력은 Gazebo와 같은 시뮬 URDF다 (`ros2 run rospider_sim_description make_sim_urdf
+... backend:=isaac`): 렌즈 링크, 겹친 발 충돌 제거, 손가락 상자, 실제 서보 한계·질량이
+이미 들어 있다 (docs/2-우리가한것/URDF수정기록.md). 여기서는 변환 문제만 푼다.
 
 1. 메시 경로가 ``file://``로 시작한다 — 임포터가 못 읽는다
 2. 고정 조인트를 합치면 몸통·센서 링크가 사라진다
@@ -18,24 +20,17 @@ MuJoCo 때와 같은 문제가 여기서도 나온다.
 
 있는 쪽을 골라 쓴다. 지금 기본 환경(22.04)은 5.1이다.
 
-사용법 (rospider-isaac 컨테이너 안):
+사용법: `tools/isaac_sim.sh usd` (rospider-isaac 컨테이너 안에서 이렇게 돈다)
     /opt/isaac-venv/bin/python make_usd.py \\
-        --urdf /home/dev/ws/build/sim/rospider.urdf \\
-        --out  /home/dev/ws/build/sim/rospider.usd
+        --urdf /home/dev/ws/build/sim51/rospider_sim.urdf \\
+        --out  /home/dev/ws/build/sim51/rospider.usd
 """
 import argparse
 import pathlib
 import re
-import sys
 from typing import Final
 
 import yaml
-
-# 시뮬 모델 정의(질량·서보 한계)는 rospider_sim_description 하나에서 온다. Isaac 파이썬(3.11)은
-# ROS 설치 공간(3.10)을 못 쓰니 소스 폴더에서 읽는다
-SRC: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(SRC / 'rospider_sim_description'))
-from rospider_sim_description import hardware  # noqa: E402
 
 HERE: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parent
 DEFAULT_CONFIG: Final[pathlib.Path] = HERE.parent / 'config' / 'isaac.yaml'
@@ -56,8 +51,7 @@ def prepare_urdf(
 	"""
 	text = urdf_path.read_text(encoding='utf-8')
 	text = re.sub(r'filename="file://', 'filename="', text)
-	# 실제 서보 한계·질량 (Gazebo와 같은 정의, rospider_sim_description/hardware.py)
-	out_path.write_text(hardware.apply_text(text), encoding='utf-8')
+	out_path.write_text(text, encoding='utf-8')
 	return out_path
 
 

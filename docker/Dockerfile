@@ -26,6 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-humble-ign-ros2-control \
       ros-humble-ros2-control \
       ros-humble-ros2-controllers \
+      ros-humble-topic-based-ros2-control \
       ros-humble-joint-state-publisher-gui \
       ros-humble-xacro \
       ros-humble-nav2-bringup \
