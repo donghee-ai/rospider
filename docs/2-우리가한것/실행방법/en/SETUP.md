@@ -3,7 +3,7 @@ id: guide-setup-en
 title: Development Setup Guide (English)
 type: guide
 status: active
-updated: 2026-09-23
+updated: 2026-10-07
 tags: [setup, docker, ros]
 related: [guide-setup-ko, guide-simulation-en, doc-simulation]
 ---
@@ -144,6 +144,11 @@ Or from the host in one line:
 ./run.sh build-ws
 ```
 
+Our packages are `rospider_interfaces` `rospider_sim_description` `rospider_gazebo` `rospider_isaac` `rospider_locomotion`
+`rospider_navigation` `rospider_sim_client` `rospider_bringup` `rospider_perception` `rospider_manipulation` `rospider_task` `rospider_sim`
+(list and interfaces in [ws/src/README.md](../../../../ws/src/README.md)). The official IK server used for walking is a separate container —
+`./run.sh up` (together with the dev container) or `cd docker && docker compose up -d ik` (container `rospider-ik`).
+
 **The workspace is mounted from the host.** Edit sources with your host editor;
 only build and run inside the container. Deleting the container does not delete
 your code.
@@ -192,6 +197,9 @@ Confirm with Robosage.
 
 ## 5. Gazebo
 
+Our simulation starts in one line: `ros2 launch rospider_bringup sim.launch.py gui:=true`
+([QUICKSTART.md](../../../../QUICKSTART.md), [SIMULATION.md](SIMULATION.md)). Below is a basic check that spawns into an empty world by hand.
+
 ```bash
 # inside the container
 ros2 launch ros_gz_sim gz_sim.launch.py gz_args:="empty.sdf"
@@ -235,6 +243,8 @@ Rebuild the workspace afterwards.
 
 ## 7. MuJoCo (optional)
 
+**On hold** (ADR-0007, local decision records).
+
 ```bash
 # inside the container
 python3 - <<'EOF'
@@ -270,16 +280,18 @@ Convert DAE meshes to STL or OBJ and fix the paths.
 
 ## 8. Isaac Sim (optional)
 
-Do not put this in the same container. It needs its own image and an RTX GPU.
+Do not put this in the same container. It needs its own image (`rospider-isaac:humble`, Isaac Sim 5.1) and an RTX GPU.
 
 ```bash
-docker pull nvcr.io/nvidia/isaac-sim:latest
+cd ~/rospider/docker && ./run.sh isaac-build                     # once, 30–60 min
+cd ~/rospider && ./ws/src/rospider_isaac/tools/isaac_sim.sh usd  # sim URDF → USD
+HEADLESS=1 ./ws/src/rospider_isaac/tools/isaac_sim.sh start
+# inside the container (keep Gazebo off)
+ros2 launch rospider_bringup sim.launch.py backend:=isaac
 ```
 
-Import the URDF with the URDF Importer. Always retune the joint drive gains
-(stiffness/damping) — defaults leave the arm floppy or oscillating.
-
-You do not need this until reinforcement learning is on the table.
+The joint drive gains (stiffness/damping) live in `rospider_isaac/config/isaac.yaml` — defaults leave the arm floppy or oscillating.
+Details in [SIMULATION.md](SIMULATION.md) section 6 and [experiment 0017](../../실험-0017-아이작백엔드계약.md).
 
 ---
 

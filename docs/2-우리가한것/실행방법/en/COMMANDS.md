@@ -3,7 +3,7 @@ id: guide-commands-en
 title: Commands per simulator
 type: guide
 status: active
-updated: 2026-10-05
+updated: 2026-10-07
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
 related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-en]
 ---
@@ -11,6 +11,8 @@ related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-000
 # Commands per simulator
 
 > 한국어판: [ko/COMMANDS.md](../ko/COMMANDS.md). Keep both documents in sync.
+
+Quick start: [QUICKSTART.md](../../../../QUICKSTART.md).
 
 **Only commands actually run on Ubuntu 22.04 + ROS 2 Humble.** Measured results are in the experiment records.
 
@@ -30,24 +32,21 @@ cd ~/project_2026/rospider/docker && ./run.sh build
 # [host] start the container and enter it
 ./run.sh shell
 
-# [container] build the packages
+# [container] build the packages (from the host: ./run.sh build-ws)
 cd /home/dev/ws
-colcon build --packages-select rospider_description rf2o_laser_odometry rospider_sim
+colcon build --symlink-install
 source install/setup.bash
 ```
 
-**Official leg IK server used for walking** — an ARM64 binary, so it runs separately.
+**Official leg IK server used for walking** — an ARM64 binary, so it runs separately (docker compose service `ik`).
 
 ```bash
 # [host]
-cd ~/project_2026/rospider
-docker run -d --name rospider-ik --platform linux/arm64 --network host \
-  -v $PWD/ws/hiwonder_rospider/src/driver/kinematics/kinematics:/k:ro \
-  -v $PWD/ws/src/rospider_sim/tools:/tools:ro \
-  python:3.10-slim python /tools/ik_server.py --kinematics /k
+cd ~/project_2026/rospider/docker
+docker compose up -d ik          # container name rospider-ik. ./run.sh up starts it together with the dev container
 ```
 
-If it already exists: `docker start rospider-ik`. Check with `docker logs rospider-ik` → `IK 서버 대기` (listening).
+Check with `docker logs rospider-ik` → `IK 서버 대기` (listening). The server code is `ws/src/rospider_locomotion/tools/ik_server.py`.
 
 ---
 
@@ -56,46 +55,69 @@ If it already exists: `docker start rospider-ik`. Check with `docker logs rospid
 ### Launch
 
 ```bash
-# [container] room world (walls, pillars, worktable, three Jenga blocks)
-ros2 launch rospider_sim gazebo.launch.py \
-  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
-# headless: append gui:=false
+# [container] room world (walls, pillars, worktable, three Jenga blocks) + gait node + localization
+ros2 launch rospider_bringup sim.launch.py world:=room gui:=true mode:=odom
+# mode:=none (gait only) | odom (+localization, default) | slam (+slam_toolbox) | nav (+AMCL and Nav2, map:=<yaml>)
+# headless: gui:=false (default)
+
+# low level (simulator only; args gui, x, y, z, yaw)
+ros2 launch rospider_gazebo gazebo.launch.py \
+  world:=$(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_room.sdf
 ```
 
-**Success**: four controllers `active` in `ros2 control list_controllers`.
+Worlds: `room`, `terrain`, `empty`, `tb3_house` (spawn `x:=-2.0 y:=-1.0`), `aws_small_house`
+(run `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh` once first).
+
+**Success**: four controllers `active` in `ros2 control list_controllers`. Full check:
+`ros2 run rospider_bringup contract_check --wait 60` (every backend-contract item PASS).
 
 ### Check sensors
 
 ```bash
-ros2 topic hz /scan_raw        # raw lidar  → about 10 Hz
+ros2 topic hz /scan_raw        # raw lidar (500 beams) → about 10 Hz
 ros2 topic hz /imu_corrected   # raw IMU     → about 50 Hz
-ros2 topic hz /depth_cam/rgb/image_raw   # camera → about 15 Hz
+ros2 topic hz /depth_cam/rgb/image_raw   # camera (640×400, 73.8° horizontal) → about 12 Hz
 ```
 
 ### Walking + WASD
 
+`sim.launch.py` already starts the gait node. Window 1 is only needed with the low-level launch.
+
 ```bash
 # [container] window 1 — gait node
-ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
+ros2 run rospider_locomotion gait_node --ros-args --params-file src/rospider_locomotion/config/gait.yaml
 
 # [container] window 2 — keyboard (press W/A/S/D here)
-ros2 run rospider_sim teleop_wasd_node
+ros2 run rospider_locomotion teleop_wasd_node
 ```
+
+The gait trajectory is the official CmdVelGenerator. Commands are clamped to vx 0.12, vy 0.10, wz 0.6,
+and the robot walks about 1.25× the commanded speed (0.04 m/s ≈ 50 mm/s, [experiment 0016](../../실험-0016-공식보행궤적.md)).
 
 ### State estimation (lidar filter → rf2o + IMU filter → EKF)
 
+`sim.launch.py mode:=odom` (default) starts it. To start it on its own:
+
 ```bash
-ros2 launch rospider_sim localization.launch.py       # without RViz: rviz:=false
-ros2 topic hz /odom                                   # → about 30 Hz
+ros2 launch rospider_navigation localization.launch.py   # without RViz: rviz:=false
+ros2 topic hz /odom                                      # → about 30 Hz
 ```
 
 ### Build a map with SLAM
 
 ```bash
-ros2 launch rospider_sim slam.launch.py               # Humble default (lifecycle:=false)
+ros2 launch rospider_bringup sim.launch.py mode:=slam
+# or on its own: ros2 launch rospider_navigation slam.launch.py   # Humble default (lifecycle:=false)
 # after driving around, save
-ros2 run nav2_map_server map_saver_cli -f src/rospider_sim/maps/room \
+ros2 run nav2_map_server map_saver_cli -f src/rospider_navigation/maps/room \
   --ros-args -p use_sim_time:=true
+```
+
+In TB3 House the robot follows a fixed route, builds the map and saves it:
+
+```bash
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 
 ### Autonomous navigation (Nav2)
@@ -103,7 +125,8 @@ ros2 run nav2_map_server map_saver_cli -f src/rospider_sim/maps/room \
 **Stop SLAM first** (AMCL provides map→odom).
 
 ```bash
-ros2 launch rospider_sim navigation.launch.py         # default map: maps/room.yaml
+ros2 launch rospider_bringup sim.launch.py mode:=nav     # default map: maps/room.yaml, others with map:=<yaml>
+# or on its own: ros2 launch rospider_navigation navigation.launch.py
 
 # initial pose, with the robot at the origin facing forward
 ros2 topic pub -1 /initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
@@ -115,12 +138,13 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 ```
 
 **Success**: `SUCCEEDED`. With the defaults (`nav2_legged.yaml`, leg-odometry EKF) a 0.8 m goal takes 82–86 s with 3 cm error
-([experiment 0011](../../실험-0011-자율주행개선.md)). For the vendor values use `params:=…/config/nav2.yaml` and `legged_ekf:=false`.
+([experiment 0011](../../실험-0011-자율주행개선.md), old own gait). For the vendor values use `params:=…/config/nav2.yaml` and `legged_ekf:=false`
+(`navigation.launch.py` args; config files are in `src/rospider_navigation/config/`).
 
 Check state estimation first (against ground truth; 100 % rotation and 0 cm fake travel is healthy):
 
 ```bash
-cd src/rospider_sim/tools && python3 odom_check.py
+ros2 run rospider_navigation odom_check
 ```
 
 ### Pick and stack blocks with the arm (floor Jenga, 3 layers)
@@ -130,9 +154,7 @@ The table is gone. Three blocks per layer are stacked inside the floor square, e
 headless** — with the GUI on, the real-time factor drops to 0.007 whenever a finger touches a block (pitfall 85).
 
 ```bash
-ros2 launch rospider_sim gazebo.launch.py gui:=false \
-  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
-ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml -p use_sim_time:=true
+ros2 launch rospider_bringup sim.launch.py mode:=none     # room world, headless, includes the gait node
 
 ros2 run rospider_task jenga_task setup    # work stance (front legs spread) + two supply piles + floor square
 ros2 run rospider_task jenga_task build    # 9 moves; stops at the first failure — resume with --moves 4-9
@@ -142,7 +164,8 @@ ros2 run rospider_task jenga_task check    # each block against its final place
 **Success**: `check` marks all 9 blocks ✓ (within 5 mm and 5°). About 70 s per block.
 **All 9 in one run has not happened yet** — first-placed blocks land within 0.3–2.0 mm, but pushed layer-1 blocks turn 5–8°.
 
-To look at the result, attach a GUI client afterwards: `ign gazebo -g`
+To look at the result, attach a GUI client afterwards: `ign gazebo -g`. Server, viewer and task in one go:
+`bash src/rospider_gazebo/tools/show_jenga.sh` (scattered Jenga: `show_jenga.sh scatter 2`).
 
 ### Find and pick blocks with the arm camera (no positions given)
 
@@ -158,13 +181,15 @@ ros2 run rospider_task vision_pick --place 0.18 0.0 --yaw 90       # observe →
 
 ### Rough-terrain test (steps, stairs, ramps)
 
+`sim.launch.py` only loads `gait.yaml`, so the rough gait uses the low-level launch.
+
 ```bash
-ros2 launch rospider_sim gazebo.launch.py gui:=false \
-  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_terrain.sdf
+ros2 launch rospider_gazebo gazebo.launch.py gui:=false \
+  world:=$(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_terrain.sdf
 # Rough-terrain gait: layer gait_rough.yaml over gait.yaml (foot lift 45 mm, cycle 2.4 s)
-ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml \
-  --params-file src/rospider_sim/config/gait_rough.yaml -p use_sim_time:=true
-cd src/rospider_sim/tools && python3 terrain_test.py --seconds 45    # pass lane names to run only those
+ros2 run rospider_locomotion gait_node --ros-args --params-file src/rospider_locomotion/config/gait.yaml \
+  --params-file src/rospider_locomotion/config/gait_rough.yaml -p use_sim_time:=true
+ros2 run rospider_gazebo terrain_test --seconds 45    # pass lane names to run only those
 ```
 
 **Success** ([experiment 0010](../../실험-0010-험지보행.md)): with the rough gait, steps up to 40 mm, stairs 30 mm × 3 and ramps up to 25° ✓; 50 mm and above ✗.
@@ -172,12 +197,14 @@ cd src/rospider_sim/tools && python3 terrain_test.py --seconds 45    # pass lane
 ### Clean up
 
 ```bash
-bash src/rospider_sim/tools/stop_sim.sh
+bash src/rospider_gazebo/tools/stop_sim.sh
 ```
 
 ---
 
 ## 2. MuJoCo
+
+**On hold** (ADR-0007, local decision records) — the commands below are the record from before the hold (only world and package paths were updated to the new layout).
 
 ### Build the model
 
@@ -185,7 +212,7 @@ bash src/rospider_sim/tools/stop_sim.sh
 # [container] URDF → MJCF. --world copies the Gazebo room
 xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
 python3 src/rospider_sim/tools/make_mjcf.py --urdf /tmp/rospider.urdf \
-  --out /tmp/rospider_room.mjcf --world src/rospider_sim/worlds/rospider_room.sdf
+  --out /tmp/rospider_room.mjcf --world src/rospider_gazebo/worlds/rospider_room.sdf
 python3 src/rospider_sim/tools/mj_check.py /tmp/rospider_room.mjcf     # → OK
 ```
 
@@ -207,10 +234,10 @@ ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf \
 **Same commands as Gazebo** — the topic names match.
 
 ```bash
-ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml \
+ros2 run rospider_locomotion gait_node --ros-args --params-file src/rospider_locomotion/config/gait.yaml \
   -p use_sim_time:=true
-ros2 run rospider_sim teleop_wasd_node
-ros2 launch rospider_sim localization.launch.py rviz:=false
+ros2 run rospider_locomotion teleop_wasd_node
+ros2 launch rospider_navigation localization.launch.py rviz:=false
 ```
 
 **Do not run Gazebo and MuJoCo together.** `/clock` and the sensor topics collide.
@@ -223,31 +250,31 @@ ros2 launch rospider_sim localization.launch.py rviz:=false
 # [host] build the image (once, 30–60 min)
 cd ~/project_2026/rospider/docker && ./run.sh isaac-build
 
-# [host] URDF → USD (once, a few minutes). Uses the original URDF as is
-cd ~/project_2026/rospider && ./ws/src/rospider_sim/tools/isaac_sim.sh usd
+# [host] sim URDF → USD (first time and after URDF changes, a few minutes). Same sim URDF as Gazebo (backend:=isaac)
+cd ~/project_2026/rospider && ./ws/src/rospider_isaac/tools/isaac_sim.sh usd
 
-# [host] IK server + Isaac window (room world, IMU, lidar). About 2 min until "ready"
-./ws/src/rospider_sim/tools/isaac_sim.sh start
+# [host] IK server + Isaac (room world). A few minutes until "ready". Headless: HEADLESS=1, world: WORLD=room
+./ws/src/rospider_isaac/tools/isaac_sim.sh start
 
-# [host] gait node + WASD
-./ws/src/rospider_sim/tools/isaac_sim.sh drive
+# [host] the whole ROS side + WASD
+./ws/src/rospider_isaac/tools/isaac_sim.sh drive
+# status and cleanup: isaac_sim.sh status | stop
 ```
 
-Isaac publishes the same topics as Gazebo and MuJoCo: `/clock`, `/joint_states`, `/imu_corrected` (50 Hz), `/scan_raw` (450 beams).
-So state estimation reuses `localization.launch.py` from the Gazebo section (`use_sim_time:=true`).
+Instead of `drive` you can start only the ROS side inside the container (keep Gazebo off — same ROS_DOMAIN_ID):
 
 ```bash
-# [container] state estimation (after Isaac is up)
-cd /home/dev/ws && source install/setup.bash
-xacro src/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
-ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf --ros-args -p use_sim_time:=true &
-ros2 launch rospider_sim localization.launch.py rviz:=false
+# [container]
+ros2 launch rospider_bringup sim.launch.py backend:=isaac
+ros2 run rospider_bringup contract_check --wait 60
 ```
 
-**Works**: walking (y error within 5 mm when going straight), room, IMU, lidar, EKF.
-Arm and gripper joints also move through the same topics as Gazebo (`/arm_controller/joint_trajectory`, `/gripper_controller/joint_trajectory`).
-**Not yet**: block picking (no counterpart for the Gazebo DetachableJoint that `arm_pick_node` uses).
-Ground truth is printed as `x, y, yaw` in each Isaac log line (`docker logs -f rospider-isaac-gui`).
+Isaac provides the same backend contract as Gazebo: `/clock`, `/joint_states`, `/imu_corrected`, `/scan_raw` (500 beams),
+camera (640×400), three controllers, ground truth `/sim/ground_truth` and `/sim/model_poses`, services `/sim/set_model_pose` and `/sim/grasp_assist`
+([experiment 0017](../../실험-0017-아이작백엔드계약.md), contract 20/20).
+
+**Works**: walking, leg odometry and EKF (`gait_isaac.yaml` scales), teleport and grasp assist.
+**Not tried yet**: running the Jenga and Nav2 tasks end to end in Isaac. Walking is 17–22 % faster than in Gazebo.
 
 ---
 

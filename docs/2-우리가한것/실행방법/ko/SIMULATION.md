@@ -3,9 +3,9 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-10-06
+updated: 2026-10-07
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013, exp-0015, doc-environment, doc-urdf-changes]
+related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013, exp-0015, doc-environment, doc-urdf-changes, doc-quickstart]
 ---
 
 # ROSpider 시뮬레이션 올리기 (한국어)
@@ -13,10 +13,13 @@ related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, 
 > English version: [docs/2-우리가한것/실행방법/en/SIMULATION.md](../en/SIMULATION.md)
 > 두 문서는 내용이 같아야 한다. 한쪽만 고치지 말 것.
 
+빠른 시작은 [QUICKSTART.md](../../../../QUICKSTART.md).
+
 **로봇 없이 PC에서 ROSpider를 돌려 보는 절차.** 도커 컨테이너를 만들고, RViz로 모델을 확인하고,
 MuJoCo로 물리를 올리고, 그다음 Gazebo로 간다.
 
 순서는 **RViz → MuJoCo → Gazebo**다. 뒤로 갈수록 준비할 것이 많아진다.
+MuJoCo는 지금 **보류**다 (ADR-0007, 로컬 결정기록) — 4절은 건너뛰어도 된다.
 각 단계 끝에 "이렇게 보이면 성공"을 적어 뒀다. 거기까지 안 되면 다음으로 넘어가지 말 것.
 
 이 문서는 작업하면서 그때그때 적는다. `status: draft`는 아직 끝까지 검증되지 않았다는 뜻이다.
@@ -46,7 +49,7 @@ git clone -b Jetson_Nano_ROS2 https://github.com/Hiwonder/ROSpider.git hiwonder_
 ```
 
 공식 저장소는 `ws/hiwonder_rospider/`에 그대로 두고 **고치지 않는다.**
-우리 코드는 `ws/src/rospider_sim/`에 따로 만든다. 공식 저장소는 `.gitignore`에 들어 있어
+우리 코드는 `ws/src/`의 `rospider_*` 패키지로 따로 만든다 (목록은 [ws/src/README.md](../../../../ws/src/README.md)). 공식 저장소는 `.gitignore`에 들어 있어
 우리 저장소에 섞여 들어가지 않는다.
 
 공식 저장소에서 쓰는 것은 두 패키지뿐이다.
@@ -76,7 +79,7 @@ python3 -c "import mujoco; print(mujoco.__version__)"
 
 컨테이너는 **Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress** + MoveIt2 + MuJoCo다 (`rospider-dev:humble`).
 실기체·공식 위키와 같은 배포판이다. 한때 24.04 + Jazzy + Harmonic이었다가 되돌렸다
-([실험-0003](../../실험-0003-22.04이식.md), [ADR-0006](../../../../결정기록/ADR-0006-ros-humble-packages.md)).
+([실험-0003](../../실험-0003-22.04이식.md), ADR-0006 (로컬 결정기록)).
 판 목록은 [실행 환경](../../../3-사실과출처/실행환경.md).
 
 ---
@@ -125,6 +128,8 @@ rviz2 -d src/rospider_description/rviz/view.rviz
 ---
 
 ## 4. MuJoCo (2단계)
+
+**보류** (ADR-0007, 로컬 결정기록) — 아래는 보류 전 기록이다. 도구는 `src/rospider_sim/tools/`에 그대로 있다.
 
 URDF를 그대로 MuJoCo에 주면 **로봇이 공중에 매달린 채 아무것도 안 한다.** 네 가지가 빠져 있다.
 
@@ -189,28 +194,34 @@ PC에서 쓸 수 없다. 그래서 각도를 직접 찾았다.
 
 격자 탐색 결과 **femur −0.9 rad, tibia +0.7 rad, coxa 0**에서 몸통 높이 0.064 m로 섰고
 잔여 속도가 0이 됐다. 공식 기본 높이는 70 mm이므로 비슷한 값이다.
-이 값과 게인은 `config/mujoco.yaml`의 조절값이다. 주저앉으면 `kp`를 올리고, 떨면 내린다.
+이 값과 게인은 `rospider_sim/config/mujoco.yaml`의 조절값이다. 주저앉으면 `kp`를 올리고, 떨면 내린다.
 
 ---
 
 ## 5. Gazebo (3단계)
 
 공식 URDF에는 `<gazebo>` 태그도, 센서도, 다리 18축용 `ros2_control`도 없다.
-**공식 파일은 그대로 두고** `urdf/rospider_gazebo.urdf.xacro`가 감싸서 채운다.
+**공식 파일은 그대로 두고** `rospider_sim_description/urdf/rospider_sim.urdf.xacro`가 감싸서 채운다
+(`backend:=gazebo|isaac` — ros2_control 하드웨어 플러그인만 바뀐다).
 
 - `ros2_control` 24축 (다리 18 + 팔 5 + 그리퍼 1). 손가락 5개는 상태만 읽는다
-- `gz_ros2_control` 플러그인과 컨트롤러 설정(`config/ros2_controllers.yaml`)
-- 센서 3종: `gpu_lidar` 10 Hz, `imu` 50 Hz, `rgbd_camera` 15 Hz (실기체 값)
-- 서 있는 자세는 MuJoCo와 같은 `config/mujoco.yaml` 값을 읽어 초기값으로 넣는다
+- `gz_ros2_control` 플러그인과 컨트롤러 설정(`rospider_sim_description/config/ros2_controllers.yaml`)
+- 센서 3종: `gpu_lidar` 500빔 10 Hz, `imu` 250 Hz (`imu_lowpass_node`가 50 Hz로), `rgbd_camera` 640×400·수평 73.8°·12 Hz
+  (사양 출처는 [URDF 수정 기록](../../URDF수정기록.md))
+- 서 있는 자세는 `rospider_sim_description/config/stance.yaml` 값을 읽어 초기값으로 넣는다
 
 ```bash
 # 컨테이너 안, /home/dev/ws
-colcon build --packages-select rospider_sim
+colcon build --symlink-install
 source install/setup.bash
-ros2 launch rospider_sim gazebo.launch.py
+ros2 launch rospider_bringup sim.launch.py gui:=true     # 방 월드 + 보행 + 위치 추정
+# 시뮬레이터만 (기본 빈 월드): ros2 launch rospider_gazebo gazebo.launch.py
 ```
 
-인자: `gui:=false`(창 없이), `world:=<path.sdf>`, `z:=0.20`(스폰 높이), `verbosity:=4`(자세한 로그).
+`sim.launch.py` 인자: `world:=room|terrain|empty|tb3_house|aws_small_house`(또는 `.sdf` 경로), `gui:=true`,
+`mode:=none|odom|slam|nav`(보행만 / +위치 추정 / +slam_toolbox / +AMCL·Nav2), `map:=<yaml>`, `x`·`y`·`yaw`(스폰), `backend:=gazebo|isaac`.
+`gazebo.launch.py` 인자: `gui`, `world:=<path.sdf>`, `x`·`y`·`z:=0.20`(스폰 높이)·`yaw`, `verbosity:=4`(자세한 로그).
+TB3 House는 `x:=-2.0 y:=-1.0`에서 스폰한다. AWS Small House는 처음 한 번 `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh`를 돌린다.
 
 ![Gazebo에 스폰된 ROSpider](../images/03-gazebo-spawned.png)
 
@@ -218,10 +229,11 @@ ros2 launch rospider_sim gazebo.launch.py
 
 ```bash
 ros2 control list_controllers
-python3 src/rospider_sim/tools/gz_check.py 12
+ros2 run rospider_gazebo gz_check 12
+ros2 run rospider_bringup contract_check --wait 60   # 백엔드 계약 전체 (토픽·제어기·/sim/* 서비스·TF)
 ```
 
-**이렇게 보이면 성공**:
+**이렇게 보이면 성공** (아래는 예전 출력 예다. `contract_check`는 항목마다 PASS를 찍는다):
 
 ```
 joint_state_broadcaster  active
@@ -244,7 +256,7 @@ OK
 ### 끝낼 때
 
 ```bash
-bash src/rospider_sim/tools/stop_sim.sh
+bash src/rospider_gazebo/tools/stop_sim.sh
 ```
 
 남은 프로세스가 다음 실행을 망가뜨린다. 아래 막힌 곳 12번을 볼 것.
@@ -257,50 +269,46 @@ TCP로 물어보면 된다. 계산이 가벼워서 에뮬레이션으로도 남�
 보행 제어에 필요한 양(50Hz × 6다리 = 300회/초)의 **62배**다.
 
 ```
-/cmd_vel ─→ gait_node (x86, 궤적 생성) ─TCP→ ik_server (ARM64, 공식 IK)
+/cmd_vel ─→ gait_node (x86) ─TCP→ ik_server (ARM64, 공식 CmdVelGenerator 궤적 + IK)
                     └─→ /leg_controller/joint_trajectory ─→ Gazebo
 ```
 
 **1. IK 서버 띄우기** (호스트에서, 한 번)
 
 ```bash
-cd ~/rospider
-docker run -d --name rospider-ik --platform linux/arm64 --network host \
-  -v $PWD/ws/hiwonder_rospider/src/driver/kinematics/kinematics:/k:ro \
-  -v $PWD/ws/src/rospider_sim/tools:/tools:ro \
-  python:3.10-slim python /tools/ik_server.py --kinematics /k
+cd ~/rospider/docker
+docker compose up -d ik    # 컨테이너 rospider-ik (ws/src/rospider_locomotion/tools/ik_server.py). ./run.sh up이면 함께 뜬다
 ```
 
-**2. 보행 노드** (컨테이너 안, Gazebo가 떠 있는 상태에서)
+**2. 보행 노드** (컨테이너 안, Gazebo가 떠 있는 상태에서) — `sim.launch.py`로 띄웠다면 이미 떠 있다
 
 ```bash
-ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
-ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.2}}'
+ros2 run rospider_locomotion gait_node --ros-args --params-file src/rospider_locomotion/config/gait.yaml
+ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.04}}'
 ```
 
 **이렇게 보이면 성공**: 여섯 다리가 셋씩 번갈아 들리고 몸통이 앞으로 나간다.
 위치 확인은 `gz topic -e -t /world/rospider/dynamic_pose/info -n 1`.
 
-측정값 (RTX 3090 Ti, 기본 설정):
+측정값 (RTX 3090 Ti, 예전 자체 궤적):
 
 | 명령 | 15초 이동 | 실측 속도 |
 | --- | ---: | ---: |
 | 0.2 m/s | 0.279 m | 18.6 mm/s |
 | 0.5 m/s | 0.344 m | 22.9 mm/s (보폭 상한) |
 
-실기체 공시 보행 속도가 30~50 mm/s이니 같은 자릿수다. 명령 속도를 그대로 따라가지는 않는다.
-발이 미끄러지기 때문이고, 조절값은 `config/gait.yaml`에 있다.
+지금은 공식 CmdVelGenerator 궤적을 쓴다 (`gait.yaml`의 `trajectory: official`, [실험-0016](../../실험-0016-공식보행궤적.md)).
+명령은 공식 `move_controller.py`처럼 vx 0.12, vy 0.10 m/s, wz 0.6 rad/s에서 자르고, 로봇은 명령의 약 1.25배로 걷는다
+— 0.04 m/s ≈ 50 mm/s. 실기체 공시 보행 속도는 30~50 mm/s다. 조절값은 `src/rospider_locomotion/config/gait.yaml`에 있다.
 
 **손대는 값**
 
 | 값 | 기본 | 올리면 | 내리면 |
 | --- | --- | --- | --- |
-| `cycle_seconds` | 1.6 | 느리고 안정 | 빨라지지만 **1.0에서 넘어졌다** (막힌 곳 25번) |
-| `max_step_mm` | 120 | 보폭이 커져 빨라짐. 너무 크면 IK 도달 불가 | 안전하지만 느려짐 |
-| 121 | rf2o를 뺀 뒤 어떤 시뮬에선 방향이 일정하게 −0.09°/s로 흐른다 (27분에 −144°) | `imu_lowpass_node`가 "최근 100개가 **모든 축**에서 0.004 rad/s 안"일 때만 자이로 편향을 잡는데, 그 시뮬은 선 채로 x축만 0.025 rad/s 폭으로 흔들려 끝내 못 잡았다. rf2o가 섞여 있을 땐 일부 가려졌다 | 축마다 따로 잡는다 — z는 시작 직후 잡히고, 3분에 1.5° 안 |
-| 122 | 팔 카메라가 가끔 한 색(218) 영상, 깊이 전부 −inf를 낸다 — 블록이 앞에 있는데 "없다", 탑 덩어리를 비스듬히선 못 본다 | 센서를 `depth_cam_link` 원점에 달았는데 그 원점이 하우징 **안**이고 메시가 5.8 mm 앞까지 나와 있다. 카메라 월드 요가 45°±9°(네 대각선, 방향의 약 20 %)일 때 앞판이 그려져 화면을 막았다. 같은 자세의 정적 카메라, 최소 월드, 그림자 끔으로는 재현 안 됨 — 로봇 자기 메시다 | 하우징 앞판 바깥(+7 mm)에 `depth_cam_lens` 링크를 두고 센서를 거기 단다. 영상 좌표 계산도 그 틀로 (`block_finder.CAMERA_FRAME`) |
-| 123 | 놓았다던 블록이 손에 붙은 채 남아 다음 블록을 찾는 카메라를 가린다 | 블록 하나(jenga_7)의 떼기만 ROS → GZ 브리지에서 플러그인까지 가지 않았다 — 플러그인은 붙은 상태로 알고 있었고(다시 붙이기는 "이미 붙음"으로 무시), 그리퍼는 열려 있었다. GZ로 직접(`ign topic -p`) 보낸 떼기 한 번에 떨어졌다. 다른 블록·다른 시각에는 브리지가 정상 전달 | 붙이기·떼기를 ROS로 보낸 뒤 GZ로도 직접 한 번 더 보낸다 (0.9 s, 플러그인은 중복 요청을 무시) — `arm_pick_node.attach` |
-| `step_length_mm_per_mps` | 700 | 같은 명령에 보폭이 커짐 | 작아짐 |
+| `max_linear_x` · `max_linear_y` · `max_angular_z` | 0.12 · 0.10 · 0.6 | 더 빠른 명령을 받는다 (공식 값을 넘는다) | 명령을 더 일찍 자른다 |
+| `cycle_seconds` | 1.0 (공식 `cmd_period` 기본) | 느리고 안정 | 빨라진다. 예전 자체 궤적에선 1.0에서 넘어졌다 (막힌 곳 25번) |
+| `max_step_mm` | 65 (공식 설명서 범위 0~65) | [자체 궤적만] 보폭이 커져 빨라짐. 너무 크면 IK 도달 불가 | 안전하지만 느려짐 |
+| `step_length_mm_per_mps` | 700 | [자체 궤적만] 같은 명령에 보폭이 커짐 | 작아짐 |
 
 **공식 IK와 URDF는 25mm 어긋난다.** `tools/calibrate_signs.py`로 맞춰 보면 부호는 그대로
 (+1, +1, +1)가 맞지만, 발끝이 공식 좌표보다 25mm 바깥에 떨어진다. 공식 IK가 쓰는 링크 길이와
@@ -308,6 +316,7 @@ URDF 치수가 다르다는 뜻이다. 걷는 데는 지장이 없지만, 정밀
 
 ### 이번 범위 밖
 
+(이 절을 쓸 때 기준이다. 험지는 뒤에 [실험-0010](../../실험-0010-험지보행.md)·[실험-0014](../../실험-0014-계단오르내리기와울퉁불퉁한바닥.md)에서 했다.)
 **험지·균형은 아직이다.** 평지 직진·회전까지 확인했다. 계단이나 경사, 넘어짐 복구는 다루지 않는다.
 팔을 쓰면서 걷는 것도 아직 시험하지 않았다.
 
@@ -327,14 +336,16 @@ cd ~/rospider/docker
 
 ### URDF → USD
 
-**호스트에서** 한 번 실행한다. 공식 xacro를 펼쳐 `make_usd.py`로 바꾼다 (질량·관절 한계는 `hardware.py`).
+**호스트에서** 처음 한 번, URDF를 바꾼 뒤에도 실행한다. Gazebo와 같은 시뮬 URDF(`rospider_sim.urdf.xacro`를 `backend:=isaac`로
+`ros2 run rospider_sim_description make_sim_urdf`가 펼친 것)를 `rospider_isaac/tools/make_usd.py`로 바꾼다
+(질량·관절 한계는 `rospider_sim_description`의 `hardware`).
 
 ```bash
 cd ~/rospider
-./ws/src/rospider_sim/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (몇 분)
+./ws/src/rospider_isaac/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (몇 분)
 ```
 
-물리만 따로 볼 때는 `tools/isaac_check.py <usd>`를 Isaac 이미지 안에서 돌린다 — 관절 29개와
+물리만 따로 볼 때는 `rospider_isaac/tools/isaac_check.py <usd>`를 Isaac 이미지 안에서 돌린다 — 관절 29개와
 2초 뒤 몸통 높이를 찍는다. 관절 29개는 MuJoCo·Gazebo와 같은 수다.
 몸통 높이를 MuJoCo와 비교할 때는 기준 링크가 다르다 (MuJoCo `base_footprint`, Isaac `base_link`).
 
@@ -343,35 +354,40 @@ cd ~/rospider
 ### Isaac Sim에서 WASD로 몰기
 
 Gazebo에는 `gz_ros2_control`이 있어 관절 명령을 그대로 먹지만 **Isaac Sim에는 그게 없다.**
-그 자리를 `tools/isaac_teleop.py`가 대신한다 — `/leg_controller/joint_trajectory`를 받아
-articulation에 넣는 얇은 다리다. 보행 노드와 공식 IK는 Gazebo 때 쓰던 것을 그대로 쓴다.
+그 자리를 `topic_based_ros2_control` + Gazebo와 같은 제어기가 맡고, Isaac 안의 `rospider_isaac/tools/isaac_bridge.py`
+(예전 `isaac_teleop.py`)가 `/isaac_joint_commands`를 articulation에 넣고 `/isaac_joint_states`·센서·참값을 낸다
+([실험-0017](../../실험-0017-아이작백엔드계약.md)). 보행 노드와 공식 IK는 Gazebo 때 쓰던 것을 그대로 쓴다.
 **시뮬레이터만 바꿔 끼운다.**
 
 ```
 키보드(teleop_wasd_node) ─/cmd_vel→ gait_node ─TCP→ ik_server (ARM64, 공식 IK)
-                                     └─/leg_controller/joint_trajectory→ isaac_teleop.py → Isaac
+                                     └─/leg_controller/joint_trajectory→ 제어기 (topic_based_ros2_control)
+                                                    ⇄ /isaac_joint_* ⇄ isaac_bridge.py → Isaac
 ```
 
 컨테이너 세 개를 한 번에 띄우는 스크립트를 뒀다. **호스트에서** 실행한다.
 
 ```bash
 cd ~/rospider
-./ws/src/rospider_sim/tools/isaac_sim.sh start   # IK 서버 + Isaac 창 (몇 분 걸린다)
-./ws/src/rospider_sim/tools/isaac_sim.sh drive   # 보행 노드 + WASD. 이 창에서 키를 누른다
+./ws/src/rospider_isaac/tools/isaac_sim.sh start   # IK 서버(compose ik) + Isaac (몇 분). 창 없이: HEADLESS=1, 월드: WORLD=room
+./ws/src/rospider_isaac/tools/isaac_sim.sh drive   # ROS 쪽 전체(sim.launch.py backend:=isaac) + WASD. 이 창에서 키를 누른다
 ```
+
+`drive` 대신 컨테이너 안에서 `ros2 launch rospider_bringup sim.launch.py backend:=isaac`으로 ROS 쪽만 띄우고
+`ros2 run rospider_bringup contract_check --wait 60`으로 점검해도 된다 (Gazebo는 꺼 둔다 — 같은 ROS_DOMAIN_ID).
 
 ```
 W 앞으로   S 뒤로   A 좌회전   D 우회전
 Q 좌로 게걸음   E 우로 게걸음   스페이스 정지   +/- 속도   Ctrl+C 종료
 ```
 
-끝낼 때는 `./ws/src/rospider_sim/tools/isaac_sim.sh stop`, 상태는 `status`로 본다.
+끝낼 때는 `./ws/src/rospider_isaac/tools/isaac_sim.sh stop`, 상태는 `status`로 본다.
 원격에서 화면을 볼 때는 [원격으로 화면 보기](REMOTE.md).
 
 ![Isaac Sim에서 걷는 ROSpider](../images/05-isaac-wasd.png)
 
 **이렇게 보이면 성공**: 여섯 다리가 셋씩 번갈아 들리고, 카메라가 로봇을 따라간다.
-컨테이너 로그에 2초마다 한 줄이 찍힌다.
+컨테이너 로그에 2초마다 한 줄이 찍혔다 (아래 로그·측정값은 예전 `isaac_teleop.py`·자체 궤적 때 기록).
 
 ```
   76.0s  높이 0.075 m  이동 0.610 m  명령 990건  실시간계수 0.62
@@ -387,16 +403,17 @@ Q 좌로 게걸음   E 우로 게걸음   스페이스 정지   +/- 속도   Ctr
 | 전진 (0.2 m/s 명령) | 시뮬 시간 기준 약 0.18 m/s |
 | 정지 명령 후 | 이동값이 그대로 멈춘다 (미끄러져 흐르지 않는다) |
 
-**Gazebo와 속도가 크게 다르다.** 같은 보행 명령에 Isaac은 약 180mm/s, Gazebo는 62mm/s다(지금 설정).
-실기체 공시값은 30~50mm/s다. 처음엔 접촉 처리 차이로 봤지만, 우리 `gait_node`가 **공식 보행 궤적 생성기를
-쓰지 않고**(IK만 공식) 자체 공식으로 보폭을 만든다는 것을 2026-10에 확인했다 — 공식 생성기로 바꿔
-사양에 맞추는 것이 다음 일이다 ([확인한 사실](../../../3-사실과출처/확인한사실.md) 5절).
+**예전에는 Gazebo와 속도가 크게 달랐다** (같은 보행 명령에 Isaac 약 180 mm/s, Gazebo 62 mm/s, 예전 자체 궤적).
+실기체 공시값은 30~50 mm/s다. 처음엔 접촉 처리 차이로 봤지만, 우리 `gait_node`가 **공식 보행 궤적 생성기를
+쓰지 않고**(IK만 공식) 자체 공식으로 보폭을 만든 것이 원인이었다 ([확인한 사실](../../../3-사실과출처/확인한사실.md) 5절).
+공식 CmdVelGenerator로 바꾼 뒤([실험-0016](../../실험-0016-공식보행궤적.md)) vx 0.04 명령에 Gazebo 49.7 mm/s, Isaac 60.5 mm/s다 —
+Isaac이 17~22% 빠르다 ([실험-0017](../../실험-0017-아이작백엔드계약.md)). Isaac용 다리 오도메트리 배율은 `gait_isaac.yaml`에 따로 둔다.
 
 **보행 속도가 실시간 계수에 딸려 간다.** 보행 노드는 벽시계로 50Hz를 쏘는데 시뮬이 그보다 느리게
 돌면, 시뮬 안에서는 그만큼 빠른 걸음이 된다. 그래서 물리 4번에 화면 1번만 그린다
-(`config/isaac.yaml`의 `render_every`). 1로 두면 실시간 계수가 0.33까지 떨어진다.
+(`rospider_isaac/config/isaac.yaml`의 `render_every`). 1로 두면 실시간 계수가 0.33까지 떨어진다.
 
-### MuJoCo에서 WASD로 몰기
+### MuJoCo에서 WASD로 몰기 (보류)
 
 MuJoCo도 ROS를 모른다. Isaac과 같은 구조로 `tools/mj_teleop.py`가 관절 명령을 받아
 액추에이터에 넣는다. 보행 노드와 공식 IK는 그대로다 — **시뮬레이터만 또 바꿔 끼운다.**
@@ -408,8 +425,8 @@ MuJoCo 액추에이터 이름은 관절 이름과 같아서(`make_mjcf.py`가 �
 MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_teleop.py /tmp/rospider.mjcf
 
 # 창 2 — 보행 + 조종 (컨테이너 안). Gazebo·Isaac 때와 같은 두 노드다
-ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml &
-ros2 run rospider_sim teleop_wasd_node
+ros2 run rospider_locomotion gait_node --ros-args --params-file src/rospider_locomotion/config/gait.yaml &
+ros2 run rospider_locomotion teleop_wasd_node
 ```
 
 공식 IK 서버(`rospider-ik`)가 떠 있어야 한다. 없으면 5절의 명령으로 먼저 띄운다.
@@ -446,13 +463,13 @@ ros2 run rospider_sim teleop_wasd_node
 
 | 실기체 | 시뮬 |
 | --- | --- |
-| LD19 드라이버 → `/scan_raw` | gz 라이다 450빔 → `/scan_raw` |
+| LD19 드라이버 → `/scan_raw` | gz 라이다 500빔 → `/scan_raw` |
 | `laser_filters` (0.2~15 m) → `/scan` | 같은 설정 + 각도 크롭 (드라이버가 하던 몫) |
-| `ros_robot_controller/imu_raw` → `imu_calib` → `imu_corrected` | gz IMU 50 Hz → `imu_corrected` |
+| `ros_robot_controller/imu_raw` → `imu_calib` → `imu_corrected` | gz IMU 250 Hz → `imu_lowpass_node` → `imu_corrected` (50 Hz) |
 | `imu_filter_madgwick` → `/imu` | 같은 노드, 같은 파라미터 |
 | `rf2o` + `ekf_node` → `/odom` | 같음 |
 
-`imu_calib`(실기체 IMU **편향 보정**) 자리는 시뮬 전용 `imu_lowpass_node`가 맡는다 — gz IMU에도
+`imu_calib`(실기체 IMU **편향 보정**) 자리는 시뮬 전용 `imu_lowpass_node`(`rospider_gazebo`)가 맡는다 — gz IMU에도
 자이로 편향이 있어, 멈춰 있을 때 축마다 평균을 잡아 뺀다 (막힌 곳 99·121).
 
 **EKF가 믿는 것** — 공식 `ekf.yaml`: rf2o의 vx·vyaw, IMU의 yaw·vyaw뿐이고 **다리 오도메트리는 없다**.
@@ -468,7 +485,7 @@ ros2 run rospider_sim teleop_wasd_node
 git clone --depth 1 -b ros2 https://github.com/MAPIRlab/rf2o_laser_odometry.git \
   ws/src/rf2o_laser_odometry
 # 컨테이너 안
-colcon build --packages-select rf2o_laser_odometry rospider_sim
+colcon build --symlink-install   # rf2o_laser_odometry 포함
 ```
 
 ### 띄우기
@@ -478,12 +495,13 @@ colcon build --packages-select rf2o_laser_odometry rospider_sim
 (아래 그림·결과는 Jazzy 시절 Nav2 표준 창고 월드 `nav2_minimal_tb4_sim` 기준이다. 그 월드는 Humble 설치에 없다.)
 
 ```bash
-# 컨테이너 안, /home/dev/ws
-ros2 launch rospider_sim gazebo.launch.py \
-  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
+# 컨테이너 안, /home/dev/ws — 방 월드 + 보행 + 상태 추정 + RViz
+ros2 launch rospider_bringup sim.launch.py world:=room gui:=true mode:=odom rviz:=true
 
-# 다른 창 — 상태 추정 + RViz
-ros2 launch rospider_sim localization.launch.py
+# 나눠 띄우려면 (보행 노드는 5절)
+ros2 launch rospider_gazebo gazebo.launch.py \
+  world:=$(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_room.sdf
+ros2 launch rospider_navigation localization.launch.py     # 다른 창 — 상태 추정 + RViz
 ```
 
 ![창고 월드에서 라이다와 상태 추정](../images/07-rviz-localization.png)
@@ -509,12 +527,12 @@ EKF가 rf2o보다 낫다. IMU의 yaw가 방향을 잡아 주기 때문이다.
 
 | 토픽 | 내용 | 주기 | 프레임 |
 | --- | --- | ---: | --- |
-| `/scan_raw` | 라이다 원본 450빔 360°, 0.05~12 m | 10 Hz | `lidar_frame` |
+| `/scan_raw` | 라이다 원본 500빔 360°, 0.05~12 m | 10 Hz | `lidar_frame` |
 | `/scan` | 필터 통과분 (0.2~15 m, 앞 240°) | 10 Hz | `lidar_frame` |
 | `/imu_corrected` | IMU 원본 (실기체의 보정 출력 자리) | 50 Hz | `imu_link` |
 | `/imu` | madgwick 필터 결과 | 50 Hz | `imu_link` |
-| `/depth_cam/rgb/image_raw` | 컬러 640×400, 수평 71° | 15 Hz | `depth_cam_link` |
-| `/depth_cam/depth/points` | 포인트클라우드 | 15 Hz | `depth_cam_link` |
+| `/depth_cam/rgb/image_raw` | 컬러 640×400, 수평 73.8° | 12 Hz | `depth_cam_lens` |
+| `/depth_cam/depth/points` | 포인트클라우드 | 12 Hz | `depth_cam_lens` |
 | `/odom_rf2o` | 라이다 오도메트리 | 5 Hz | `odom` |
 | `/odom` | **EKF 추정** | 30 Hz | `odom` |
 
@@ -522,14 +540,14 @@ EKF가 rf2o보다 낫다. IMU의 yaw가 방향을 잡아 주기 때문이다.
 
 | 항목 | 실기체 | 시뮬 |
 | --- | --- | --- |
-| 라이다 | LDROBOT **LD19** — 초당 4,500점 / 10 Hz = 450점(0.8°), 0.02~12 m | 450빔, 0.05~12 m |
+| 라이다 | **STL-19P D500** — 판매처 사양 초당 5,000점, 0.03~12 m. 공식 코드는 LD19 드라이버를 띄운다 (LD19는 초당 4,500점, 0.02~12 m) ([하드웨어](../../../3-사실과출처/하드웨어.md)) | 500빔 10 Hz, 0.05~12 m (예전 450빔) |
 | 각도 크롭 | 드라이버가 120~240°를 버린다 (`enable_angle_crop_func`) | `laser_filters`에서 같은 구간을 버린다 |
 | 거리 필터 | `laser_filters` 0.2~15 m | 같은 설정 파일 |
 | IMU | `ros_robot_controller`가 0.02초마다 발행 (50 Hz) | 50 Hz |
-| 깊이 카메라 | Aurora930, 640×400, 수평 71°, 5~15 fps, 깊이 **30~300 cm** (설명서·위키) | 같음 (2026-09-25부터). 센서 렌더러는 **ogre2** — ogre는 빈 장면만 냈다 (막힌 곳 90) |
+| 깊이 카메라 | Aurora930 Pro — 본문 사양 640×400 @12 fps, 수평 73.8°, 인식 0.3~3 m. 위키는 수평 71°, 5~15 fps라 출처가 다르다 ([하드웨어](../../../3-사실과출처/하드웨어.md)) | 640×400, 수평 73.8°, 12 Hz (예전 71°·15 Hz). 센서 렌더러는 **ogre2** — ogre는 빈 장면만 냈다 (막힌 곳 90) |
 
 **딱 한 군데만 실기체와 다르다.** 라이다 최소 거리를 0.02가 아니라 **0.05 m**로 뒀다.
-시뮬에서는 라이다가 **자기 하우징**(반경 약 3 cm)을 보기 때문이다 — 450빔 중 204개가
+시뮬에서는 라이다가 **자기 하우징**(반경 약 3 cm)을 보기 때문이다 — 당시 450빔 중 204개가
 2~3 cm에서 끊겼다. 실기체는 자기 하우징을 보지 않는다. gz는 이 값을 근접 평면으로 쓰므로
 0.05면 하우징만 사라지고 다리는 그대로 보인다. 다리 반사는 실기체와 똑같이
 `laser_filters`가 0.2 m 기준으로 거른다.
@@ -549,11 +567,11 @@ SLAM(`slam_toolbox`)과 Nav2는 붙이지 않았다. `/odom`과 TF가 나오므�
 /scan + TF(odom→base_footprint) ─→ sync_slam_toolbox_node ─→ /map + TF(map→odom)
 ```
 
-설정(`config/slam.yaml`)은 공식 `slam/config/slam.yaml`을 그대로 가져왔고 `use_sim_time`만 켰다.
+설정(`rospider_navigation/config/slam.yaml`)은 공식 `slam/config/slam.yaml`을 그대로 가져왔고 `use_sim_time`만 켰다.
 
 ```bash
-# 가재보와 상태 추정이 떠 있는 상태에서
-ros2 launch rospider_sim slam.launch.py
+# 가재보와 상태 추정이 떠 있는 상태에서 (한 번에: ros2 launch rospider_bringup sim.launch.py mode:=slam)
+ros2 launch rospider_navigation slam.launch.py
 
 # 돌아다닌 뒤 지도 저장
 ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
@@ -581,7 +599,15 @@ Jazzy에서는 **lifecycle 노드**라 `Node`로 띄우면 `unconfigured`로 가
 
 ### 다음
 
-지도가 나왔으니 Nav2를 붙이면 목표점 주행이 된다. 공식 `navigation/` 패키지에 설정이 있다.
+TB3 House에서는 정해 둔 경로로 걸으며 지도를 만들고 저장한다:
+
+```bash
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
+```
+
+지도가 나왔으니 Nav2를 붙이면 목표점 주행이 된다: `ros2 launch rospider_bringup sim.launch.py mode:=nav map:=<지도.yaml>`
+(또는 `ros2 launch rospider_navigation navigation.launch.py`). 명령과 결과는 [COMMANDS.md](COMMANDS.md)·[실험-0011](../../실험-0011-자율주행개선.md).
 
 ---
 
@@ -711,6 +737,9 @@ Jazzy에서는 **lifecycle 노드**라 `Node`로 띄우면 `unconfigured`로 가
 | 118 | 탑이 선 뒤 멀리서 본 빨간 네모가 20~45 cm·25° 틀린다 | 쌓인 탑이 네모의 먼 쪽 띠를 가린다 | 탑이 섰으면 멀리서는 탑(나무 덩어리)으로 위치만 고치고, 네모는 탑 앞 가까이서만 쓴다 |
 | 119 | 자체 추정으로 한 번 다녀오면 탑 앞에서 방향이 늘 +5~9° 틀어져 있다 | EKF가 rf2o의 yaw rate를 섞었다. rf2o는 제자리 회전에서 −379°를 −115~−196°로 센다 (자이로 적분은 0.2° 안) — /odom 자세가 −360° 한 바퀴에 14° 덜 돌았다 | `ekf_legged.yaml`에서 rf2o 입력을 끄고 회전은 자이로만 (자이로 편향은 `imu_lowpass_node`가 멈춰 있을 때 뺀다). 한 바퀴 오차 0.01~0.18° |
 | 120 | 마지막 블록을 둘러봐도 못 찾고 멈춘다 | 헛걸음한 자리를 기억해 둘러보기에서 빼는데, 그 헛걸음이 사실 진짜 블록을 다가가다 멀리 보기에서 놓친 것이었다 — 기억이 그 블록을 끝까지 가렸다 | 한 번 본 블록을 다가가다 놓치면 마지막으로 본 자리로 가서 관찰 자세로 본다. 둘러봐 아무것도 없으면 헛걸음 자리 후보도 다시 넣는다 |
+| 121 | rf2o를 뺀 뒤 어떤 시뮬에선 방향이 일정하게 −0.09°/s로 흐른다 (27분에 −144°) | `imu_lowpass_node`가 "최근 100개가 **모든 축**에서 0.004 rad/s 안"일 때만 자이로 편향을 잡는데, 그 시뮬은 선 채로 x축만 0.025 rad/s 폭으로 흔들려 끝내 못 잡았다. rf2o가 섞여 있을 땐 일부 가려졌다 | 축마다 따로 잡는다 — z는 시작 직후 잡히고, 3분에 1.5° 안 |
+| 122 | 팔 카메라가 가끔 한 색(218) 영상, 깊이 전부 −inf를 낸다 — 블록이 앞에 있는데 "없다", 탑 덩어리를 비스듬히선 못 본다 | 센서를 `depth_cam_link` 원점에 달았는데 그 원점이 하우징 **안**이고 메시가 5.8 mm 앞까지 나와 있다. 카메라 월드 요가 45°±9°(네 대각선, 방향의 약 20 %)일 때 앞판이 그려져 화면을 막았다. 같은 자세의 정적 카메라, 최소 월드, 그림자 끔으로는 재현 안 됨 — 로봇 자기 메시다 | 하우징 앞판 바깥(+7 mm)에 `depth_cam_lens` 링크를 두고 센서를 거기 단다. 영상 좌표 계산도 그 틀로 (`block_finder.CAMERA_FRAME`) |
+| 123 | 놓았다던 블록이 손에 붙은 채 남아 다음 블록을 찾는 카메라를 가린다 | 블록 하나(jenga_7)의 떼기만 ROS → GZ 브리지에서 플러그인까지 가지 않았다 — 플러그인은 붙은 상태로 알고 있었고(다시 붙이기는 "이미 붙음"으로 무시), 그리퍼는 열려 있었다. GZ로 직접(`ign topic -p`) 보낸 떼기 한 번에 떨어졌다. 다른 블록·다른 시각에는 브리지가 정상 전달 | 붙이기·떼기를 ROS로 보낸 뒤 GZ로도 직접 한 번 더 보낸다 (0.9 s, 플러그인은 중복 요청을 무시) — `arm_pick_node.attach` |
 
 ---
 
@@ -734,4 +763,6 @@ Jazzy에서는 **lifecycle 노드**라 `Node`로 띄우면 `unconfigured`로 가
 
 - [환경 구축 가이드](SETUP.md) — 컨테이너 기본 사용법
 - [05-simulation](../../../4-메모/05-simulation.md) — 시뮬레이터 선택 근거
-- [ws/src/rospider_sim](../../../../ws/src/rospider_sim/README.md) — 우리가 만든 시뮬 패키지
+- [QUICKSTART.md](../../../../QUICKSTART.md) — 빠른 시작
+- [ws/src/README.md](../../../../ws/src/README.md) — 우리 패키지 목록과 인터페이스
+- [ws/src/rospider_sim](../../../../ws/src/rospider_sim/README.md) — MuJoCo 도구 (보류)
