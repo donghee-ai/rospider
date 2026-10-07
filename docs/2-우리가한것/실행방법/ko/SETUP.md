@@ -3,7 +3,7 @@ id: guide-setup-ko
 title: 환경 구축 가이드 (한국어)
 type: guide
 status: active
-updated: 2026-10-06
+updated: 2026-10-07
 tags: [setup, docker, ros]
 related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding, doc-environment]
 ---
@@ -145,6 +145,11 @@ source install/setup.bash
 ./run.sh build-ws
 ```
 
+우리 패키지는 `rospider_interfaces` `rospider_sim_description` `rospider_gazebo` `rospider_isaac` `rospider_locomotion`
+`rospider_navigation` `rospider_sim_client` `rospider_bringup` `rospider_perception` `rospider_manipulation` `rospider_task` `rospider_sim`이다
+(목록과 인터페이스는 [ws/src/README.md](../../../../ws/src/README.md)). 보행에 쓰는 공식 IK 서버는 별도 컨테이너다 —
+`./run.sh up`(개발 컨테이너와 함께) 또는 `cd docker && docker compose up -d ik` (컨테이너 `rospider-ik`).
+
 **워크스페이스는 호스트에 마운트돼 있다.** 소스는 호스트 에디터로 고치고
 빌드와 실행만 컨테이너에서 한다. 컨테이너를 지워도 코드는 남는다.
 
@@ -190,6 +195,9 @@ EOF
 
 ## 5. Gazebo
 
+우리 시뮬은 한 줄로 띄운다: `ros2 launch rospider_bringup sim.launch.py gui:=true`
+([QUICKSTART.md](../../../../QUICKSTART.md), [SIMULATION.md](SIMULATION.md)). 아래는 빈 월드에 직접 스폰해 보는 기본 확인이다.
+
 ```bash
 # 컨테이너 안
 ros2 launch ros_gz_sim gz_sim.launch.py gz_args:="empty.sdf"
@@ -233,6 +241,8 @@ ros2 launch moveit_setup_assistant setup_assistant.launch.py
 
 ## 7. MuJoCo (선택)
 
+**보류** (ADR-0007, 로컬 결정기록).
+
 ```bash
 # 컨테이너 안
 python3 - <<'EOF'
@@ -268,16 +278,18 @@ EOF
 
 ## 8. Isaac Sim (선택)
 
-같은 컨테이너에 넣지 않는다. 별도 이미지와 RTX GPU가 필요하다.
+같은 컨테이너에 넣지 않는다. 별도 이미지(`rospider-isaac:humble`, Isaac Sim 5.1)와 RTX GPU가 필요하다.
 
 ```bash
-docker pull nvcr.io/nvidia/isaac-sim:latest
+cd ~/rospider/docker && ./run.sh isaac-build                     # 한 번, 30~60분
+cd ~/rospider && ./ws/src/rospider_isaac/tools/isaac_sim.sh usd  # 시뮬 URDF → USD
+HEADLESS=1 ./ws/src/rospider_isaac/tools/isaac_sim.sh start
+# 컨테이너 안 (Gazebo는 꺼 둔다)
+ros2 launch rospider_bringup sim.launch.py backend:=isaac
 ```
 
-실행 후 URDF Importer로 USD 변환. 관절 드라이브 게인(stiffness/damping)은
-반드시 재튜닝한다. 기본값이면 팔이 흐느적거리거나 발진한다.
-
-강화학습이 필요해지기 전까지는 착수하지 않아도 된다.
+관절 드라이브 게인(stiffness/damping)은 `rospider_isaac/config/isaac.yaml`에 있다. 기본값이면 팔이 흐느적거리거나 발진한다.
+자세한 것은 [SIMULATION.md](SIMULATION.md) 6절과 [실험-0017](../../실험-0017-아이작백엔드계약.md).
 
 ---
 

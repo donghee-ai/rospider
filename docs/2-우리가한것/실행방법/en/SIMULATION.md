@@ -3,7 +3,7 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-10-06
+updated: 2026-10-07
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013, exp-0015, doc-environment, doc-urdf-changes]
 ---
@@ -13,10 +13,13 @@ related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, 
 > 한국어판: [docs/2-우리가한것/실행방법/ko/SIMULATION.md](../ko/SIMULATION.md)
 > Both documents must stay in sync. Do not edit only one side.
 
+Quick start: [QUICKSTART.md](../../../../QUICKSTART.md).
+
 **How to run ROSpider on a PC without the robot.** Build the dev container, check the model in
 RViz, bring up physics in MuJoCo, then move on to Gazebo.
 
 The order is **RViz → MuJoCo → Gazebo**. Each step needs more setup than the last.
+MuJoCo is currently **on hold** (ADR-0007, local decision records) — section 4 can be skipped.
 Every step ends with a "you are done when" check. Do not move on until you see it.
 
 This document is written as the work happens. `status: draft` means it is not verified end to end yet.
@@ -46,7 +49,7 @@ git clone -b Jetson_Nano_ROS2 https://github.com/Hiwonder/ROSpider.git hiwonder_
 ```
 
 Leave the official repository in `ws/hiwonder_rospider/` and **do not edit it.**
-Our own code lives in `ws/src/rospider_sim/`. The official clone is in `.gitignore`, so it never
+Our own code lives in the `rospider_*` packages under `ws/src/` (list in [ws/src/README.md](../../../../ws/src/README.md)). The official clone is in `.gitignore`, so it never
 lands in our repository.
 
 Only two packages from the official repo are used here:
@@ -76,7 +79,7 @@ python3 -c "import mujoco; print(mujoco.__version__)"
 
 The container is **Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress** + MoveIt2 + MuJoCo (`rospider-dev:humble`),
 the same distribution as the real robot and the official wiki. It was briefly 24.04 + Jazzy + Harmonic and was moved back
-([experiment 0003](../../실험-0003-22.04이식.md), [ADR-0006](../../../../결정기록/ADR-0006-ros-humble-packages.md)).
+([experiment 0003](../../실험-0003-22.04이식.md), ADR-0006 (local decision records)).
 Versions are listed in [the run environment](../../../3-사실과출처/실행환경.md).
 
 ---
@@ -125,6 +128,8 @@ Observed on 2026-09-20 (RTX 3090 Ti):
 ---
 
 ## 4. MuJoCo (step 2)
+
+**On hold** (ADR-0007, local decision records) — what follows is the record from before the hold. The tools are still in `src/rospider_sim/tools/`.
 
 Hand the URDF to MuJoCo as-is and **the robot hangs in the air doing nothing.** Four things are missing.
 
@@ -189,28 +194,34 @@ not joint angles**. Converting it needs the leg IK, which lives inside the aarch
 
 A grid search settled on **femur −0.9 rad, tibia +0.7 rad, coxa 0**: body height 0.064 m with
 residual velocity 0. The official standing height is 70 mm, so that is in the right range.
-These values and the gains are tunables in `config/mujoco.yaml`. Raise `kp` if it sags, lower it if it shakes.
+These values and the gains are tunables in `rospider_sim/config/mujoco.yaml`. Raise `kp` if it sags, lower it if it shakes.
 
 ---
 
 ## 5. Gazebo (step 3)
 
 The official URDF has no `<gazebo>` tags, no sensors and no `ros2_control` for the 18 leg joints.
-**The official files stay untouched**; `urdf/rospider_gazebo.urdf.xacro` wraps them and fills the gaps.
+**The official files stay untouched**; `rospider_sim_description/urdf/rospider_sim.urdf.xacro` wraps them and fills the gaps
+(`backend:=gazebo|isaac` — only the ros2_control hardware plugin changes).
 
 - `ros2_control` over 24 joints (18 legs + 5 arm + 1 gripper). The 5 finger joints are state-only
-- The `gz_ros2_control` plugin plus `config/ros2_controllers.yaml`
-- Three sensors: `gpu_lidar` 10 Hz, `imu` 100 Hz, `rgbd_camera` 15 Hz
-- The standing pose is read from the same `config/mujoco.yaml` MuJoCo uses, as initial values
+- The `gz_ros2_control` plugin plus `rospider_sim_description/config/ros2_controllers.yaml`
+- Three sensors: `gpu_lidar` 500 beams at 10 Hz, `imu` 250 Hz (`imu_lowpass_node` brings it to 50 Hz), `rgbd_camera` 640×400, 73.8° horizontal, 12 Hz
+  (sources in the [URDF change log](../../URDF수정기록.md))
+- The standing pose is read from `rospider_sim_description/config/stance.yaml` as initial values
 
 ```bash
 # inside the container, /home/dev/ws
-colcon build --packages-select rospider_sim
+colcon build --symlink-install
 source install/setup.bash
-ros2 launch rospider_sim gazebo.launch.py
+ros2 launch rospider_bringup sim.launch.py gui:=true     # room world + gait + localization
+# simulator only (default empty world): ros2 launch rospider_gazebo gazebo.launch.py
 ```
 
-Arguments: `gui:=false` (headless), `world:=<path.sdf>`, `z:=0.20` (spawn height), `verbosity:=4`.
+`sim.launch.py` arguments: `world:=room|terrain|empty|tb3_house|aws_small_house` (or an `.sdf` path), `gui:=true`,
+`mode:=none|odom|slam|nav` (gait only / +localization / +slam_toolbox / +AMCL and Nav2), `map:=<yaml>`, `x`, `y`, `yaw` (spawn), `backend:=gazebo|isaac`.
+`gazebo.launch.py` arguments: `gui`, `world:=<path.sdf>`, `x`, `y`, `z:=0.20` (spawn height), `yaw`, `verbosity:=4`.
+TB3 House spawns at `x:=-2.0 y:=-1.0`. For AWS Small House run `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh` once first.
 
 ![ROSpider spawned in Gazebo](../images/03-gazebo-spawned.png)
 
@@ -218,10 +229,11 @@ Arguments: `gui:=false` (headless), `world:=<path.sdf>`, `z:=0.20` (spawn height
 
 ```bash
 ros2 control list_controllers
-python3 src/rospider_sim/tools/gz_check.py 12
+ros2 run rospider_gazebo gz_check 12
+ros2 run rospider_bringup contract_check --wait 60   # the whole backend contract (topics, controllers, /sim/* services, TF)
 ```
 
-**You are done when** you see:
+**You are done when** you see (an older sample output; `contract_check` prints PASS per item):
 
 ```
 joint_state_broadcaster  active
@@ -244,7 +256,7 @@ Measure how far `/clock` advances instead.
 ### Shutting down
 
 ```bash
-bash src/rospider_sim/tools/stop_sim.sh
+bash src/rospider_gazebo/tools/stop_sim.sh
 ```
 
 Leftover processes break the next run. See pitfall 12.
@@ -257,50 +269,46 @@ called directly on an x86 PC — but it is not unusable. **Run just that piece i
 which is **62×** what gait control needs (50Hz × 6 legs = 300/s).
 
 ```
-/cmd_vel ─→ gait_node (x86, trajectory) ─TCP→ ik_server (ARM64, official IK)
+/cmd_vel ─→ gait_node (x86) ─TCP→ ik_server (ARM64, official CmdVelGenerator trajectory + IK)
                     └─→ /leg_controller/joint_trajectory ─→ Gazebo
 ```
 
 **1. Start the IK server** (on the host, once)
 
 ```bash
-cd ~/rospider
-docker run -d --name rospider-ik --platform linux/arm64 --network host \
-  -v $PWD/ws/hiwonder_rospider/src/driver/kinematics/kinematics:/k:ro \
-  -v $PWD/ws/src/rospider_sim/tools:/tools:ro \
-  python:3.10-slim python /tools/ik_server.py --kinematics /k
+cd ~/rospider/docker
+docker compose up -d ik    # container rospider-ik (ws/src/rospider_locomotion/tools/ik_server.py). ./run.sh up starts it too
 ```
 
-**2. Gait node** (inside the container, with Gazebo running)
+**2. Gait node** (inside the container, with Gazebo running) — already running if you used `sim.launch.py`
 
 ```bash
-ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml
-ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.2}}'
+ros2 run rospider_locomotion gait_node --ros-args --params-file src/rospider_locomotion/config/gait.yaml
+ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.04}}'
 ```
 
 **You are done when** the six legs lift in two alternating groups of three and the body moves forward.
 Check the pose with `gz topic -e -t /world/rospider/dynamic_pose/info -n 1`.
 
-Measured (RTX 3090 Ti, default settings):
+Measured (RTX 3090 Ti, old own gait):
 
 | Command | Travel in 15 s | Measured speed |
 | --- | ---: | ---: |
 | 0.2 m/s | 0.279 m | 18.6 mm/s |
 | 0.5 m/s | 0.344 m | 22.9 mm/s (stride clamped) |
 
-The real robot is specified at 30-50 mm/s, so this is the same order. It does not track the commanded
-speed: the feet slip. The knobs live in `config/gait.yaml`.
+The gait now uses the official CmdVelGenerator trajectory (`trajectory: official` in `gait.yaml`, [experiment 0016](../../실험-0016-공식보행궤적.md)).
+Commands are clamped like the official `move_controller.py` to vx 0.12, vy 0.10 m/s and wz 0.6 rad/s, and the robot walks about 1.25×
+the commanded speed — 0.04 m/s ≈ 50 mm/s. The real robot is specified at 30–50 mm/s. The knobs live in `src/rospider_locomotion/config/gait.yaml`.
 
 **Knobs**
 
 | Value | Default | Raise it | Lower it |
 | --- | --- | --- | --- |
-| `cycle_seconds` | 1.6 | slower, more stable | faster, but **it fell over at 1.0** (pitfall 25) |
-| `max_step_mm` | 120 | longer stride, faster; too long and IK cannot reach | safer but slower |
-| 121 | After dropping rf2o, in some sims the heading drifts steadily at −0.09°/s (−144° in 27 min) | `imu_lowpass_node` took the gyro bias only when "the last 100 samples lie within 0.004 rad/s on **all axes**", and in that sim only the x axis kept wobbling with a 0.025 rad/s spread while standing, so the bias was never taken. With rf2o fused this was partly hidden | Take the bias per axis — z is taken right after start, drift under 1.5° in 3 min |
-| 122 | The arm camera sometimes returns a one-colour image (218) with all depth −inf — a block in front is "not there", the tower blob is never seen from a diagonal | The sensor sat at the `depth_cam_link` origin, which is **inside** the housing; the mesh sticks out 5.8 mm in front. When the camera's world yaw was 45°±9° (the four diagonals, about 20 % of headings) the front plate was drawn and blocked the view. Not reproduced by a static camera at the same pose, a minimal world, or with shadows off — it is the robot's own mesh | Add a `depth_cam_lens` link just outside the front plate (+7 mm) and mount the sensor there. Image geometry uses that frame too (`block_finder.CAMERA_FRAME`) |
-| 123 | A block that was "placed" stays stuck to the hand and blocks the camera while looking for the next one | Only one block's (jenga_7) detach never got from the ROS → GZ bridge to the plugin — the plugin still believed it attached (a re-attach was ignored as "already attached") and the gripper was open. One detach sent straight to GZ (`ign topic -p`) dropped it. Other blocks and other times the bridge delivered fine | After the ROS messages, send attach/detach once more straight to GZ (0.9 s; the plugin ignores duplicates) — `arm_pick_node.attach` |
-| `step_length_mm_per_mps` | 700 | bigger stride per command | smaller |
+| `max_linear_x` · `max_linear_y` · `max_angular_z` | 0.12 · 0.10 · 0.6 | accepts faster commands (beyond the official values) | clamps commands earlier |
+| `cycle_seconds` | 1.0 (official `cmd_period` default) | slower, more stable | faster. With the old own gait it fell over at 1.0 (pitfall 25) |
+| `max_step_mm` | 65 (official manual range 0–65) | [own gait only] longer stride, faster; too long and IK cannot reach | safer but slower |
+| `step_length_mm_per_mps` | 700 | [own gait only] bigger stride per command | smaller |
 
 **The official IK and the URDF disagree by 25 mm.** `tools/calibrate_signs.py` shows the signs map
 straight through (+1, +1, +1), but the feet land 25 mm further out than the official coordinates ask.
@@ -309,6 +317,7 @@ is not.
 
 ### Out of scope here
 
+(As of when this section was written. Rough terrain came later in [experiment 0010](../../실험-0010-험지보행.md) and [experiment 0014](../../실험-0014-계단오르내리기와울퉁불퉁한바닥.md).)
 **Rough terrain and balance are not covered.** Flat-ground walking and turning work. Stairs, slopes and
 fall recovery are out of scope, as is walking while using the arm.
 
@@ -328,14 +337,16 @@ cd ~/rospider/docker
 
 ### URDF to USD
 
-Run once **on the host**. It expands the official xacro and converts it with `make_usd.py` (masses and joint limits from `hardware.py`).
+Run **on the host** once, and again after URDF changes. It takes the same sim URDF as Gazebo (`rospider_sim.urdf.xacro` expanded with `backend:=isaac`
+by `ros2 run rospider_sim_description make_sim_urdf`) and converts it with `rospider_isaac/tools/make_usd.py`
+(masses and joint limits from `hardware` in `rospider_sim_description`).
 
 ```bash
 cd ~/rospider
-./ws/src/rospider_sim/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (a few minutes)
+./ws/src/rospider_isaac/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (a few minutes)
 ```
 
-To check physics alone, run `tools/isaac_check.py <usd>` inside the Isaac image — it prints 29 joints and the body height
+To check physics alone, run `rospider_isaac/tools/isaac_check.py <usd>` inside the Isaac image — it prints 29 joints and the body height
 after two seconds. 29 joints is the same count MuJoCo and Gazebo report.
 When comparing the body height with MuJoCo, note the reference link differs (MuJoCo `base_footprint`, Isaac `base_link`).
 
@@ -344,35 +355,40 @@ When comparing the body height with MuJoCo, note the reference link differs (MuJ
 ### Driving it with WASD in Isaac Sim
 
 Gazebo has `gz_ros2_control` to consume joint commands; **Isaac Sim has no such thing.**
-`tools/isaac_teleop.py` fills that gap — a thin bridge that takes
-`/leg_controller/joint_trajectory` and applies it to the articulation. The gait node and the
+`topic_based_ros2_control` with the same controllers as Gazebo fills that gap, and inside Isaac `rospider_isaac/tools/isaac_bridge.py`
+(formerly `isaac_teleop.py`) applies `/isaac_joint_commands` to the articulation and publishes `/isaac_joint_states`, sensors and ground truth
+([experiment 0017](../../실험-0017-아이작백엔드계약.md)). The gait node and the
 official IK are the same ones used with Gazebo. **Only the simulator is swapped.**
 
 ```
 keyboard (teleop_wasd_node) ─/cmd_vel→ gait_node ─TCP→ ik_server (ARM64, official IK)
-                                     └─/leg_controller/joint_trajectory→ isaac_teleop.py → Isaac
+                                     └─/leg_controller/joint_trajectory→ controllers (topic_based_ros2_control)
+                                                    ⇄ /isaac_joint_* ⇄ isaac_bridge.py → Isaac
 ```
 
 One script brings up all three containers. Run it **on the host**.
 
 ```bash
 cd ~/rospider
-./ws/src/rospider_sim/tools/isaac_sim.sh start   # IK server + Isaac window (takes minutes)
-./ws/src/rospider_sim/tools/isaac_sim.sh drive   # gait node + WASD. Press keys in this terminal
+./ws/src/rospider_isaac/tools/isaac_sim.sh start   # IK server (compose ik) + Isaac (minutes). Headless: HEADLESS=1, world: WORLD=room
+./ws/src/rospider_isaac/tools/isaac_sim.sh drive   # whole ROS side (sim.launch.py backend:=isaac) + WASD. Press keys in this terminal
 ```
+
+Instead of `drive` you can start only the ROS side in the container with `ros2 launch rospider_bringup sim.launch.py backend:=isaac`
+and check it with `ros2 run rospider_bringup contract_check --wait 60` (keep Gazebo off — same ROS_DOMAIN_ID).
 
 ```
 W forward   S back   A turn left   D turn right
 Q strafe left   E strafe right   space stop   +/- speed   Ctrl+C quit
 ```
 
-`./ws/src/rospider_sim/tools/isaac_sim.sh stop` shuts it down, `status` shows what is up.
+`./ws/src/rospider_isaac/tools/isaac_sim.sh stop` shuts it down, `status` shows what is up.
 To see the window from elsewhere: [Viewing the server screen remotely](REMOTE.md).
 
 ![ROSpider walking in Isaac Sim](../images/05-isaac-wasd.png)
 
 **This means it worked**: the six legs lift in two alternating groups of three and the camera
-follows the robot. The container log prints one line every two seconds.
+follows the robot. The container log printed one line every two seconds (the log and measurements below are from the old `isaac_teleop.py` and own gait).
 
 ```
   76.0s  높이 0.075 m  이동 0.610 m  명령 990건  실시간계수 0.62
@@ -389,18 +405,19 @@ Measured (RTX 3090 Ti, default settings):
 | Forward (0.2 m/s command) | about 0.18 m/s in simulated time |
 | After a stop command | the distance stops dead (it does not drift) |
 
-**Isaac and Gazebo walk at very different speeds.** The same gait command gives about 180mm/s in Isaac and
-62mm/s in Gazebo (current settings); the published figure is 30–50mm/s. We first blamed contact handling, but in
-2026-10 we confirmed that our `gait_node` **does not use the official gait trajectory generator** (only the official IK)
-and computes the step length with its own formula — switching to the official generator to match the spec is next
-([confirmed facts](../../../3-사실과출처/확인한사실.md) section 5).
+**Isaac and Gazebo used to walk at very different speeds** (the same gait command gave about 180 mm/s in Isaac and
+62 mm/s in Gazebo, old own gait); the published figure is 30–50 mm/s. We first blamed contact handling, but the cause was that our
+`gait_node` **did not use the official gait trajectory generator** (only the official IK) and computed the step length with its own formula
+([confirmed facts](../../../3-사실과출처/확인한사실.md) section 5). After switching to the official CmdVelGenerator
+([experiment 0016](../../실험-0016-공식보행궤적.md)) a vx 0.04 command gives 49.7 mm/s in Gazebo and 60.5 mm/s in Isaac —
+Isaac is 17–22 % faster ([experiment 0017](../../실험-0017-아이작백엔드계약.md)). Isaac's leg-odometry scales live in `gait_isaac.yaml`.
 
 **Walking speed follows the real-time factor.** The gait node sends 50Hz on the wall clock, so if
 the simulator runs slower, the gait is effectively faster inside the simulation. That is why we
-render only once every four physics steps (`render_every` in `config/isaac.yaml`). With 1 the
+render only once every four physics steps (`render_every` in `rospider_isaac/config/isaac.yaml`). With 1 the
 real-time factor drops to 0.33.
 
-### Driving it with WASD in MuJoCo
+### Driving it with WASD in MuJoCo (on hold)
 
 MuJoCo does not know about ROS either. Same structure as Isaac: `tools/mj_teleop.py` takes joint
 commands and writes them to the actuators. The gait node and the official IK are unchanged —
@@ -414,8 +431,8 @@ lookup is by name.
 MUJOCO_GL=glx python3 src/rospider_sim/tools/mj_teleop.py /tmp/rospider.mjcf
 
 # window 2 — gait + teleop (inside the container). The same two nodes as Gazebo and Isaac
-ros2 run rospider_sim gait_node --ros-args --params-file src/rospider_sim/config/gait.yaml &
-ros2 run rospider_sim teleop_wasd_node
+ros2 run rospider_locomotion gait_node --ros-args --params-file src/rospider_locomotion/config/gait.yaml &
+ros2 run rospider_locomotion teleop_wasd_node
 ```
 
 The official IK server (`rospider-ik`) must be up; start it with the command in section 5.
@@ -454,13 +471,13 @@ The structure is the official one — what the official `driver/controller` does
 
 | Real robot | Sim |
 | --- | --- |
-| LD19 driver → `/scan_raw` | gz lidar, 450 beams → `/scan_raw` |
+| LD19 driver → `/scan_raw` | gz lidar, 500 beams → `/scan_raw` |
 | `laser_filters` (0.2–15 m) → `/scan` | same config plus the angle crop the driver used to do |
-| `ros_robot_controller/imu_raw` → `imu_calib` → `imu_corrected` | gz IMU at 50 Hz → `imu_corrected` |
+| `ros_robot_controller/imu_raw` → `imu_calib` → `imu_corrected` | gz IMU at 250 Hz → `imu_lowpass_node` → `imu_corrected` (50 Hz) |
 | `imu_filter_madgwick` → `/imu` | same node, same parameters |
 | `rf2o` + `ekf_node` → `/odom` | same |
 
-The sim-only `imu_lowpass_node` takes the place of `imu_calib` (the real IMU's **bias correction**) — the gz IMU
+The sim-only `imu_lowpass_node` (`rospider_gazebo`) takes the place of `imu_calib` (the real IMU's **bias correction**) — the gz IMU
 has a gyro bias too, so the node averages each axis while standing still and subtracts it (pitfalls 99 and 121).
 
 **What the EKF trusts** — official `ekf.yaml`: rf2o's vx and vyaw and the IMU's yaw and vyaw only; **no leg odometry**.
@@ -476,7 +493,7 @@ turning from the **gyro yaw rate only**. rf2o gets both forward speed and turn r
 git clone --depth 1 -b ros2 https://github.com/MAPIRlab/rf2o_laser_odometry.git \
   ws/src/rf2o_laser_odometry
 # inside the container
-colcon build --packages-select rf2o_laser_odometry rospider_sim
+colcon build --symlink-install   # includes rf2o_laser_odometry
 ```
 
 ### Bringing it up
@@ -486,12 +503,13 @@ repeats `Eigensolver couldn't find a solution`. Use our room world with walls an
 (The figures and results below were made in the Jazzy era with the Nav2 warehouse world `nav2_minimal_tb4_sim`, which is not part of a Humble install.)
 
 ```bash
-# inside the container, /home/dev/ws
-ros2 launch rospider_sim gazebo.launch.py \
-  world:=install/rospider_sim/share/rospider_sim/worlds/rospider_room.sdf
+# inside the container, /home/dev/ws — room world + gait + state estimation + RViz
+ros2 launch rospider_bringup sim.launch.py world:=room gui:=true mode:=odom rviz:=true
 
-# another window — state estimation + RViz
-ros2 launch rospider_sim localization.launch.py
+# to start the pieces separately (gait node: section 5)
+ros2 launch rospider_gazebo gazebo.launch.py \
+  world:=$(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_room.sdf
+ros2 launch rospider_navigation localization.launch.py     # another window — state estimation + RViz
 ```
 
 ![Lidar and state estimation in the warehouse](../images/07-rviz-localization.png)
@@ -517,12 +535,12 @@ the official filter does, removes the robot's own legs from the scan. The offici
 
 | Topic | What | Rate | Frame |
 | --- | --- | ---: | --- |
-| `/scan_raw` | raw lidar, 450 beams over 360°, 0.05–12 m | 10 Hz | `lidar_frame` |
+| `/scan_raw` | raw lidar, 500 beams over 360°, 0.05–12 m | 10 Hz | `lidar_frame` |
 | `/scan` | after filtering (0.2–15 m, front 240°) | 10 Hz | `lidar_frame` |
 | `/imu_corrected` | raw IMU (where the real calibration output goes) | 50 Hz | `imu_link` |
 | `/imu` | madgwick filter output | 50 Hz | `imu_link` |
-| `/depth_cam/rgb/image_raw` | colour 640×400, 71° horizontal | 15 Hz | `depth_cam_link` |
-| `/depth_cam/depth/points` | point cloud | 15 Hz | `depth_cam_link` |
+| `/depth_cam/rgb/image_raw` | colour 640×400, 73.8° horizontal | 12 Hz | `depth_cam_lens` |
+| `/depth_cam/depth/points` | point cloud | 12 Hz | `depth_cam_lens` |
 | `/odom_rf2o` | laser odometry | 5 Hz | `odom` |
 | `/odom` | **EKF estimate** | 30 Hz | `odom` |
 
@@ -530,14 +548,14 @@ the official filter does, removes the robot's own legs from the scan. The offici
 
 | Item | Real robot | Sim |
 | --- | --- | --- |
-| Lidar | LDROBOT **LD19** — 4,500 points/s ÷ 10 Hz = 450 points (0.8°), 0.02–12 m | 450 beams, 0.05–12 m |
+| Lidar | **STL-19P D500** — vendor spec 5,000 points/s, 0.03–12 m. The official code launches the LD19 driver (LD19: 4,500 points/s, 0.02–12 m) ([hardware](../../../3-사실과출처/하드웨어.md)) | 500 beams at 10 Hz, 0.05–12 m (formerly 450 beams) |
 | Angle crop | the driver discards 120–240° (`enable_angle_crop_func`) | `laser_filters` discards the same sector |
 | Range filter | `laser_filters`, 0.2–15 m | same config file |
 | IMU | `ros_robot_controller` publishes every 0.02 s (50 Hz) | 50 Hz |
-| Depth camera | Aurora930, 640×400, 71° horizontal, 5–15 fps, depth **30–300 cm** (manual, wiki) | Same (since 2026-09-25). Sensor renderer **ogre2** — ogre produced an empty scene (pitfall 90) |
+| Depth camera | Aurora930 Pro — body-text spec 640×400 @12 fps, 73.8° horizontal, recognition 0.3–3 m. The wiki says 71° horizontal and 5–15 fps, so the sources differ ([hardware](../../../3-사실과출처/하드웨어.md)) | 640×400, 73.8° horizontal, 12 Hz (formerly 71° and 15 Hz). Sensor renderer **ogre2** — ogre produced an empty scene (pitfall 90) |
 
 **Exactly one value differs.** The lidar minimum range is **0.05 m** rather than 0.02. In simulation
-the lidar sees **its own housing** (about 3 cm radius) — 204 of 450 beams stopped at 2–3 cm. The real
+the lidar sees **its own housing** (about 3 cm radius) — back then 204 of 450 beams stopped at 2–3 cm. The real
 sensor does not see its own housing. gz uses this value as a near clipping plane, so 0.05 removes the
 housing while the legs stay visible, and the legs are filtered at 0.2 m exactly as on the real robot.
 
@@ -557,11 +575,11 @@ With `/odom` and TF in place, SLAM only has to sit on top. Same `slam_toolbox` a
 /scan + TF(odom→base_footprint) ─→ sync_slam_toolbox_node ─→ /map + TF(map→odom)
 ```
 
-`config/slam.yaml` is the official `slam/config/slam.yaml` verbatim, with `use_sim_time` added.
+`rospider_navigation/config/slam.yaml` is the official `slam/config/slam.yaml` verbatim, with `use_sim_time` added.
 
 ```bash
-# with Gazebo and the state estimation already running
-ros2 launch rospider_sim slam.launch.py
+# with Gazebo and the state estimation already running (all in one: ros2 launch rospider_bringup sim.launch.py mode:=slam)
+ros2 launch rospider_navigation slam.launch.py
 
 # after driving around, save the map
 ros2 run nav2_map_server map_saver_cli -f ~/ws/build/sim/warehouse_map
@@ -589,7 +607,15 @@ robot passes the same place again — the real robot works under the same constr
 
 ### Next
 
-With a map, Nav2 gives goal-directed navigation. The official `navigation/` package has the configs.
+In TB3 House the robot follows a fixed route, builds the map and saves it:
+
+```bash
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
+```
+
+With a map, Nav2 gives goal-directed navigation: `ros2 launch rospider_bringup sim.launch.py mode:=nav map:=<map.yaml>`
+(or `ros2 launch rospider_navigation navigation.launch.py`). Commands and results are in [COMMANDS.md](COMMANDS.md) and [experiment 0011](../../실험-0011-자율주행개선.md).
 
 ---
 
@@ -719,6 +745,9 @@ Only things actually hit during this work. Add a row when you hit a new one.
 | 118 | Once the tower stands, the red square seen from afar is 20–45 cm and 25° off | The stacked tower hides the far strip of the square | With a tower standing, correct only the position from the tower (wood blob) from afar; use the square only close to the tower |
 | 119 | After each self-localized trip the heading at the tower is always +5–9° off | The EKF fused the rf2o yaw rate. rf2o counts −379° of in-place turning as −115 to −196° (the gyro integral is within 0.2°), so the /odom pose turned 14° short per −360° | Disable the rf2o input in `ekf_legged.yaml` and take turning from the gyro only (`imu_lowpass_node` removes the gyro bias while standing). Error per full turn 0.01–0.18° |
 | 120 | The last block is never found by the scan, and the run stops | Places where an approach found nothing are remembered and skipped in the scan, but that miss was a real block lost by the far view during the approach — the memory hid it for good | When a block seen once is lost during the approach, walk to where it was last seen and look in the observe pose. If a scan finds nothing, add the candidates near miss spots back |
+| 121 | After dropping rf2o, in some sims the heading drifts steadily at −0.09°/s (−144° in 27 min) | `imu_lowpass_node` took the gyro bias only when "the last 100 samples lie within 0.004 rad/s on **all axes**", and in that sim only the x axis kept wobbling with a 0.025 rad/s spread while standing, so the bias was never taken. With rf2o fused this was partly hidden | Take the bias per axis — z is taken right after start, drift under 1.5° in 3 min |
+| 122 | The arm camera sometimes returns a one-colour image (218) with all depth −inf — a block in front is "not there", the tower blob is never seen from a diagonal | The sensor sat at the `depth_cam_link` origin, which is **inside** the housing; the mesh sticks out 5.8 mm in front. When the camera's world yaw was 45°±9° (the four diagonals, about 20 % of headings) the front plate was drawn and blocked the view. Not reproduced by a static camera at the same pose, a minimal world, or with shadows off — it is the robot's own mesh | Add a `depth_cam_lens` link just outside the front plate (+7 mm) and mount the sensor there. Image geometry uses that frame too (`block_finder.CAMERA_FRAME`) |
+| 123 | A block that was "placed" stays stuck to the hand and blocks the camera while looking for the next one | Only one block's (jenga_7) detach never got from the ROS → GZ bridge to the plugin — the plugin still believed it attached (a re-attach was ignored as "already attached") and the gripper was open. One detach sent straight to GZ (`ign topic -p`) dropped it. Other blocks and other times the bridge delivered fine | After the ROS messages, send attach/detach once more straight to GZ (0.9 s; the plugin ignores duplicates) — `arm_pick_node.attach` |
 
 ---
 
@@ -742,4 +771,6 @@ Facts confirmed by opening the official URDF.
 
 - [Setup guide](SETUP.md) — container basics
 - [05-simulation](../../../4-메모/05-simulation.md) — why these simulators
-- [ws/src/rospider_sim](../../../../ws/src/rospider_sim/README.md) — our simulation package
+- [QUICKSTART.md](../../../../QUICKSTART.md) — quick start
+- [ws/src/README.md](../../../../ws/src/README.md) — our packages and their interfaces
+- [ws/src/rospider_sim](../../../../ws/src/rospider_sim/README.md) — MuJoCo tools (on hold)
