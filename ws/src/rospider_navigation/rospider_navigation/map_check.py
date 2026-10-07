@@ -4,11 +4,21 @@
 지도 원점은 SLAM을 시작한 로봇 자리다. 로봇이 월드 원점(yaw 0)에서 지도를
 시작했다고 본다 (실험-0011의 지도는 모두 그렇다).
 
-    python3 map_check.py maps/room.yaml worlds/rospider_room.sdf
-    python3 map_check.py --selftest
+    ros2 run rospider_navigation map_check maps/room.yaml \
+        worlds/rospider_room.sdf
+    ros2 run rospider_navigation map_check --selftest
 
 출력: 점유 칸이 참값 표면에서 떨어진 거리 분포, 10 cm 밖(유령) 비율,
 상자마다 방 안쪽을 향한 면을 지도가 덮는 비율.
+
+정밀도·재현율 (회전된 벽·여러 링크 월드, 공개 지도와 비교):
+
+    map_check 우리.yaml --world worlds/rospider_tb3_house.sdf [--start x y yaw]
+    map_check 우리.yaml --reference aws_map.yaml [--start x y yaw]
+
+정답은 월드 충돌 상자·원기둥을 라이다 높이(SLICE_Z)에서 자른 외곽선, 또는 공개
+지도의 점유 칸이다. `--start`는 SLAM을 시작한 로봇의 월드 자세 (지도 원점).
+정밀도 = 우리 점유 칸 중 정답 10 cm 안 비율, 재현율 = 정답 중 우리 칸 10 cm 안 비율.
 """
 import math
 import sys
@@ -23,6 +33,8 @@ TOLERANCE: Final[float] = 0.10  # m, 이 밖의 점유 칸은 유령으로 센�
 FACE_STEP: Final[float] = 0.02  # m, 덮음을 볼 때 면을 뽑는 간격
 BINS: Final = (0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 99.0)
 MIN_HEIGHT: Final[float] = 0.2  # m, 이보다 낮은 상자는 라이다가 못 본다
+# 라이다 높이 (월드 z). 서 있을 때 base_footprint −0.05 + lidar_frame 0.151 (TF점검)
+SLICE_Z: Final[float] = 0.10
 
 Box = tuple[str, float, float, float, float]  # 이름, 중심 x, y, 크기 x, y
 
@@ -99,6 +111,110 @@ def report(map_yaml: str, sdf_path: str) -> None:
 	print('면 덮음: ' + ', '.join(covers))
 
 
+def _rotation(roll: float, pitch: float, yaw: float) -> np.ndarray:
+	cr, sr = math.cos(roll), math.sin(roll)
+	cp, sp = math.cos(pitch), math.sin(pitch)
+	cy, sy = math.cos(yaw), math.sin(yaw)
+	return np.array([
+		[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+		[sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+		[-sp, cp * sr, cp * cr],
+	])
+
+
+def _pose(element: ET.Element) -> np.ndarray:
+	values = [float(v) for v in (element.findtext('pose') or '0 0 0 0 0 0')
+		.split()]
+	values += [0.0] * (6 - len(values))
+	matrix = np.eye(4)
+	matrix[:3, :3] = _rotation(*values[3:])
+	matrix[:3, 3] = values[:3]
+	return matrix
+
+
+def outline_points(sdf_path: str) -> np.ndarray:
+	"""정적 모델 충돌 상자·원기둥 중 라이다 높이를 지나는 것의 외곽선 점 (N×2).
+
+	요만 돈 도형만 정확하다 (우리 월드는 요뿐이다).
+	"""
+	points = []
+	for model in ET.parse(sdf_path).getroot().iter('model'):
+		if model.findtext('static', '').strip() not in ('true', '1'):
+			continue
+		model_frame = _pose(model)
+		for link in model.iter('link'):
+			link_frame = model_frame @ _pose(link)
+			for collision in link.iter('collision'):
+				frame = link_frame @ _pose(collision)
+				shape = collision.find('geometry')[0]
+				if shape.tag == 'box':
+					size = shape.findtext('size').split()
+					sx, sy, sz = (float(v) for v in size)
+					corners = [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]
+					local = []
+					for (ax, ay), (bx, by) in zip(corners, corners[1:]):
+						steps = max(2, int(math.hypot(
+							(bx - ax) * sx / 2, (by - ay) * sy / 2
+						) / FACE_STEP))
+						for s in np.linspace(0, 1, steps, endpoint=False):
+							local.append((
+								(ax + (bx - ax) * s) * sx / 2,
+								(ay + (by - ay) * s) * sy / 2
+							))
+				elif shape.tag == 'cylinder':
+					radius = float(shape.findtext('radius'))
+					sz = float(shape.findtext('length'))
+					angles = np.linspace(0, 2 * math.pi, max(
+						8, int(2 * math.pi * radius / FACE_STEP)
+					), endpoint=False)
+					local = [(radius * math.cos(a), radius * math.sin(a))
+						for a in angles]
+				else:
+					continue
+				z = frame[2, 3]
+				if not z - sz / 2 <= SLICE_Z <= z + sz / 2:
+					continue
+				for lx, ly in local:
+					world = frame @ np.array([lx, ly, 0.0, 1.0])
+					points.append(world[:2])
+	return np.array(points).reshape(-1, 2)
+
+
+def to_world(
+	x: np.ndarray, y: np.ndarray, start: tuple[float, float, float]
+) -> np.ndarray:
+	"""지도 틀(시작 자세 원점) 점 → 월드 틀 (N×2)."""
+	sx, sy, yaw = start
+	c, s = math.cos(yaw), math.sin(yaw)
+	return np.stack([sx + c * x - s * y, sy + s * x + c * y], axis=1)
+
+
+def precision_recall(
+	ours: np.ndarray, reference: np.ndarray
+) -> tuple[float, float]:
+	"""(정밀도, 재현율) — 서로 TOLERANCE 안에 있는 점 비율."""
+	from scipy.spatial import cKDTree
+	if len(ours) == 0 or len(reference) == 0:
+		return 0.0, 0.0
+	near_ref = cKDTree(reference).query(ours)[0] <= TOLERANCE
+	near_ours = cKDTree(ours).query(reference)[0] <= TOLERANCE
+	return float(near_ref.mean()), float(near_ours.mean())
+
+
+def score(
+	map_yaml: str, reference: np.ndarray, start: tuple[float, float, float]
+) -> tuple[float, float]:
+	"""우리 지도 대 정답 점 — 출력하고 (정밀도, 재현율)을 돌려준다."""
+	ours = to_world(*occupied(map_yaml), start)
+	precision, recall = precision_recall(ours, reference)
+	print(
+		f'우리 점유 칸 {len(ours)}, 정답 점 {len(reference)}: '
+		f'정밀도 {precision * 100:.1f}%, 재현율 {recall * 100:.1f}% '
+		f'({TOLERANCE * 100:.0f} cm 안)'
+	)
+	return precision, recall
+
+
 def selftest() -> None:
 	"""거리·덮음 계산."""
 	box = ('wall', 1.0, 0.0, 0.1, 2.0)
@@ -111,6 +227,21 @@ def selftest() -> None:
 	ys = np.linspace(-1.0, 1.0, 100)
 	assert face_cover(box, xs, ys) > 0.99
 	assert face_cover(box, xs[:50], ys[:50]) < 0.6
+	# 외곽선: 요 90° 돈 1×0.2 상자 → x 폭 0.2, y 폭 1
+	import tempfile
+	with tempfile.NamedTemporaryFile('w', suffix='.sdf', delete=False) as f:
+		f.write(
+			'<sdf><world><model name="w"><static>true</static>'
+			'<pose>2 0 0 0 0 1.5708</pose><link name="l"><collision name="c">'
+			'<pose>0 0 0.5 0 0 0</pose><geometry><box><size>1 0.2 1</size>'
+			'</box></geometry></collision></link></model></world></sdf>'
+		)
+	points = outline_points(f.name)
+	assert np.allclose(points[:, 0].min(), 1.9, atol=1e-3)
+	assert np.allclose(points[:, 1].max(), 0.5, atol=1e-3)
+	moved = to_world(np.array([1.0]), np.array([0.0]), (1.0, 2.0, math.pi / 2))
+	assert np.allclose(moved, [[1.0, 3.0]])
+	assert precision_recall(points, points) == (1.0, 1.0)
 	print('selftest OK')
 
 
@@ -119,10 +250,26 @@ def main() -> int:
 	if sys.argv[1:] == ['--selftest']:
 		selftest()
 		return 0
-	if len(sys.argv) != 3:
-		print(__doc__)
-		return 2
-	report(sys.argv[1], sys.argv[2])
+	if len(sys.argv) == 3 and not sys.argv[2].startswith('--'):
+		report(sys.argv[1], sys.argv[2])
+		return 0
+	import argparse
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument('map_yaml')
+	parser.add_argument('--world', help='정답: 월드 SDF 외곽선')
+	parser.add_argument('--reference', help='정답: 공개 지도 yaml (점유 칸)')
+	parser.add_argument(
+		'--start', type=float, nargs=3, default=(0.0, 0.0, 0.0),
+		metavar=('X', 'Y', 'YAW'), help='SLAM을 시작한 로봇 월드 자세'
+	)
+	args = parser.parse_args()
+	if bool(args.world) == bool(args.reference):
+		parser.error('--world와 --reference 중 하나만')
+	if args.world:
+		reference = outline_points(args.world)
+	else:
+		reference = np.stack(occupied(args.reference), axis=1)
+	score(args.map_yaml, reference, tuple(args.start))
 	return 0
 
 

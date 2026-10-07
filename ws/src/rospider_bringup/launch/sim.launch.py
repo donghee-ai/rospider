@@ -15,6 +15,7 @@
     rviz:=true|false        RViz
     map:=<yaml>             mode:=nav일 때 지도
                             (기본: rospider_navigation maps/room.yaml)
+    x:= y:= yaw:=           스폰 자리 (Gazebo, 기본 0). tb3_house는 x:=-2.0 y:=-1.0
 
 보행 IK 서버(`rospider-ik` 컨테이너, `docker compose up -d ik`)가 떠 있어야 걷는다.
 """
@@ -65,7 +66,8 @@ def setup(context: LaunchContext) -> list:
 	if backend == 'gazebo':
 		actions.append(include(
 			'rospider_gazebo', 'gazebo.launch.py',
-			world=world_path(get('world')), gui=get('gui')
+			world=world_path(get('world')), gui=get('gui'),
+			x=get('x'), y=get('y'), yaw=get('yaw')
 		))
 	elif backend == 'isaac':
 		actions.append(include('rospider_isaac', 'isaac_control.launch.py'))
@@ -112,5 +114,9 @@ def generate_launch_description() -> LaunchDescription:
 		DeclareLaunchArgument('gui', default_value='false'),
 		DeclareLaunchArgument('rviz', default_value='false'),
 		DeclareLaunchArgument('map', default_value=default_map),
+		# 스폰 자리 (Gazebo). odom·SLAM 지도 원점이 여기다
+		DeclareLaunchArgument('x', default_value='0.0'),
+		DeclareLaunchArgument('y', default_value='0.0'),
+		DeclareLaunchArgument('yaw', default_value='0.0'),
 		OpaqueFunction(function=setup),
 	])
