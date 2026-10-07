@@ -43,7 +43,7 @@ class TeleopWasdNode(Node):
 
 	def __init__(self) -> None:
 		super().__init__(NODE_NAME)
-		self.declare_parameter('linear_speed', 0.04)  # m/s (공식 궤적 약 50 mm/s)
+		self.declare_parameter('linear_speed', 0.027)  # m/s (약 50 mm/s)
 		self.declare_parameter('angular_speed', 0.5)  # rad/s
 		self._linear = self.get_parameter('linear_speed').value
 		self._angular = self.get_parameter('angular_speed').value

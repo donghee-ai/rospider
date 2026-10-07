@@ -22,7 +22,7 @@ from typing import Final
 
 import yaml
 
-SPEED: Final[float] = 0.04  # m/s (공식 궤적 약 50 mm/s, 실험-0016)
+SPEED: Final[float] = 0.027  # m/s (공식 궤적 약 50 mm/s, 실험-0016)
 TURN_SPEED: Final[float] = 0.25  # rad/s
 HEADING_GAIN: Final[float] = 1.2
 TURN_FIRST: Final[float] = 0.5  # rad, 이보다 틀어져 있으면 먼저 돈다

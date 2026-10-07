@@ -154,6 +154,7 @@ related: [doc-rules, index-root]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- 걷기 명령 0.04 → **0.027 m/s** (≈ 50 mm/s, 공시 30~50): 제어기를 열린 루프로 바꾼 뒤 Gazebo에서 몸이 명령의 약 1.9배로 걷는다 (0.04에 75 mm/s). `scatter_task` SPEED 0.027·미세 0.013, `teleop_wasd_node`, `terrain_test`, `odom_check`, `route_drive`, Nav2 최고 속도 (실험-0016)
 - `check_style.py`에 AST 검사 (회의 8, 규칙.md 3부): 모듈·클래스 수준 공개 함수의 docstring, 인자·반환 타입 힌트(`noqa: ANN` 제외), `bool` 인자 `is_`·`has_` 접두. 위반 11곳 고침 (`move_arm(is_folded)`, `scatter_task`의 `is_truth`·`is_sideways`·`is_stop_at_lead`·`is_holding` 등)
 - 실행 가이드(SIMULATION·COMMANDS·SETUP, ko/en)를 새 패키지·`rospider_bringup sim.launch.py`·`contract_check`·Isaac 백엔드 절차로. MuJoCo 절은 보류 표시, ADR은 링크 대신 글로 (로컬 결정기록)
 - Isaac 백엔드를 Gazebo와 같은 계약으로 (회의 4): 시뮬 URDF → USD, `topic_based_ros2_control` + 같은 제어기, RGB-D 카메라(640×400, 73.8°, 12 Hz), 라이다 500빔, `/sim/*` 참값·순간이동·파지 보조(`isaac_services_node` 중계), 월드 SDF 상자. `contract_check` 20/20 (시뮬 시각 판정으로 바꿈). JTC `open_loop_control: true`(두 백엔드), 질량 0 링크 1e-4 kg (팔 처짐 원인, 이슈-0005), Isaac 다리 오도메트리 배율 `gait_isaac.yaml` (실험-0017)

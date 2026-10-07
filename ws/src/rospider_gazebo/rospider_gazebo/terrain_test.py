@@ -246,7 +246,7 @@ def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument('lanes', nargs='*', help='줄 이름 (없으면 전부)')
 	parser.add_argument(
-		'--speed', type=float, default=0.04, help='cmd_vel [m/s]'
+		'--speed', type=float, default=0.027, help='cmd_vel [m/s]'
 	)
 	parser.add_argument(
 		'--seconds', type=float, default=40.0, help='시뮬 시간 [s]'

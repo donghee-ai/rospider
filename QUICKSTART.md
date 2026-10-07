@@ -37,7 +37,7 @@ ros2 launch rospider_bringup sim.launch.py gui:=true      # Gazebo 방 + 보행 
 
 ```bash
 ros2 run rospider_bringup contract_check --wait 60         # 백엔드 계약 20개 PASS를 본다
-ros2 run rospider_locomotion teleop_wasd_node              # WASD로 걷기 (0.04 m/s ≈ 50 mm/s)
+ros2 run rospider_locomotion teleop_wasd_node              # WASD로 걷기 (0.027 m/s ≈ 50 mm/s)
 ```
 
 | 해 보기 | 명령 |
