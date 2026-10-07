@@ -139,6 +139,50 @@
       </link>
     </model>
     <!-- 바닥 네모: 젠가를 쌓을 자리 (그림만, 충돌 없음). 로봇 어깨 앞 0.12 m -->
+    <!-- 카메라 캘리브레이션 체커보드: 칸 9×7(안쪽 모서리 8×6), 칸 30 mm, 판 법선 +x.
+         평소엔 구석 3 m 위에 둔다 (라이다·작업 카메라에 안 보이게). 그림자를 끄고 흰 면은
+         스스로 빛나게 한다 — 얇은 판에 진 자기 그림자 줄무늬 때문에 모서리를 못 찾았다. rospider_perception camera_calibration_check가
+         카메라 앞으로 옮겨 가며 찍는다 -->
+    <model name="checkerboard">
+      <static>true</static>
+      <pose>-3.5 3.5 3.0 0 0 0</pose>
+      <link name="link">
+        <visual name="white"><pose>-0.001 0 0 0 0 0</pose><geometry><box><size>0.002 0.330 0.270</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><emissive>0.7 0.7 0.7 1</emissive></material></visual>
+        <visual name="b0_0"><pose>0.0005 -0.1200 -0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b0_2"><pose>0.0005 -0.0600 -0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b0_4"><pose>0.0005 0.0000 -0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b0_6"><pose>0.0005 0.0600 -0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b0_8"><pose>0.0005 0.1200 -0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b1_1"><pose>0.0005 -0.0900 -0.0600 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b1_3"><pose>0.0005 -0.0300 -0.0600 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b1_5"><pose>0.0005 0.0300 -0.0600 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b1_7"><pose>0.0005 0.0900 -0.0600 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b2_0"><pose>0.0005 -0.1200 -0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b2_2"><pose>0.0005 -0.0600 -0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b2_4"><pose>0.0005 0.0000 -0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b2_6"><pose>0.0005 0.0600 -0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b2_8"><pose>0.0005 0.1200 -0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b3_1"><pose>0.0005 -0.0900 0.0000 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b3_3"><pose>0.0005 -0.0300 0.0000 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b3_5"><pose>0.0005 0.0300 0.0000 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b3_7"><pose>0.0005 0.0900 0.0000 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b4_0"><pose>0.0005 -0.1200 0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b4_2"><pose>0.0005 -0.0600 0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b4_4"><pose>0.0005 0.0000 0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b4_6"><pose>0.0005 0.0600 0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b4_8"><pose>0.0005 0.1200 0.0300 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b5_1"><pose>0.0005 -0.0900 0.0600 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b5_3"><pose>0.0005 -0.0300 0.0600 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b5_5"><pose>0.0005 0.0300 0.0600 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b5_7"><pose>0.0005 0.0900 0.0600 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b6_0"><pose>0.0005 -0.1200 0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b6_2"><pose>0.0005 -0.0600 0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b6_4"><pose>0.0005 0.0000 0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b6_6"><pose>0.0005 0.0600 0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+        <visual name="b6_8"><pose>0.0005 0.1200 0.0900 0 0 0</pose><geometry><box><size>0.001 0.03 0.03</size></box></geometry><cast_shadows>false</cast_shadows><material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material></visual>
+      </link>
+    </model>
+
     <model name="stack_square">
       <static>true</static>
       <pose>0.185 0 0 0 0 0</pose>

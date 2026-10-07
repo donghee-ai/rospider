@@ -24,6 +24,7 @@ related: [doc-rules, index-root]
 ## [Unreleased]
 
 ### Added
+- 카메라 캘리브레이션 점검 `rospider_perception camera_calibration_check` (회의 4-7): 방 월드에 체커보드(8×6, 30 mm, 평소 3 m 위)를 두고 `/sim/set_model_pose`로 카메라 앞 30자세 → OpenCV `findChessboardCornersSB`·`calibrateCamera`. fx 426.0 대 camera_info 426.2 (0.07%), RMS 0.108 px. 실기체 `cameracalibrator` 절차 기록. `sim_client.set_pose`에 방향(쿼터니언) 인자 (실험-0019)
 - `rospider_moveit_config` (회의 4-5): 공식 MoveIt 설정을 고침 — KDL(trac_ik 없음), 팔 제어기만(leg_controller 정의 없음, 그리퍼는 mimic 불일치), 가상 관절 `world_feame` 오타 제거, 시뮬 URDF. `moveit_check.py`: 무작위 관절 목표 10/10, 바닥 집기 3/3(작업 자세 — 기본 자세의 옆 집기는 카메라가 앞발에 닿아 거부) (실험-0019)
 - 빠른 시작 `QUICKSTART.md`(설치 → 한 줄 기동 → 흩뿌린 젠가 → Isaac), 새 패키지 README 8개(인터페이스·파라미터·실행), `ws/src/README.md` 패키지 표를 새 구조로 (회의 2·3)
 - SLAM 시험 월드 둘 (회의 7): `rospider_tb3_house.sdf`(TurtleBot3 House, Apache-2.0 — 메시 가구 4종은 상자로, `tools/import_tb3_house.py`), `rospider_aws_small_house.sdf`(AWS Small House, MIT-0 — 모델은 `tools/fetch_aws_small_house.sh`로 `ws/.gz_cache`에, 공개 지도는 `maps/aws_small_house_reference`). 출처 `worlds/README.md`. 스폰 자리 인자 `x`·`y`·`yaw`, 지도 따기 길 `route_drive`·`routes/tb3_house.yaml`, `map_check --world|--reference` 정밀도·재현율
