@@ -25,6 +25,8 @@ setup(
 			[
 				# {실행이름} = {모듈경로}:{함수명}
 				'block_finder = rospider_perception.block_finder:main',
+				'camera_calibration_check ='
+				' rospider_perception.camera_calibration_check:main',
 			],
 	},
 )

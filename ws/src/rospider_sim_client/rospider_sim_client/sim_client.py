@@ -118,15 +118,23 @@ def _call(key: str, request):  # noqa: ANN001, ANN202 — 서비스 요청·응�
 
 
 def set_pose(
-	name: str, position: tuple[float, float, float], yaw: float = 0.0
+	name: str,
+	position: tuple[float, float, float],
+	yaw: float = 0.0,
+	orientation: tuple[float, float, float, float] | None = None,
 ) -> None:
-	"""모델을 월드 자세로 순간이동한다 (시험 배치용). 실패하면 RuntimeError."""
+	"""모델을 월드 자세로 순간이동한다 (시험 배치용). 실패하면 RuntimeError.
+
+	orientation (x, y, z, w)을 주면 yaw 대신 그 방향으로 (기울인 체커보드 등).
+	"""
 	request = SetModelPose.Request()
 	request.name = name
 	pose = Pose()
 	pose.position.x, pose.position.y, pose.position.z = position
-	pose.orientation.z = math.sin(yaw / 2)
-	pose.orientation.w = math.cos(yaw / 2)
+	if orientation is None:
+		orientation = (0.0, 0.0, math.sin(yaw / 2), math.cos(yaw / 2))
+	q = pose.orientation
+	q.x, q.y, q.z, q.w = orientation
 	request.pose = pose
 	response = _call('set_pose', request)
 	if not response.success:

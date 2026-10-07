@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-07
 tags: [ros2, package, moveit, arm]
-related: [index-packages, pkg-manipulation, pkg-sim-description]
+related: [index-packages, pkg-manipulation, pkg-sim-description, exp-0019]
 ---
 
 # rospider_moveit_config
