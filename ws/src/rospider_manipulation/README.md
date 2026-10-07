@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-07
 tags: [ros2, package]
-related: [index-packages, pkg-sim-client, pkg-task, exp-0004, exp-0008, pkg-sim, exp-0019]
+related: [index-packages, pkg-sim-client, pkg-task, exp-0004, exp-0008, pkg-sim, exp-0019, exp-0020]
 ---
 
 # rospider_manipulation

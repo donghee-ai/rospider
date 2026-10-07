@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-07
 tags: [ros2, package, interfaces]
-related: [index-packages, pkg-sim-client, pkg-gazebo, pkg-isaac]
+related: [index-packages, pkg-sim-client, pkg-gazebo, pkg-isaac, exp-0020]
 ---
 
 # rospider_interfaces

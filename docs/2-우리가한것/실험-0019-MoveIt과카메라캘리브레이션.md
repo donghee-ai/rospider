@@ -5,7 +5,7 @@ type: reference
 status: active
 updated: 2026-10-07
 tags: [experiment, moveit, arm, camera, calibration, gazebo]
-related: [index-ours, pkg-moveit-config, pkg-perception, pkg-manipulation, exp-0004, exp-0009]
+related: [index-ours, pkg-moveit-config, pkg-perception, pkg-manipulation, exp-0004, exp-0009, exp-0020]
 ---
 
 # 실험-0019 팔 MoveIt과 카메라 캘리브레이션

@@ -19,7 +19,9 @@
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-pil</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
-  <exec_depend>rospider_sim</exec_depend>
+  <exec_depend>rospider_sim_client</exec_depend>
+  <exec_depend>rospider_interfaces</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>rospider_perception</exec_depend>
   <exec_depend>rospider_manipulation</exec_depend>
 

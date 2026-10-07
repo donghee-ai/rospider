@@ -1,0 +1,15 @@
+# 팔 카메라로 젠가 블록(또는 탑 자리 빨간 네모)을 찾는다 — rospider_perception block_finder_node
+string MODE_NEAR = near      # 관찰 자세: 앞 0.09~0.34 m, 블록 중심·yaw·층 (find_blocks)
+string MODE_FAR = far        # 둘러보기 자세: 바닥 0.39~2.2 m, 블록 대략 자리 (coarse_blocks)
+string MODE_SQUARE = square  # 탑 자리 빨간 네모 중심·방향 (square_pose)
+string mode
+bool move_arm                # true면 그 모드의 보기 자세로 팔을 옮긴 뒤 찍는다
+# 결과를 낼 틀에서 로봇 자세 x y z roll pitch yaw (z = base_footprint 높이, 바닥 = 0).
+# 빈 배열이면 base_footprint 바로 아래 바닥 틀 (x y yaw 0, z = stand_height −0.048)
+float64[] robot_pose
+float64 expected_yaw         # square일 때 네모 방향 짐작 [rad] (±45° 안에서 찾는다)
+---
+bool success
+string message
+geometry_msgs/Pose2D[] blocks  # x, y [m], theta = 긴 축 yaw [rad]. square면 하나
+int32[] layers                 # near일 때 층 (1부터), 아니면 0

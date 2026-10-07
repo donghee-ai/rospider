@@ -27,6 +27,7 @@ setup(
 				'jenga_task = rospider_task.jenga_task:main',
 				'scatter_task = rospider_task.scatter_task:main',
 				'vision_pick = rospider_task.vision_pick:main',
+				'goal_pick = rospider_task.goal_pick:main',
 			],
 	},
 )
