@@ -1,0 +1,10 @@
+# 든 블록을 놓는다 (arm_pick_node stage=place) — rospider_manipulation pick_server
+geometry_msgs/Point place    # 놓을 블록 중심 (robot_pose와 같은 틀)
+float64 yaw                  # 놓을 긴 축 방향 [rad]
+float64[] robot_pose         # x y z roll pitch yaw (빈 배열 = 바닥 틀 원점)
+string model                 # 시뮬 파지 보조 대상
+---
+bool success
+string message
+---
+string status

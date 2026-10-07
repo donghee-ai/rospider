@@ -25,6 +25,7 @@ setup(
 			[
 				# {실행이름} = {모듈경로}:{함수명}
 				'arm_pick_node = rospider_manipulation.arm_pick_node:main',
+				'pick_server = rospider_manipulation.pick_server:main',
 			],
 	},
 )

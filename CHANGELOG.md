@@ -24,6 +24,7 @@ related: [doc-rules, index-root]
 ## [Unreleased]
 
 ### Added
+- 목표에서 객체 잡기 (회의 4-6): 인터페이스 `FindBlocks.srv`·`Pick.action`·`Place.action`, 서버 `rospider_perception block_finder_node`·`rospider_manipulation pick_server`, 작업 `rospider_task goal_pick`(Nav2 → 찾기 → 집기 → Nav2 → 놓기, 표준 인터페이스만). 띄워 둔 팔 노드를 `rospider_manipulation.arm_runner`로 옮겨 `scatter_task`와 함께 쓴다. 방 월드 3/5 — 통과는 상대 오차 1 mm, 월드 기준 오차 5~30 cm는 AMCL 위치 추정 오차 (실험-0020)
 - 카메라 캘리브레이션 점검 `rospider_perception camera_calibration_check` (회의 4-7): 방 월드에 체커보드(8×6, 30 mm, 평소 3 m 위)를 두고 `/sim/set_model_pose`로 카메라 앞 30자세 → OpenCV `findChessboardCornersSB`·`calibrateCamera`. fx 426.0 대 camera_info 426.2 (0.07%), RMS 0.108 px. 실기체 `cameracalibrator` 절차 기록. `sim_client.set_pose`에 방향(쿼터니언) 인자 (실험-0019)
 - `rospider_moveit_config` (회의 4-5): 공식 MoveIt 설정을 고침 — KDL(trac_ik 없음), 팔 제어기만(leg_controller 정의 없음, 그리퍼는 mimic 불일치), 가상 관절 `world_feame` 오타 제거, 시뮬 URDF. `moveit_check.py`: 무작위 관절 목표 10/10, 바닥 집기 3/3(작업 자세 — 기본 자세의 옆 집기는 카메라가 앞발에 닿아 거부) (실험-0019)
 - 빠른 시작 `QUICKSTART.md`(설치 → 한 줄 기동 → 흩뿌린 젠가 → Isaac), 새 패키지 README 8개(인터페이스·파라미터·실행), `ws/src/README.md` 패키지 표를 새 구조로 (회의 2·3)

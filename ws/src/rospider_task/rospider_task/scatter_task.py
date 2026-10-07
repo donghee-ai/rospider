@@ -39,6 +39,7 @@ from rospider_task.jenga_task import (
 	RELEASE_OPEN, SQUARE_MODEL, TOWER_CENTER, TOWER_YAW, model_poses, plan,
 	set_pose, set_work_stance, to_world, vector
 )
+from rospider_manipulation.arm_runner import arm_node, close_arm, run_arm
 from rospider_sim_client.sim_client import robot_state
 
 # 로봇 자세를 주는 함수 (x, y, z, roll, pitch, yaw). 'truth'면 시뮬 참값(월드),
@@ -784,123 +785,15 @@ def locate(expected: tuple[float, float]) -> tuple[float, float, float] | None:
 	return block.x, block.y, block.yaw
 
 
-class _ArmLog:
-	"""띄워 둔 팔 노드의 로그를 모은다 (단계별 파일로 남긴다)."""
-
-	def __init__(self) -> None:
-		self.lines: list[str] = []
-
-	def _add(self, level: str, message: str) -> None:
-		self.lines.append(f'[{level}] {message}')
-
-	def debug(self, message: str, **_) -> None:
-		self._add('DEBUG', message)
-
-	def info(self, message: str, **_) -> None:
-		self._add('INFO', message)
-
-	def warning(self, message: str, **_) -> None:
-		self._add('WARN', message)
-
-	warn = warning
-
-	def error(self, message: str, **_) -> None:
-		self._add('ERROR', message)
-
-
-_ARM: dict = {}  # 띄워 둔 팔 노드 (node, executor, context, 기본값)
-
-
-def arm_node():
-	"""팔 노드를 한 번 띄워 둔다. 단계마다 `ros2 run`으로 새로 띄우면 프로세스
-	시작·발견·연결 대기·1초 대기가 매번 들었다.
-	"""
-	if _ARM:
-		return _ARM['node']
-	import rclpy
-	from rclpy.context import Context
-	from rclpy.executors import SingleThreadedExecutor
-	from rclpy.parameter import Parameter
-
-	from rospider_manipulation.arm_pick_node import ArmPickNode
-
-	class ArmServer(ArmPickNode):
-		log = _ArmLog()
-
-		def get_logger(self):  # noqa: ANN201 — rclpy 로거 자리
-			return self.log
-
-	context = Context()
-	rclpy.init(context=context)
-	node = ArmServer(
-		context=context,
-		parameter_overrides=[
-			Parameter('use_sim_time', value=True),
-			Parameter('use_odom', value=False),
-		],
-	)
-	executor = SingleThreadedExecutor(context=context)
-	executor.add_node(node)
-	defaults = {
-		name: node.get_parameter(name).value
-		for name in node._parameters  # noqa: SLF001 — 선언된 전부
-	}
-	_ARM.update(node=node, executor=executor, context=context,
-				defaults=defaults)
-	return node
-
-
-def close_arm() -> None:
-	"""띄워 둔 팔 노드를 내린다."""
-	if not _ARM:
-		return
-	_ARM['executor'].shutdown()
-	_ARM['node'].destroy_node()
-	_ARM['context'].try_shutdown()
-	_ARM.clear()
-
-
-def parameter_value(value, default):  # noqa: ANN001, ANN201
-	"""`-p key:=value` 문자열을 선언된 기본값의 형으로 (ros2 run과 같게 YAML)."""
-	import yaml
-
-	value = yaml.safe_load(str(value)) if isinstance(value, str) else value
-	if isinstance(default, float):
-		return float(value)
-	if isinstance(default, list) and default and isinstance(default[0], float):
-		return [float(v) for v in value]
-	return value
-
-
 def arm(arguments: dict) -> bool:
-	"""팔 노드로 한 번 (성공이면 True). 파라미터는 매번 기본값 + 이번 인자 —
-	새로 띄우던 때와 같게 이전 호출 값이 남지 않는다.
-	"""
-	from rclpy.parameter import Parameter
-
+	"""팔 노드로 한 번 (성공이면 True). 띄워 둔 노드는 rospider_manipulation.arm_runner."""
 	forget_look()
 	arguments = {
 		'move_seconds': ARM_MOVE_SECONDS, 'step_pause': ARM_STEP_PAUSE,
 		'push_seconds': ARM_PUSH_SECONDS, 'start_wait': ARM_START_WAIT,
 		**arguments
 	}
-	node = arm_node()
-	values = dict(_ARM['defaults'])
-	for key, value in arguments.items():
-		if key in values and key not in ('use_sim_time', 'use_odom'):
-			values[key] = parameter_value(value, values[key])
-	node.set_parameters([Parameter(k, value=v) for k, v in values.items()])
-	node.load_parameters()
-	node.log.lines.clear()
-	try:
-		ok = node.run(list(values['target']), list(values['place']))
-	except Exception as error:  # noqa: BLE001 — 로그에 남기고 실패로
-		node.log.error(repr(error))
-		ok = False
-	text = '\n'.join(node.log.lines)
-	with open(ARM_LOG.format(stage=values['stage']), 'w',
-				encoding='utf-8') as file:
-		file.write(text + '\n')
+	ok, text = run_arm(arguments, ARM_LOG)
 	if not ok:
 		print(text[-600:])
 	return ok
@@ -1668,11 +1561,6 @@ def check() -> int:
 def selftest() -> None:
 	"""흩뿌리기·경로 계획·팔 파라미터 변환을 본다."""
 	# ros2 run -p 문자열과 같은 값이 되어야 한다 (정수는 선언된 실수로)
-	assert parameter_value('[0.1, 2]', [0.0]) == [0.1, 2.0]
-	assert parameter_value('true', False) is True
-	assert parameter_value(3, 0.0) == 3.0
-	assert parameter_value('pick', '') == 'pick'
-	assert parameter_value('[jenga_1]', ['a']) == ['jenga_1']
 	home = (0.0, 0.0, 0.0)
 	blocks = scatter_positions(3, home)
 	assert len(blocks) == 9
