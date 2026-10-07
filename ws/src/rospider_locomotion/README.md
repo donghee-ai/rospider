@@ -37,9 +37,10 @@ related: [index-packages, exp-0016, exp-0017, pkg-bringup]
 
 | 이름 | 무엇 |
 | --- | --- |
-| `teleop_wasd_node` | WASD → `/cmd_vel` (`linear_speed` 0.027, `angular_speed` 0.5) |
+| `teleop_wasd_node` | WASD → `/cmd_vel` (`linear_speed` 기본은 `config/walk.yaml`, `angular_speed` 0.5) |
 | `tools/ik_server.py` | IK 서버 (`{"legs": …}` → 관절각, `{"cmd_vel": …}` → 공식 궤적 한 주기). compose `ik` 서비스가 띄운다 |
 | `config/gait_rough.yaml` | 험지 (발 45 mm, 주기 2.4 s) — 예전 궤적에서 잰 값 |
+| `config/walk.yaml` | 걷기 기본 속도(직진·회전 명령). 여러 노드·도구가 `rospider_locomotion.walk.walk_speeds()`로 읽는 한 곳 |
 
 ```bash
 ros2 run rospider_locomotion gait_node --ros-args --params-file \

@@ -21,6 +21,8 @@ import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
 
+from rospider_locomotion.walk import walk_speeds
+
 NODE_NAME: Final[str] = 'teleop_wasd_node'
 TOPIC_CMD_VEL: Final[str] = 'cmd_vel'  # ROS 표준 이름 (규칙.md 3부 예외)
 HELP: Final[str] = __doc__
@@ -43,7 +45,7 @@ class TeleopWasdNode(Node):
 
 	def __init__(self) -> None:
 		super().__init__(NODE_NAME)
-		self.declare_parameter('linear_speed', 0.027)  # m/s (약 50 mm/s)
+		self.declare_parameter('linear_speed', walk_speeds()[0])  # m/s
 		self.declare_parameter('angular_speed', 0.5)  # rad/s
 		self._linear = self.get_parameter('linear_speed').value
 		self._angular = self.get_parameter('angular_speed').value
