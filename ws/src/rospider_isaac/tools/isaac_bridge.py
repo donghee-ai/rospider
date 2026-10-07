@@ -314,6 +314,10 @@ def main(argv: list[str] | None = None) -> int:
 		type=pathlib.Path,
 		help='Gazebo 월드(SDF)의 상자 모델들을 함께 넣는다. 두 백엔드가 같은 방을 쓴다'
 	)
+	parser.add_argument(
+		'--spawn', type=float, nargs=3, default=(0.0, 0.0, 0.0),
+		metavar=('X', 'Y', 'YAW'), help='스폰 자리 (Gazebo x·y·yaw 인자와 같다)'
+	)
 	args = parser.parse_args(argv)
 
 	if args.selftest:
@@ -588,7 +592,8 @@ def main(argv: list[str] | None = None) -> int:
 	# 볼록 껍질이 바닥에 박혀 위로 3 m/s로 튕겨 뒤집힌다. Gazebo처럼 0.20 m
 	# 위에서 시작한다 (reset 전이라 USD 자세로 옮긴다)
 	SingleXFormPrim(robot_root.GetPath().pathString).set_world_pose(
-		position=np.array([0.0, 0.0, SPAWN_HEIGHT])
+		position=np.array([args.spawn[0], args.spawn[1], SPAWN_HEIGHT]),
+		orientation=rpy_to_quat(0.0, 0.0, args.spawn[2])
 	)
 	world.reset()
 	for sensor in sensors.values():
