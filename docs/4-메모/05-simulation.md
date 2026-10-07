@@ -3,9 +3,9 @@ id: doc-simulation
 title: 시뮬레이션
 type: design
 status: draft
-updated: 2026-09-18
+updated: 2026-10-07
 tags: [gazebo, mujoco, isaac, urdf]
-related: [doc-hardware, adr-0002, guide-setup-ko]
+related: [doc-hardware, adr-0002, guide-setup-ko, pkg-sim]
 ---
 
 # 05. 시뮬레이션

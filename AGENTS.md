@@ -3,7 +3,7 @@ id: index-agents
 title: AI 에이전트 진입점
 type: index
 status: active
-updated: 2026-10-05
+updated: 2026-10-07
 tags: [agent, navigation, knowledge-graph]
 related: [index-root, doc-rules, index-claude, index-packages, log-changelog]
 ---
@@ -28,7 +28,7 @@ related: [index-root, doc-rules, index-claude, index-packages, log-changelog]
 | `docs/5-막힌것/` | 한 시간 넘게 막혔던 문제와 해결 | 예 |
 | `결정기록/` | 결정 기록 (저장소에 없음, 로컬 보관) | 로컬에서만 |
 | `docker/` | 개발 컨테이너 (Humble + Fortress) | 예 |
-| `ws/src/` | ROS 2 패키지 (`rospider_sim`·`_perception`·`_manipulation`·`_task`) | 예 |
+| `ws/src/` | ROS 2 패키지 12개: 시뮬과 무관한 구조(`_interfaces`·`_locomotion`·`_navigation`·`_perception`·`_manipulation`·`_task`·`_bringup`) + 백엔드(`_gazebo`·`_isaac`, 공통 `_sim_description`·`_sim_client`), 보조 `_sim` ([목록](ws/src/README.md)) | 예 |
 | `CHANGELOG.md` | **원장 (하나뿐)** — 무엇이 언제 들어오고 빠졌나 | 예 |
 
 **공식 자료 재현과 우리 실험을 섞지 않는다.** 강의 자료는 `docs/1-따라하기/`만 쓴다.

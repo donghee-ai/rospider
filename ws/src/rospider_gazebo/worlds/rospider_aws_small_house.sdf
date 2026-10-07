@@ -3,7 +3,7 @@
   AWS RoboMaker Small House를 Fortress로 옮긴 SLAM 시험 월드 (약 19 × 11.5 m).
   만든 도구: rospider_gazebo/tools/import_aws_small_house.py — 손으로 고치지 말고
   다시 만든다. 원본: https://github.com/aws-robotics/aws-robomaker-small-house-world (ros2, MIT-0).
-  천장·바닥 메시는 뺐다 (worlds/LICENSES.md). 머리(물리·플러그인·해·바닥)는
+  천장·바닥 메시는 뺐다 (worlds/README.md). 머리(물리·플러그인·해·바닥)는
   rospider_room.sdf와 같다. 로봇은 원점에서 +x를 본다.
 -->
 <sdf version="1.6">

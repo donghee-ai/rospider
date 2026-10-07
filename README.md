@@ -3,9 +3,9 @@ id: index-root
 title: rospider
 type: index
 status: active
-updated: 2026-10-05
+updated: 2026-10-07
 tags: [project, entry]
-related: [index-agents, index-follow, index-ours, index-facts, index-notes, index-blocked, doc-rules, log-changelog, index-docs]
+related: [doc-quickstart, index-packages, index-agents, index-follow, index-ours, index-facts, index-notes, index-blocked, doc-rules, log-changelog, index-docs]
 ---
 
 # rospider
@@ -35,14 +35,14 @@ Hiwonder ROSpider(6족 보행 로봇 + 6축 팔)의 **공식 자료를 따라하
 
 1. **[docs/3-사실과출처/프로젝트개요](docs/3-사실과출처/프로젝트개요.md)** — 뭘 만드는 프로젝트인지 (5분)
 2. **[docs/3-사실과출처/확인한사실](docs/3-사실과출처/확인한사실.md)** — 지금까지 확인된 것 전부 (15분)
-3. **[docs/2-우리가한것/실행방법/ko/SETUP.md](docs/2-우리가한것/실행방법/ko/SETUP.md)** — 내 PC에서 돌려 보기
+3. **[QUICKSTART.md](QUICKSTART.md)** — 설치 → 한 줄 기동 → 흩뿌린 젠가 (자세히는 [SETUP.md](docs/2-우리가한것/실행방법/ko/SETUP.md))
 
 ## 코드는 어디 있나
 
 | 폴더 | 무엇 |
 | --- | --- |
 | `docker/` | 개발 환경 (Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress로 확정). `./run.sh shell`로 들어간다 |
-| `ws/src/` | 우리가 만든 ROS 2 패키지: `rospider_sim`(시뮬) · `rospider_perception` · `rospider_manipulation` · `rospider_task` |
+| `ws/src/` | 우리가 만든 ROS 2 패키지 12개 — 시뮬과 무관한 구조 + Gazebo·Isaac 백엔드 ([목록](ws/src/README.md)). 한 줄 기동: `ros2 launch rospider_bringup sim.launch.py` |
 | `tools/` | 원격 화면 보기 같은 잡다한 스크립트 |
 
 ## 그 밖에
@@ -51,6 +51,7 @@ Hiwonder ROSpider(6족 보행 로봇 + 6축 팔)의 **공식 자료를 따라하
 | --- | --- |
 | [규칙.md](규칙.md) | 폴더·문서 작성 규칙 |
 | [CHANGELOG.md](CHANGELOG.md) | 원장 (하나뿐) — 무엇이 언제 추가·제거됐나 |
+| [QUICKSTART.md](QUICKSTART.md) | 빠른 시작 (설치 → 기동 → 젠가) |
 | [AGENTS.md](AGENTS.md) | AI 에이전트용 진입점 |
 | [ONBOARDING.md](ONBOARDING.md) | ROS·도커가 처음인 사람용 |
 | `결정기록/` | 왜 그렇게 정했는지 (로컬 전용, 저장소에 없음) |

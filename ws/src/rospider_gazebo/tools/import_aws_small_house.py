@@ -13,7 +13,7 @@
 바닥 메시(우리 바닥 평면과 겹친다)는 뺀다. 지도 정답은 원본 maps/turtlebot3_waffle_pi
 (지도 틀 = 월드 틀) → rospider_navigation/maps/aws_small_house.yaml.
 
-출처·라이선스: worlds/LICENSES.md
+출처·라이선스: worlds/README.md
 """
 import pathlib
 import sys

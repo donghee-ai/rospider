@@ -3,7 +3,7 @@ id: pkg-sim
 title: rospider_sim
 type: package
 status: active
-updated: 2026-10-06
+updated: 2026-10-07
 tags: [simulation, mujoco, calibration]
 related: [index-packages, guide-simulation-ko, guide-simulation-en, doc-simulation, exp-0015, pkg-manipulation, pkg-perception, pkg-task, doc-urdf-changes]
 ---
