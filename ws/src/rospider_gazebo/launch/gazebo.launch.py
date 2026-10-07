@@ -19,6 +19,7 @@
 - 브리지가 YAML 설정 파일을 못 읽는다. 토픽을 인자로 나열한다 (아래 *_bridge)
 """
 import os
+import pathlib
 from typing import Final
 
 from ament_index_python.packages import (
@@ -26,7 +27,8 @@ from ament_index_python.packages import (
 )
 from launch import LaunchDescription
 from launch.actions import (
-	DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
+	AppendEnvironmentVariable, DeclareLaunchArgument, ExecuteProcess,
+	IncludeLaunchDescription,
 	RegisterEventHandler, TimerAction
 )
 from launch.conditions import IfCondition, UnlessCondition
@@ -74,6 +76,8 @@ def generate_launch_description() -> LaunchDescription:
 	verbosity = LaunchConfiguration('verbosity')
 	gui = LaunchConfiguration('gui')
 	spawn_z = LaunchConfiguration('z')
+	spawn_x, spawn_y = LaunchConfiguration('x'), LaunchConfiguration('y')
+	spawn_yaw = LaunchConfiguration('yaw')
 
 	# 충돌 메시를 줄이고 질량·서보 한계를 덮어쓴 시뮬 URDF를 넘긴다. 원본 메시(삼각형
 	# 104만)를 그대로 쓰면 물리 솔버가 갈려서 실시간의 0.03%까지 떨어진다 (이슈-0001)
@@ -122,7 +126,8 @@ def generate_launch_description() -> LaunchDescription:
 		executable='create',
 		output='screen',
 		arguments=[
-			'-topic', 'robot_description', '-name', 'rospider', '-z', spawn_z
+			'-topic', 'robot_description', '-name', 'rospider', '-x', spawn_x,
+			'-y', spawn_y, '-z', spawn_z, '-Y', spawn_yaw
 		],
 	)
 
@@ -266,11 +271,23 @@ def generate_launch_description() -> LaunchDescription:
 		condition=IfCondition(LaunchConfiguration('controllers'))
 	)
 
+	# 받아 둔 외부 월드 모델 (tools/fetch_aws_small_house.sh → ws/.gz_cache, git 밖)
+	workspace = pathlib.Path(get_package_share_directory('rospider_gazebo'))
+	aws_models = (
+		workspace.parents[3] / '.gz_cache' / 'aws-robomaker-small-house-world' /
+		'models'
+	)
 	return LaunchDescription(
 		[
+			AppendEnvironmentVariable(
+				'IGN_GAZEBO_RESOURCE_PATH', str(aws_models)
+			),
 			DeclareLaunchArgument('world', default_value=default_world),
 			DeclareLaunchArgument('gui', default_value='true'),
+			DeclareLaunchArgument('x', default_value='0.0'),
+			DeclareLaunchArgument('y', default_value='0.0'),
 			DeclareLaunchArgument('z', default_value='0.20'),
+			DeclareLaunchArgument('yaw', default_value='0.0'),
 			DeclareLaunchArgument('verbosity', default_value='1'),
 			DeclareLaunchArgument(
 				'controllers',

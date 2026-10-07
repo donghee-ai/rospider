@@ -25,6 +25,7 @@ setup(
 		(share('launch'), glob('launch/*.launch.py')),
 		(share('config'), glob('config/*.yaml')),
 		(share('maps'), glob('maps/*')),
+		(share('routes'), glob('routes/*.yaml')),
 		(share('rviz'), glob('rviz/*.rviz')),
 	],
 	install_requires=['setuptools'],
@@ -42,6 +43,7 @@ setup(
 				# {실행이름} = {모듈경로}:{함수명}
 				'odom_check = rospider_navigation.odom_check:main',
 				'map_check = rospider_navigation.map_check:main',
+				'route_drive = rospider_navigation.route_drive:main',
 			],
 	},
 )
