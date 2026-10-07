@@ -1,0 +1,7 @@
+# Isaac 백엔드용 — gait.yaml 뒤에 겹쳐 쓴다 (rospider_bringup sim.launch.py backend:=isaac가 자동으로).
+# 같은 공식 궤적에 Isaac(PhysX)은 Gazebo(DART)보다 덜 미끄러진다: 명령 0.04에 앞 60.5,
+# 옆 52.1 mm/s (Gazebo 49.7, 약 43), 이론은 80 mm/s (실험-0017). 실기체 값은 모른다 — 다시 잰다
+gait_node:
+  ros__parameters:
+    odom_scale_x: 0.76
+    odom_scale_y: 0.65

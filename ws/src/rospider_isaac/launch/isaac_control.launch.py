@@ -24,6 +24,7 @@ CONTROLLERS = (
 	'gripper_controller'
 )
 SPAWN_DELAY = 3.0  # s, controller_manager가 하드웨어를 올린 뒤
+UPDATE_RATE = 100  # Hz
 
 
 def generate_launch_description() -> LaunchDescription:
@@ -51,10 +52,19 @@ def generate_launch_description() -> LaunchDescription:
 		package='controller_manager',
 		executable='ros2_control_node',
 		output='screen',
-		parameters=[{
+		# 제어 주기는 Gazebo(물리 250 Hz에 맞춘 250)보다 낮춘다 — Isaac 물리
+		# 200 Hz, 실시간 계수 1 아래
+		parameters=[controllers, {
 			'robot_description': robot_description,
-			'use_sim_time': True
-		}, controllers],
+			'use_sim_time': True,
+			'update_rate': UPDATE_RATE
+		}],
+	)
+	services = Node(
+		package='rospider_isaac',
+		executable='isaac_services_node',
+		output='screen',
+		parameters=[{'use_sim_time': True}],
 	)
 	spawners = [
 		Node(
@@ -65,5 +75,8 @@ def generate_launch_description() -> LaunchDescription:
 		) for name in CONTROLLERS
 	]
 	return LaunchDescription(
-		[rsp, control, TimerAction(period=SPAWN_DELAY, actions=spawners)]
+		[
+			rsp, control, services,
+			TimerAction(period=SPAWN_DELAY, actions=spawners)
+		]
 	)

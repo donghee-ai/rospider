@@ -19,11 +19,10 @@ from nav_msgs.msg import Odometry
 
 from rospider_interfaces.msg import ModelPoses
 from rospider_interfaces.srv import GraspAssist, SetModelPose
+from rospider_sim_client.contract import (
+	SERVICE_GRASP, SERVICE_SET_POSE, TOPIC_GROUND_TRUTH, TOPIC_MODEL_POSES
+)
 
-TOPIC_GROUND_TRUTH: Final[str] = '/sim/ground_truth'
-TOPIC_MODEL_POSES: Final[str] = '/sim/model_poses'
-SERVICE_SET_POSE: Final[str] = '/sim/set_model_pose'
-SERVICE_GRASP: Final[str] = '/sim/grasp_assist'
 TIMEOUT: Final[float] = 20.0  # s (시뮬이 느릴 때도 기다린다)
 
 State = tuple[float, float, float, float, float, float]

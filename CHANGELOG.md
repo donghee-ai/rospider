@@ -143,6 +143,7 @@ related: [doc-rules]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- Isaac 백엔드를 Gazebo와 같은 계약으로 (회의 4): 시뮬 URDF → USD, `topic_based_ros2_control` + 같은 제어기, RGB-D 카메라(640×400, 73.8°, 12 Hz), 라이다 500빔, `/sim/*` 참값·순간이동·파지 보조(`isaac_services_node` 중계), 월드 SDF 상자. `contract_check` 20/20 (시뮬 시각 판정으로 바꿈). JTC `open_loop_control: true`(두 백엔드), 질량 0 링크 1e-4 kg (팔 처짐 원인, 이슈-0005), Isaac 다리 오도메트리 배율 `gait_isaac.yaml` (실험-0017)
 - 보행 궤적을 공식 `CmdVelGenerator`(`move.py`)로 (회의 4-1·4-4): IK 서버 `cmd_vel` 요청, `gait_node trajectory: official`(기본), 명령을 공식 한계 0.12/0.10/0.6으로 자름. 예전 자체 궤적(보폭 700 mm/(m/s), 주기 1.6 s)이 시뮬마다 속도가 10배 다르던 원인. 몸은 명령의 1.25배(앞뒤)·1.07배(옆)로 걷는다 — 다리 오도메트리 배율 0.63·0.53(작업 자세 0.65·0.47), 작업·조종 걷기 명령 0.04 m/s(≈50 mm/s, 공시 30~50) (실험-0016)
 - 패키지 세분화 (회의 3, ADR-0007): `rospider_sim`을 `rospider_sim_description`(래퍼 xacro·시뮬 URDF)·`rospider_gazebo`·`rospider_isaac`·`rospider_locomotion`·`rospider_navigation`으로 나누고, `rospider_interfaces`(SetModelPose·GraspAssist·ModelPoses)·`rospider_sim_client`·`rospider_bringup`(`sim.launch.py backend:=gazebo|isaac`, `contract_check`)을 새로. 작업 코드는 `ign`을 부르지 않고 백엔드 계약(`/sim/*` 토픽·서비스)만 쓴다. Isaac 쪽은 `topic_based_ros2_control` launch까지 (브리지는 아직). IK 서버를 docker compose `ik` 서비스로
 - 개발 구조를 ROS 2 Humble + Gazebo Fortress 기반으로 확정: 작업·인식·팔 코드를 `rospider_sim/tools`(ROS 노드 아님)에서 기능별 패키지로 옮김 (`git mv`). 명령이 `python3 tools/scatter_task.py` → `ros2 run rospider_task scatter_task`로 바뀜

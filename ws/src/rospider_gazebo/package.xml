@@ -11,6 +11,7 @@
 
   <exec_depend>rospider_sim_description</exec_depend>
   <exec_depend>rospider_interfaces</exec_depend>
+  <exec_depend>rospider_sim_client</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>
   <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>ign_ros2_control</exec_depend>

@@ -1,7 +1,7 @@
 # 시뮬 로봇이 처음 서 있는 자세 (rad). 래퍼 xacro의 ros2_control 시작값이다.
 # 공식 기본 자세는 발끝 좌표(mm)로만 정의돼 있어(관절각은 비공개 kinematics.so IK가 냄) 직접 찾았다:
 # 격자 탐색에서 몸통 높이 0.064 m에 잔여 속도 0으로 섰다 (공식 기본 높이 70 mm). MuJoCo 도구도 같은 값을 쓴다
-# (rospider_sim/config/mujoco.yaml — 바꾸면 둘 다)
+# (rospider_sim/config/mujoco.yaml — 바꾸면 둘 다). Isaac 브리지·점검도 이 파일을 읽는다
 stance:
   coxa: 0.0
   femur: -0.9

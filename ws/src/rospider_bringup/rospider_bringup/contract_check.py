@@ -5,7 +5,8 @@
     ros2 run rospider_bringup contract_check --wait 120  # 다 맞을 때까지 (최대 120 s)
 
 작업 코드는 시뮬레이터를 모르고 이 계약만 쓴다. 두 백엔드에서 같은 결과가 나와야 한다.
-주기는 시뮬 시각이 아니라 벽시계로 잰다 (실시간 계수가 낮으면 같이 낮아진다).
+주기는 **시뮬 시각** 기준으로 판정한다: 벽시계로 센 주기를 같은 구간의 실시간
+계수(/clock 증가 ÷ 벽시계)로 나눈다. Isaac처럼 실시간보다 느린 백엔드도 같은 잣대로 본다.
 """
 import argparse
 import sys
@@ -69,6 +70,7 @@ class ContractCheck(Node):
 		super().__init__('contract_check')
 		self._seen: dict[str, list] = {rule.name: [] for rule in TOPICS}
 		self._last: dict[str, object] = {}
+		self._real_time_factor = 0.0
 		for rule in TOPICS:
 			self.create_subscription(
 				get_message(rule.type_name), rule.name,
@@ -88,19 +90,38 @@ class ContractCheck(Node):
 		"""seconds 동안 콜백을 돌린다."""
 		for times in self._seen.values():
 			times.clear()
-		end = time.monotonic() + seconds
+		start_wall, start_sim = time.monotonic(), self.sim_time()
+		end = start_wall + seconds
 		while time.monotonic() < end:
 			rclpy.spin_once(self, timeout_sec=0.05)
+		sim_span = self.sim_time() - start_sim
+		self._real_time_factor = sim_span / (time.monotonic() - start_wall)
+
+	def sim_time(self) -> float:
+		"""마지막으로 받은 /clock [s] (없으면 0)."""
+		clock = self._last.get('/clock')
+		if clock is None:
+			return 0.0
+		return clock.clock.sec + clock.clock.nanosec * 1e-9
+
+	@property
+	def real_time_factor(self) -> float:
+		"""마지막으로 잰 구간의 실시간 계수."""
+		return self._real_time_factor
 
 	def results(self) -> list[tuple[str, bool, str]]:
 		"""(항목, 통과, 설명) 목록."""
 		rows = []
 		for rule in TOPICS:
 			times = self._seen[rule.name]
-			hz = 0.0
+			wall_hz = 0.0
 			if len(times) > 2:
-				hz = (len(times) - 1) / (times[-1] - times[0])
-			notes = [f'{hz:.1f} Hz (≥{rule.min_hz:g})']
+				wall_hz = (len(times) - 1) / (times[-1] - times[0])
+			factor = self._real_time_factor
+			hz = wall_hz / factor if factor > 0 else 0.0
+			notes = [
+				f'{hz:.1f} Hz (≥{rule.min_hz:g}, 벽시계 {wall_hz:.1f})'
+			]
 			is_ok = hz >= rule.min_hz
 			msg = self._last.get(rule.name)
 			if msg is not None and rule.frame_id:
@@ -147,6 +168,7 @@ def main(argv: list[str] | None = None) -> int:
 	finally:
 		node.destroy_node()
 		rclpy.try_shutdown()
+	print(f'실시간 계수 {node.real_time_factor:.2f}')
 	for name, is_ok, note in rows:
 		print(f'{"PASS" if is_ok else "FAIL"}  {name:48s} {note}')
 	failed = sum(not ok for _, ok, _ in rows)

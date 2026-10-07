@@ -30,16 +30,13 @@ from tf2_msgs.msg import TFMessage
 
 from rospider_interfaces.msg import ModelPoses
 from rospider_interfaces.srv import GraspAssist, SetModelPose
+from rospider_sim_client.contract import (
+	SERVICE_GRASP, SERVICE_SET_POSE, TOPIC_GROUND_TRUTH, TOPIC_MODEL_POSES,
+	TOPIC_POSE_INFO, pose_info_to_contract
+)
 
 NODE_NAME: Final[str] = 'sim_services_node'
-TOPIC_POSE_INFO: Final[str] = '/sim/pose_info'  # 브리지가 gz pose/info를 여기로
-TOPIC_GROUND_TRUTH: Final[str] = '/sim/ground_truth'
-TOPIC_MODEL_POSES: Final[str] = '/sim/model_poses'
-SERVICE_SET_POSE: Final[str] = '/sim/set_model_pose'
-SERVICE_GRASP: Final[str] = '/sim/grasp_assist'
 TOPIC_GRASP: Final[str] = '/rospider/{model}/{action}'  # urdf graspable 매크로
-WORLD_FRAME: Final[str] = 'world'
-ROBOT_FRAME: Final[str] = 'base_footprint'
 CLI_TIMEOUT: Final[float] = 10.0  # s
 
 
@@ -87,26 +84,10 @@ class SimServicesNode(Node):
 
 	def pose_info_callback(self, msg: TFMessage) -> None:
 		"""gz 모델 자세 묶음 → /sim/model_poses, 로봇은 /sim/ground_truth."""
-		poses = ModelPoses()
-		poses.header.stamp = self.get_clock().now().to_msg()
-		poses.header.frame_id = WORLD_FRAME
-		for transform in msg.transforms:
-			name = transform.child_frame_id
-			if not name or name in poses.names:  # 모델이 먼저, 링크는 뒤에 온다
-				continue
-			pose = Pose()
-			pose.position.x = transform.transform.translation.x
-			pose.position.y = transform.transform.translation.y
-			pose.position.z = transform.transform.translation.z
-			pose.orientation = transform.transform.rotation
-			poses.names.append(name)
-			poses.poses.append(pose)
-			if name == self._robot:
-				truth = Odometry()
-				truth.header = poses.header
-				truth.child_frame_id = ROBOT_FRAME
-				truth.pose.pose = pose
-				self._truth_pub.publish(truth)
+		stamp = self.get_clock().now().to_msg()
+		truth, poses = pose_info_to_contract(msg, self._robot, stamp)
+		if truth is not None:
+			self._truth_pub.publish(truth)
 		self._poses_pub.publish(poses)
 
 	def set_pose_callback(
