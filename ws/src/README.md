@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-07
 tags: [index, ros2, package]
-related: [index-root, doc-rules, doc-architecture, pkg-interfaces, pkg-sim-description, pkg-gazebo, pkg-isaac, pkg-sim-client, pkg-locomotion, pkg-navigation, pkg-perception, pkg-manipulation, pkg-task, pkg-bringup, pkg-sim]
+related: [index-root, doc-rules, doc-architecture, pkg-interfaces, pkg-sim-description, pkg-gazebo, pkg-isaac, pkg-sim-client, pkg-locomotion, pkg-navigation, pkg-perception, pkg-manipulation, pkg-task, pkg-bringup, pkg-sim, doc-quickstart]
 ---
 
 # ws/src/
@@ -32,7 +32,8 @@ ROS2 패키지. **패키지 하나가 기능 모듈 하나**다.
 | [`pkg-task`](rospider_task/README.md) | `rospider_task` | 작업 순서: 젠가 3층, 찾아 집기, 흩뿌린 젠가 | perception, manipulation, sim_client | 사용 중 |
 | [`pkg-bringup`](rospider_bringup/README.md) | `rospider_bringup` | 한 줄 기동 `sim.launch.py backend:=gazebo\|isaac`, `contract_check` | 전부 (launch만) | 사용 중 |
 | [`pkg-sim`](rospider_sim/README.md) | `rospider_sim` | 보조 도구만: MuJoCo(보류), IK 부호 교정 | sim_description | 축소 |
-| — | `robot_moveit_config` | 공식 MoveIt 설정 (링크, 안 씀) | description | 공식 |
+| [`pkg-moveit-config`](rospider_moveit_config/README.md) | `rospider_moveit_config` | 팔 MoveIt (공식 설정을 고침: KDL, 팔 제어기만, 가상 관절 없음) | sim_description | 사용 중 |
+| — | `robot_moveit_config` | 공식 MoveIt 설정 (링크, 버그 있어 안 씀 — 위 패키지) | description | 공식 |
 
 플랫폼은 **ROS 2 Humble (Ubuntu 22.04) + Gazebo Fortress** 로 정했다 — 실기체(Jetson)와 같은 배포판이다
 ([docker/README.md](../../docker/README.md)).

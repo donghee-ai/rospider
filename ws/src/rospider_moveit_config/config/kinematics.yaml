@@ -1,0 +1,8 @@
+# 공식은 trac_ik인데 Humble 이미지에 없다 (ros-humble-trac-ik 미설치) — KDL로 바꾼다.
+# 팔이 5축이라 자세 6자유도를 다 못 맞춘다: 위치만 푼다 (공식과 같다). 손끝이 아래를 향하는 집기는
+# rospider_manipulation arm_ik가 관절각을 풀고, MoveIt은 그 관절 목표까지 충돌 없는 길만 찾는다
+arm:
+  kinematics_solver: kdl_kinematics_plugin/KDLKinematicsPlugin
+  kinematics_solver_search_resolution: 0.005
+  kinematics_solver_timeout: 0.05
+  position_only_ik: true

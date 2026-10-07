@@ -10,6 +10,7 @@ ws/src/*
 !ws/src/rospider_isaac/
 !ws/src/rospider_locomotion/
 !ws/src/rospider_manipulation/
+!ws/src/rospider_moveit_config/
 !ws/src/rospider_navigation/
 !ws/src/rospider_perception/
 !ws/src/rospider_sim/
