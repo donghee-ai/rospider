@@ -54,6 +54,12 @@ def stance_from(flat: list[float], crouch: float) -> list[list[float]]:
 	]
 
 
+def is_rest_phase(phase: float, count: int) -> bool:
+	"""공식 궤적에서 멈춰도 디딘 발이 안 끌리는 칸인가 (1/4·3/4 주기)."""
+	index = round(phase * count) % count
+	return index in (round(count * 0.25), round(count * 0.75))
+
+
 class IkClient:
 	"""ARM64 컨테이너에서 도는 공식 IK 서버와 이야기한다.
 
@@ -173,10 +179,12 @@ class GaitNode(Node):
 				('leg_names', ['LF', 'LM', 'LR', 'RR', 'RM', 'RF']),
 				('tripod_a', [0, 2, 4]),  # 공식 번호 1,3,5 → LF, LR, RM
 				# 다리 오도메트리 배율 = 실제 속도 / 보폭 이론 속도 (미끄러짐).
-				# 공식 궤적, Gazebo 평지 참값 10 s씩: 이론은 명령의 2배(삼각보행),
-				# 실측 앞 1.28·뒤 1.25·옆 1.07배 → 0.63, 0.53. 실기체는 다시 잰다
-				('odom_scale_x', 0.63),
-				('odom_scale_y', 0.53),
+				# 공식 궤적, Gazebo 평지 참값 / 이론(명령의 2배, 삼각보행), 제어기
+				# 열린 루프, 작업 걷기 속도 0.027 m/s에서: 앞뒤 0.80~0.87, 옆 0.62~0.67.
+				# 0.04에서는 0.93·0.80 — 느릴수록 더 미끄러진다 (실험-0016).
+				# 실기체는 다시 잰다
+				('odom_scale_x', 0.83),
+				('odom_scale_y', 0.65),
 				('odom_velocity_stddev', 0.02),  # m/s
 			]
 		)
@@ -208,6 +216,9 @@ class GaitNode(Node):
 		# ── 2) 상태 ──
 		self._ik = IkClient(param('ik_host').value, int(param('ik_port').value))
 		self._cmd = Twist()
+		# 이번 주기에 걷는 속도 (vx, vy, wz). 멈추라는 명령이 와도 공식 궤적이면 쉬는 위상까지
+		# 마저 걷는다 (_update_walk)
+		self._walk = (0.0, 0.0, 0.0)
 		self._phase = 0.0
 		self._cycle_key = None  # 공식 궤적을 받은 (명령, 자세)
 		self._steps: list[list[list[float]]] = []
@@ -268,13 +279,31 @@ class GaitNode(Node):
 		msg.angular.z = max(-limit_z, min(limit_z, msg.angular.z))
 		self._cmd = msg
 
+	def _update_walk(self) -> None:
+		"""이번 주기에 걸을 속도를 정한다.
+
+		공식 궤적에서 아무 위상에나 멈추면 디딘 발이 기본 자세로 한 번에 끌려(0.027 m/s에서
+		최대 13.5 mm) 몸이 미끄러지고, 다리 오도메트리는 그것을 못 센다 — 짧게 걷고 서기를
+		되풀이하는 작업에서 쌓였다 (실험-0016). 공식 컨트롤러(move.py)도 멈출 때 걸음을 마친다.
+		그래서 명령이 0이 되면 쉬는 위상(1/4·3/4 주기: 디딘 발이 기본 자세 0.5 mm 안, 든 발만
+		위에 있다)까지 직전 속도로 마저 걷는다.
+		"""
+		command = (self._cmd.linear.x, self._cmd.linear.y, self._cmd.angular.z)
+		if max(map(abs, command)) > MOVING_THRESHOLD:
+			self._walk = command
+			return
+		if self._trajectory != 'official' or not self._steps:
+			self._walk = (0.0, 0.0, 0.0)
+			return
+		if is_rest_phase(self._phase, len(self._steps)):
+			self._walk = (0.0, 0.0, 0.0)
+
 	def _official_feet(self) -> list[list[float]] | None:
 		"""공식 궤적에서 지금 위상의 발끝. 명령·자세가 바뀌면 궤적을 다시 받는다."""
 		# 1 mm/s·0.01 rad/s로 묶는다 — 비례 제어는 매 주기 명령이 조금씩 바뀐다
 		velocity = (
-			round(self._cmd.linear.x * 1000.0),
-			round(self._cmd.linear.y * 1000.0),
-			round(self._cmd.angular.z, 2)
+			round(self._walk[0] * 1000.0), round(self._walk[1] * 1000.0),
+			round(self._walk[2], 2)
 		)
 		stance = tuple(map(tuple, self._stance))
 		key = (velocity, stance, self._lift, self._cycle)
@@ -298,7 +327,7 @@ class GaitNode(Node):
 		Returns:
 		    (다리별 발끝 [mm], 움직이는 중인가).
 		"""
-		vx, vy, wz = self._cmd.linear.x, self._cmd.linear.y, self._cmd.angular.z
+		vx, vy, wz = self._walk
 		is_moving = max(abs(vx), abs(vy), abs(wz)) > MOVING_THRESHOLD
 		if not is_moving and self._current != self._stance:
 			return self._shift_feet(), False  # 걷기 위상은 그대로
@@ -382,8 +411,8 @@ class GaitNode(Node):
 		미끄러짐 배율을 곱한다. 제자리 회전은 0 — 라이다 오도메트리(rf2o)는
 		회전 중 전진 20 cm/s(±48)를 냈다 (라이다가 회전 중심에서 10 cm 앞).
 		"""
-		vx, vy = self._cmd.linear.x, self._cmd.linear.y
-		if max(abs(vx), abs(vy), abs(self._cmd.angular.z)) <= MOVING_THRESHOLD:
+		vx, vy, wz = self._walk
+		if max(abs(vx), abs(vy), abs(wz)) <= MOVING_THRESHOLD:
 			return 0.0, 0.0
 		if self._trajectory == 'official' and self._steps:
 			return (
@@ -417,6 +446,7 @@ class GaitNode(Node):
 
 	def timer_callback(self) -> None:
 		"""한 주기: 발끝 목표 → IK → 관절 궤적 발행."""
+		self._update_walk()
 		feet, is_moving = self._foot_targets()
 		angles = self._ik.solve(feet)
 		if angles is None:
@@ -458,6 +488,10 @@ def selftest() -> None:
 	]
 	vx, vy = stance_speed(steps, 0.04)
 	assert abs(vx - 0.1) < 1e-9 and vy == 0.0, (vx, vy)
+	# 50칸이면 12·38칸 (위상 0.24·0.76). 0.02씩 더해 온 부동소수 위상도 맞힌다
+	phase = sum([0.02] * 12)
+	assert is_rest_phase(phase, 50) and is_rest_phase(0.76, 50)
+	assert not is_rest_phase(0.5, 50) and not is_rest_phase(0.0, 50)
 	print('selftest OK')
 
 
