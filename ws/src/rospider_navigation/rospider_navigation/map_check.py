@@ -35,6 +35,8 @@ BINS: Final = (0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 99.0)
 MIN_HEIGHT: Final[float] = 0.2  # m, 이보다 낮은 상자는 라이다가 못 본다
 # 라이다 높이 (월드 z). 서 있을 때 base_footprint −0.05 + lidar_frame 0.151 (TF점검)
 SLICE_Z: Final[float] = 0.10
+# 정답에서 뺄 모델 — 시험 때만 길 위로 옮기는 장애물 (평소 집 밖에 둔다)
+SKIP_MODELS: Final[tuple[str, ...]] = ('obstacle_box',)
 
 Box = tuple[str, float, float, float, float]  # 이름, 중심 x, y, 크기 x, y
 
@@ -140,6 +142,8 @@ def outline_points(sdf_path: str) -> np.ndarray:
 	points = []
 	for model in ET.parse(sdf_path).getroot().iter('model'):
 		if model.findtext('static', '').strip() not in ('true', '1'):
+			continue
+		if model.get('name') in SKIP_MODELS:
 			continue
 		model_frame = _pose(model)
 		for link in model.iter('link'):
