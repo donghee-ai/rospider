@@ -334,7 +334,7 @@ class ArmPickNode(Node):
 		yaw: float = 0.0,
 		pitch: float | None = None,
 		wrist: float | None = None,
-		fold: bool = True,
+		is_folded: bool = True,
 	) -> bool:
 		"""손가락 패드를 월드 목표로 보낸다.
 
@@ -360,7 +360,7 @@ class ArmPickNode(Node):
 			)
 			return False
 		# 블록 yaw는 월드 기준, 손목은 로봇 기준이라 로봇 방향을 뺀다
-		if wrist is None and fold:
+		if wrist is None and is_folded:
 			wrist = wrist_for(yaw - robot_pose[2], joints[0])
 		elif wrist is None:  # yaw가 그리퍼 yaw 그대로 (뒤집지 않는다)
 			wrist = unfolded_wrist(yaw - robot_pose[2], joints[0])
@@ -508,7 +508,7 @@ class ArmPickNode(Node):
 			if heading is None:
 				return lambda: self.move_arm(point, robot_pose, yaw, grip_pitch)
 			return lambda: self.move_arm(
-				point, robot_pose, heading, grip_pitch, fold=False
+				point, robot_pose, heading, grip_pitch, is_folded=False
 			)
 
 		steps: list[tuple[str, Callable[[], bool]]] = [

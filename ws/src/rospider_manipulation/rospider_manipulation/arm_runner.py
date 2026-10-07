@@ -22,17 +22,21 @@ class _ArmLog:
 		self.lines.append(f'[{level}] {message}')
 
 	def debug(self, message: str, **_) -> None:
+		"""DEBUG 한 줄."""
 		self._add('DEBUG', message)
 
 	def info(self, message: str, **_) -> None:
+		"""INFO 한 줄."""
 		self._add('INFO', message)
 
 	def warning(self, message: str, **_) -> None:
+		"""WARN 한 줄."""
 		self._add('WARN', message)
 
 	warn = warning
 
 	def error(self, message: str, **_) -> None:
+		"""ERROR 한 줄."""
 		self._add('ERROR', message)
 
 
@@ -54,6 +58,7 @@ def arm_node():  # noqa: ANN201 — ArmPickNode
 		log = _ArmLog()
 
 		def get_logger(self):  # noqa: ANN201 — rclpy 로거 자리
+			"""rclpy 로거 대신 모으는 로그."""
 			return self.log
 
 	context = Context()

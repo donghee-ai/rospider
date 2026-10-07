@@ -310,7 +310,7 @@ def rpy(axes: np.ndarray) -> tuple[float, float, float]:
 	return roll, pitch, yaw
 
 
-def describe(shape) -> dict:
+def describe(shape: Box | Cylinder) -> dict:
 	"""yaml 한 항목 (m, rad). 원기둥 축은 URDF 원기둥처럼 로컬 z."""
 	item = {
 		'type': 'cylinder' if isinstance(shape, Cylinder) else 'box',
