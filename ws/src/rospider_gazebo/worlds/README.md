@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-07
 tags: [simulation, gazebo, license, slam]
-related: [pkg-gazebo, pkg-navigation]
+related: [pkg-gazebo, pkg-navigation, exp-0018]
 ---
 
 # worlds/ — 월드 목록·출처·라이선스
