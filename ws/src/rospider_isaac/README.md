@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-07
 tags: [ros2, package, isaac-sim, simulation]
-related: [index-packages, exp-0017, pkg-gazebo, pkg-sim-description, pkg-bringup, issue-0005]
+related: [index-packages, exp-0017, pkg-gazebo, pkg-sim-description, pkg-bringup, issue-0005, pkg-interfaces, pkg-sim-client]
 ---
 
 # rospider_isaac

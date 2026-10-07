@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-07
 tags: [ros2, package, simulation]
-related: [index-packages, pkg-interfaces, pkg-gazebo, pkg-isaac, pkg-task]
+related: [index-packages, pkg-interfaces, pkg-gazebo, pkg-isaac, pkg-task, pkg-manipulation, pkg-perception]
 ---
 
 # rospider_sim_client

@@ -19,6 +19,7 @@
   <exec_depend>slam_toolbox</exec_depend>
   <exec_depend>nav2_bringup</exec_depend>
   <exec_depend>nav2_map_server</exec_depend>
+  <exec_depend>rospider_sim_client</exec_depend>  <!-- 점검 도구(odom_check·route_drive)만 -->
   <exec_depend>rviz2</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-yaml</exec_depend>

@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-07
 tags: [ros2, package, gazebo, simulation]
-related: [index-packages, pkg-sim-description, pkg-sim-client, pkg-bringup, worlds-licenses]
+related: [index-packages, pkg-sim-description, pkg-sim-client, pkg-bringup, worlds-licenses, pkg-interfaces, pkg-isaac]
 ---
 
 # rospider_gazebo
@@ -42,7 +42,7 @@ Gazebo Fortress 백엔드. 백엔드 계약(아래)을 내는 것이 일이다 �
 | --- | --- |
 | `room` | 8×8 m 방 + 기둥 4 + 젠가 9 + 탑 자리 네모 |
 | `empty`, `terrain` | 빈 바닥, 험지 시험장 (계단·단·경사) |
-| `tb3_house` | TurtleBot3 House (Apache-2.0), 스폰 `x:=-2.0 y:=-1.0` |
+| `tb3_house` | TurtleBot3 House (Apache-2.0), 스폰 `x:=-1.0 y:=0.45` |
 | `aws_small_house` | AWS Small House (MIT-0). 먼저 `tools/fetch_aws_small_house.sh` (모델 83 MB, git 밖) |
 
 ## 도구

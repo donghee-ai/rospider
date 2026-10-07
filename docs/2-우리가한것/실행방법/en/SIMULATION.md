@@ -221,7 +221,7 @@ ros2 launch rospider_bringup sim.launch.py gui:=true     # room world + gait + l
 `sim.launch.py` arguments: `world:=room|terrain|empty|tb3_house|aws_small_house` (or an `.sdf` path), `gui:=true`,
 `mode:=none|odom|slam|nav` (gait only / +localization / +slam_toolbox / +AMCL and Nav2), `map:=<yaml>`, `x`, `y`, `yaw` (spawn), `backend:=gazebo|isaac`.
 `gazebo.launch.py` arguments: `gui`, `world:=<path.sdf>`, `x`, `y`, `z:=0.20` (spawn height), `yaw`, `verbosity:=4`.
-TB3 House spawns at `x:=-2.0 y:=-1.0`. For AWS Small House run `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh` once first.
+TB3 House spawns at `x:=-1.0 y:=0.45`. For AWS Small House run `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh` once first.
 
 ![ROSpider spawned in Gazebo](../images/03-gazebo-spawned.png)
 
@@ -610,7 +610,7 @@ robot passes the same place again — the real robot works under the same constr
 In TB3 House the robot follows a fixed route, builds the map and saves it:
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 
