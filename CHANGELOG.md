@@ -153,6 +153,7 @@ related: [doc-rules, index-root]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- `check_style.py`에 AST 검사 (회의 8, 규칙.md 3부): 모듈·클래스 수준 공개 함수의 docstring, 인자·반환 타입 힌트(`noqa: ANN` 제외), `bool` 인자 `is_`·`has_` 접두. 위반 11곳 고침 (`move_arm(is_folded)`, `scatter_task`의 `is_truth`·`is_sideways`·`is_stop_at_lead`·`is_holding` 등)
 - 실행 가이드(SIMULATION·COMMANDS·SETUP, ko/en)를 새 패키지·`rospider_bringup sim.launch.py`·`contract_check`·Isaac 백엔드 절차로. MuJoCo 절은 보류 표시, ADR은 링크 대신 글로 (로컬 결정기록)
 - Isaac 백엔드를 Gazebo와 같은 계약으로 (회의 4): 시뮬 URDF → USD, `topic_based_ros2_control` + 같은 제어기, RGB-D 카메라(640×400, 73.8°, 12 Hz), 라이다 500빔, `/sim/*` 참값·순간이동·파지 보조(`isaac_services_node` 중계), 월드 SDF 상자. `contract_check` 20/20 (시뮬 시각 판정으로 바꿈). JTC `open_loop_control: true`(두 백엔드), 질량 0 링크 1e-4 kg (팔 처짐 원인, 이슈-0005), Isaac 다리 오도메트리 배율 `gait_isaac.yaml` (실험-0017)
 - 보행 궤적을 공식 `CmdVelGenerator`(`move.py`)로 (회의 4-1·4-4): IK 서버 `cmd_vel` 요청, `gait_node trajectory: official`(기본), 명령을 공식 한계 0.12/0.10/0.6으로 자름. 예전 자체 궤적(보폭 700 mm/(m/s), 주기 1.6 s)이 시뮬마다 속도가 10배 다르던 원인. 몸은 명령의 1.25배(앞뒤)·1.07배(옆)로 걷는다 — 다리 오도메트리 배율 0.63·0.53(작업 자세 0.65·0.47), 작업·조종 걷기 명령 0.04 m/s(≈50 mm/s, 공시 30~50) (실험-0016)

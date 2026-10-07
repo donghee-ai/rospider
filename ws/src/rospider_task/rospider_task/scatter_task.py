@@ -255,22 +255,22 @@ def scatter(seed: int) -> int:
 	return 0
 
 
-def home_pose(truth: bool = False) -> tuple[float, float, float]:
+def home_pose(is_truth: bool = False) -> tuple[float, float, float]:
 	"""탑을 쌓을 때 설 자리 (scatter 때 저장, 탑 앞에서 네모로 고친다).
 
-	작업 틀(자세 공급원)이다. truth면 월드 참값 (채점용). jenga_task 배치 파일과
+	작업 틀(자세 공급원)이다. is_truth면 월드 참값 (채점용). jenga_task 배치 파일과
 	따로 둔다.
 	"""
 	with open(SCATTER_FILE, encoding='utf-8') as file:
 		data = json.load(file)
-	return tuple(data['home_truth' if truth else 'home'])
+	return tuple(data['home_truth' if is_truth else 'home'])
 
 
 def belief_error(home: tuple[float, float, float], tag: str) -> None:
 	"""[진단, 시뮬 전용] 믿는 탑 앞 자리(전역 틀)와 실제 자리의 차이를 찍는다."""
 	if POSE['mode'] == 'truth':
 		return
-	actual = change_frame(home_pose(truth=True), robot_state, pose)
+	actual = change_frame(home_pose(is_truth=True), robot_state, pose)
 	print(
 		f'  [진단] {tag}: 탑 자리 믿음 오차 '
 		f'{math.dist(actual[:2], home[:2]) * 1000:.0f} mm, '
@@ -522,13 +522,13 @@ class Walker:
 		goal: tuple[float, float],
 		yaw: float | None = None,
 		tolerance: float = GOAL_TOLERANCE,
-		sideways: bool = False,
+		is_sideways: bool = False,
 		timeout: float = 240.0,
 		source: 'Callable[[], tuple[float, ...]] | None' = None,
 	) -> bool:
 		"""goal까지 간다. yaw가 있으면 그 방향으로 선다.
 
-		sideways면 몸을 돌리지 않고 옆·뒷걸음으로 간다 (탑 앞에서 물러날 때).
+		is_sideways면 몸을 돌리지 않고 옆·뒷걸음으로 간다 (탑 앞에서 물러날 때).
 		source: goal이 어느 틀인지 (자세 함수). 없으면 pose.
 		"""
 		start = time.time()
@@ -543,7 +543,7 @@ class Walker:
 			if distance < tolerance and abs(turn) < YAW_TOLERANCE:
 				self.send(0.0, 0.0, 0.0)
 				return True
-			if distance > FAR and not sideways:
+			if distance > FAR and not is_sideways:
 				# 목표 쪽으로 곧장 걸으며 동시에 돈다 (서 있을 방향이 있으면 그쪽,
 				# 없으면 가는 쪽). 6족은 옆·대각선으로도 걷는다 — 먼저 제자리에서
 				# 돌던 때보다 0.8 m + 180°가 21.5 → 16 s, odom 오차는 같다
@@ -610,11 +610,11 @@ def walk_path(
 	goal: tuple[float, float],
 	yaw: float,
 	blocked: list[tuple[float, float, float]],
-	stop_at_lead: bool = False,
+	is_stop_at_lead: bool = False,
 ) -> bool:
 	"""장애물을 피해 goal 앞 LEAD_IN까지 가고, 곧게 들어가 yaw로 선다.
 
-	stop_at_lead면 LEAD_IN 자리에서 멈춘다 (자체 추정 모드: 거기서부터는 카메라로
+	is_stop_at_lead면 LEAD_IN 자리에서 멈춘다 (자체 추정 모드: 거기서부터는 카메라로
 	보며 다가간다 — servo_to_block, 탑은 align_home).
 	"""
 	lead = behind((*goal, yaw))
@@ -639,7 +639,7 @@ def walk_path(
 			return False
 	if not walker.go(lead, yaw, tolerance=0.02):
 		return False
-	if stop_at_lead:
+	if is_stop_at_lead:
 		return True
 	return walker.go(goal, yaw)
 
@@ -955,7 +955,7 @@ def fetch_and_place(
 		# 걸으니 블록이 몸 아래로 들어갔다). 들어가는 곳까지만 가서 카메라로 보며
 		# 조금씩 다가간다
 		prepare_look(SCAN_JOINTS)  # 블록까지 걷는 동안 멀리 보는 자세로
-		if not walk_path(walker, stand, yaw, blocked, stop_at_lead=True):
+		if not walk_path(walker, stand, yaw, blocked, is_stop_at_lead=True):
 			del known[key]
 			return ''
 		tick('걷기(블록)')
@@ -1038,7 +1038,7 @@ def fetch_and_place(
 		if fixed is not None:
 			home = fixed
 		if not walk_path(
-			walker, home[:2], home[2], obstacles(known), stop_at_lead=True
+			walker, home[:2], home[2], obstacles(known), is_stop_at_lead=True
 		):
 			return None
 		home_local = change_frame(home, pose, local)
@@ -1051,7 +1051,7 @@ def fetch_and_place(
 				seen = tower_seen(home_local, stacked)
 			else:
 				seen = look_far(
-					home_local[:2], 'square', home_local[2], holding=True,
+					home_local[:2], 'square', home_local[2], is_holding=True,
 					search_deg=RECHECK_SEARCH_DEG
 				)
 			if seen is not None:
@@ -1071,7 +1071,7 @@ def fetch_and_place(
 		shift_known(known, home_pose_before, fixed)
 	if home is None:
 		return None
-	truth = home_pose(truth=True)
+	truth = home_pose(is_truth=True)
 	x, y, *_, yaw = robot_state()
 	print(
 		f'  탑 앞 (참값): {math.dist((x, y), truth[:2]) * 1000:.1f} mm, '
@@ -1091,7 +1091,7 @@ def fetch_and_place(
 	walker.go(
 		(home[0] - BACK_OFF * math.cos(home[2]),
 			home[1] - BACK_OFF * math.sin(home[2])),
-		home[2], tolerance=0.03, sideways=True, source=local
+		home[2], tolerance=0.03, is_sideways=True, source=local
 	)
 	tick('물러나기')
 	return name
@@ -1128,7 +1128,7 @@ def run(first: int, last: int, mode: str, pose_mode: str) -> int:
 		home = home_pose()
 		x, y, *_ = pose()
 		if math.dist((x, y), home[:2]) < LEAD_IN / 2:
-			walker.go(behind(home), home[2], tolerance=0.03, sideways=True)
+			walker.go(behind(home), home[2], tolerance=0.03, is_sideways=True)
 		number = first
 		misses = 0
 		while number <= last:
@@ -1263,7 +1263,7 @@ def look_far(
 	expected: tuple[float, float],
 	what: str,
 	home_yaw: float = 0.0,
-	holding: bool = False,
+	is_holding: bool = False,
 	search_deg: float = 45.0,
 ) -> tuple[float, float, float] | None:
 	"""멀리 보는 자세로 앞을 찍어 블록('block') 또는 탑 자리('square')를 다시 찾는다.
@@ -1277,7 +1277,7 @@ def look_far(
 		capture, coarse_blocks, square_pose
 	)
 
-	look(holding_pose(SCAN_JOINTS) if holding else SCAN_JOINTS)
+	look(holding_pose(SCAN_JOINTS) if is_holding else SCAN_JOINTS)
 	rgb, intrinsics, camera = capture(local)
 	from PIL import Image
 	Image.fromarray(rgb).save(LOOK_FAR_IMAGE)  # 마지막으로 멀리 본 영상 (확인용)
@@ -1345,7 +1345,7 @@ def align_home(
 			print(f'  네모 찾기: {math.degrees(turn):+.0f}°, 뒤로 {back:.2f} m')
 			walker.go(
 				(x - back * math.cos(heading), y - back * math.sin(heading)),
-				wrap(home[2] + turn), tolerance=0.02, sideways=True,
+				wrap(home[2] + turn), tolerance=0.02, is_sideways=True,
 				source=local
 			)
 			continue
@@ -1366,7 +1366,7 @@ def align_home(
 		):
 			return home
 		walker.go(
-			home[:2], home[2], tolerance=ALIGN_XY / 2, sideways=True,
+			home[:2], home[2], tolerance=ALIGN_XY / 2, is_sideways=True,
 			source=local
 		)
 	return home
@@ -1410,7 +1410,7 @@ def recheck_home(
 					return fixed
 			continue
 		seen = look_far(
-			guess[:2], 'square', guess[2], holding=True,
+			guess[:2], 'square', guess[2], is_holding=True,
 			search_deg=RECHECK_SEARCH_DEG
 		)
 		if seen is not None:
@@ -1474,7 +1474,7 @@ def restage(
 	"""
 	print('  블록을 잠시 내려놓고 멀리 봐 탑 자리를 다시 잡는다')
 	lead = behind(home)
-	walker.go(lead, home[2], tolerance=0.02, sideways=True, source=local)
+	walker.go(lead, home[2], tolerance=0.02, is_sideways=True, source=local)
 	x, y, height, roll, pitch, yaw = local()
 	spot = (
 		x + PICK_REACH * math.cos(yaw), y + PICK_REACH * math.sin(yaw),
@@ -1531,7 +1531,7 @@ def check() -> int:
 	with open(SCATTER_FILE, encoding='utf-8') as file:
 		slots = json.load(file).get('slots', {})
 	poses = model_poses()
-	home = home_pose(truth=True)
+	home = home_pose(is_truth=True)
 	has_failed = False
 	for number, move in enumerate(plan(), start=1):
 		name = slots.get(str(number))
