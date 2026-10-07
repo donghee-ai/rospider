@@ -46,10 +46,10 @@ related: [index-packages, exp-0011, exp-0016, pkg-bringup, worlds-licenses]
 | `routes/tb3_house.yaml` | TB3 House 지도 따기 길 (방 다섯, 고리 닫기) |
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ros2 run rospider_navigation map_check ~/maps/tb3_house.yaml \
-  --world $(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_tb3_house.sdf --start -2 -1 0
+  --world $(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_tb3_house.sdf --start -1.0 0.45 0
 ```
 
 ## 상위

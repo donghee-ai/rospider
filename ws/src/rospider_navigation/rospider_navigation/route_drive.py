@@ -2,7 +2,7 @@
 """정한 길을 걸어 SLAM 지도를 딴다 — 사람이 조종하는 대신 (시뮬 전용).
 
     ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam \\
-        x:=-2.0 y:=-1.0
+        x:=-1.0 y:=0.45
     ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 
 길 이름만 주면 `share/rospider_navigation/routes/<이름>.yaml`, 경로를 주면 그 파일.
@@ -27,7 +27,9 @@ TURN_SPEED: Final[float] = 0.25  # rad/s
 HEADING_GAIN: Final[float] = 1.2
 TURN_FIRST: Final[float] = 0.5  # rad, 이보다 틀어져 있으면 먼저 돈다
 REACHED: Final[float] = 0.15  # m
-STUCK_SECONDS: Final[float] = 120.0  # 이 동안 10 cm도 못 가면 다음 점으로
+# 이 동안 10 cm도 못 가면 다음 점으로. 짧게 둔다 — 몸이 벽에 막혀도 다리 오도메트리는
+# 걸음을 계속 세어 /odom이 흐른다 (문 기둥에 걸린 몇 분 동안 18 m, 실험-0018)
+STUCK_SECONDS: Final[float] = 30.0
 PERIOD: Final[float] = 0.1  # s
 
 

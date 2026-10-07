@@ -221,7 +221,7 @@ ros2 launch rospider_bringup sim.launch.py gui:=true     # 방 월드 + 보행 +
 `sim.launch.py` 인자: `world:=room|terrain|empty|tb3_house|aws_small_house`(또는 `.sdf` 경로), `gui:=true`,
 `mode:=none|odom|slam|nav`(보행만 / +위치 추정 / +slam_toolbox / +AMCL·Nav2), `map:=<yaml>`, `x`·`y`·`yaw`(스폰), `backend:=gazebo|isaac`.
 `gazebo.launch.py` 인자: `gui`, `world:=<path.sdf>`, `x`·`y`·`z:=0.20`(스폰 높이)·`yaw`, `verbosity:=4`(자세한 로그).
-TB3 House는 `x:=-2.0 y:=-1.0`에서 스폰한다. AWS Small House는 처음 한 번 `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh`를 돌린다.
+TB3 House는 `x:=-1.0 y:=0.45`에서 스폰한다. AWS Small House는 처음 한 번 `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh`를 돌린다.
 
 ![Gazebo에 스폰된 ROSpider](../images/03-gazebo-spawned.png)
 
@@ -602,7 +602,7 @@ Jazzy에서는 **lifecycle 노드**라 `Node`로 띄우면 `unconfigured`로 가
 TB3 House에서는 정해 둔 경로로 걸으며 지도를 만들고 저장한다:
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 

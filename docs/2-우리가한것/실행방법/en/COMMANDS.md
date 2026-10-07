@@ -65,7 +65,7 @@ ros2 launch rospider_gazebo gazebo.launch.py \
   world:=$(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_room.sdf
 ```
 
-Worlds: `room`, `terrain`, `empty`, `tb3_house` (spawn `x:=-2.0 y:=-1.0`), `aws_small_house`
+Worlds: `room`, `terrain`, `empty`, `tb3_house` (spawn `x:=-1.0 y:=0.45`), `aws_small_house`
 (run `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh` once first).
 
 **Success**: four controllers `active` in `ros2 control list_controllers`. Full check:
@@ -116,7 +116,7 @@ ros2 run nav2_map_server map_saver_cli -f src/rospider_navigation/maps/room \
 In TB3 House the robot follows a fixed route, builds the map and saves it:
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 

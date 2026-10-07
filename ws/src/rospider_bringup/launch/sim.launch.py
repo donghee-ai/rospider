@@ -15,7 +15,7 @@
     rviz:=true|false        RViz
     map:=<yaml>             mode:=nav일 때 지도
                             (기본: rospider_navigation maps/room.yaml)
-    x:= y:= yaw:=           스폰 자리 (Gazebo, 기본 0). tb3_house는 x:=-2.0 y:=-1.0
+    x:= y:= yaw:=           스폰 자리 (Gazebo, 기본 0). tb3_house는 x:=-1.0 y:=0.45
 
 보행 IK 서버(`rospider-ik` 컨테이너, `docker compose up -d ik`)가 떠 있어야 걷는다.
 """

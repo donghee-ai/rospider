@@ -65,7 +65,7 @@ ros2 launch rospider_gazebo gazebo.launch.py \
   world:=$(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_room.sdf
 ```
 
-월드: `room`, `terrain`, `empty`, `tb3_house` (스폰 `x:=-2.0 y:=-1.0`), `aws_small_house`
+월드: `room`, `terrain`, `empty`, `tb3_house` (스폰 `x:=-1.0 y:=0.45`), `aws_small_house`
 (처음 한 번 `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh`).
 
 **성공 기준**: `ros2 control list_controllers`에 4개가 `active`. 전체 점검은
@@ -116,7 +116,7 @@ ros2 run nav2_map_server map_saver_cli -f src/rospider_navigation/maps/room \
 TB3 House는 정해 둔 경로를 따라 걸으며 지도를 만들고 저장한다:
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 

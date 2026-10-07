@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-07
 tags: [ros2, package, bringup, launch]
-related: [index-packages, pkg-gazebo, pkg-isaac, pkg-locomotion, pkg-navigation, exp-0017]
+related: [index-packages, pkg-gazebo, pkg-isaac, pkg-locomotion, pkg-navigation, exp-0017, doc-quickstart]
 ---
 
 # rospider_bringup
@@ -14,7 +14,7 @@ related: [index-packages, pkg-gazebo, pkg-isaac, pkg-locomotion, pkg-navigation,
 
 ```bash
 ros2 launch rospider_bringup sim.launch.py                                   # Gazebo, 방, 위치 추정
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-2.0 y:=-1.0
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
 ros2 launch rospider_bringup sim.launch.py mode:=nav map:=<지도.yaml>
 ros2 launch rospider_bringup sim.launch.py backend:=isaac                     # Isaac을 먼저 (isaac_sim.sh start)
 ros2 run rospider_bringup contract_check --wait 60
