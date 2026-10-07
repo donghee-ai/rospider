@@ -233,6 +233,7 @@ related: [doc-rules]
   운동량 관측기 기반 추정 불가
 
 ### Removed
+- `rospider_gazebo/sim_truth.py` (예전 `rospider_sim.sim_truth`): 참값 읽기가 백엔드 계약 `rospider_sim_client.sim_client`로 옮겨 가 쓰는 곳이 없다. `show_jenga.sh`·`stop_sim.sh`는 새 패키지(`rospider_bringup`)로
 - 야간 작업 일지(`docs/4-메모/14-야간자율작업.md`) — **원장은 이 CHANGELOG 하나만** 둔다. 결과는 실험 문서(0008~0015)에 있고 일지는 git 이력에
 - `docker/Dockerfile.jazzy`·`Dockerfile.isaac-jazzy` — 개발을 Humble로 확정해 안 쓴다 (git 이력에)
 - 젠가 데모 3주 로드맵(M0 URDF 확보 ~ M6 데모 리허설) — 방향 전환(ADR-0004)
