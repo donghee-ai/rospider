@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-07
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check, exp-0019, exp-0020]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check, exp-0019, exp-0020, exp-0018]
 ---
 
 # 2. 우리가 해 본 것
@@ -43,6 +43,7 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0015](실험-0015-흩뿌린젠가.md) | 흩뿌린 젠가 — 둘러봐 찾고 걸어가 주워 와 3층 | 로봇 자세 참값으로 9개 통과 (0.9~3.1 mm, 블록 위치는 카메라만). **참값 없이(EKF·카메라·빨간 네모)도 9/9, 0.5~3.4 mm, 19.3분**. 밀기에서 탑이 도는 실패가 드물게 남음 | 통과 (시뮬) |
 | [0016](실험-0016-공식보행궤적.md) | 공식 보행 궤적 — 걷는 속도가 사양과 다르던 원인 | 공식 `CmdVelGenerator`로 바꿈. 몸은 명령의 1.25배(앞뒤)·1.07배(옆), 0.04 명령에 50 mm/s. 다리 오도메트리 배율 다시 재서 /odom 100~105% | 완료 (Gazebo) |
 | [0017](실험-0017-아이작백엔드계약.md) | Isaac 백엔드 계약 — Gazebo와 같은 토픽·서비스·제어기 | 계약 20/20, 걷기·odom 99~101%. 걷는 속도는 Gazebo보다 17~22% 빠름. 팔 처짐 원인(질량 0 링크) 찾음 | 통과 (Isaac, 작업은 아직) |
+| [0018](실험-0018-온라인맵SLAM과Nav2.md) | 온라인 맵(TB3 House·AWS Small House)에서 SLAM과 Nav2 | TB3 지도 정밀도 36%·재현율 50%, AWS 11%·25%, Nav2 0/5 — 몸 기울기로 바닥 맞는 빔, 참값 오도메트리로도 스캔 매칭이 지도를 틀어 놓음 | 목표 미달 |
 | [0019](실험-0019-MoveIt과카메라캘리브레이션.md) | 팔 MoveIt과 카메라 캘리브레이션 (시뮬) | MoveIt 무작위 10/10·집기 3/3(작업 자세), 캘리브레이션 fx 0.07%·RMS 0.108 px | 통과 (Gazebo) |
 | [0020](실험-0020-목표에서객체잡기.md) | 목표에서 객체 잡기 — Nav2로 가서 찾고 집어 옮기기 (표준 인터페이스만) | 3/5, 통과는 상대 오차 1 mm. 월드 기준 5~30 cm는 위치 추정 오차 | 부분 통과 (Gazebo) |
 

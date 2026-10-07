@@ -72,7 +72,11 @@ def occupied(map_yaml: str) -> tuple[np.ndarray, np.ndarray]:
 	"""지도에서 점유 칸 중심의 (x, y) [m]."""
 	meta = yaml.safe_load(Path(map_yaml).read_text())
 	raw = (Path(map_yaml).parent / meta['image']).read_bytes()
-	fields = raw.split(maxsplit=4)  # P5 w h maxval data (map_saver는 주석 없음)
+	# P5 w h maxval data. 다른 도구가 만든 지도(AWS 공개 지도)는 '#' 주석 줄이 있다
+	header = [
+		line for line in raw[:200].split(b'\n') if not line.startswith(b'#')
+	]
+	fields = b' '.join(header).split()
 	width, height = int(fields[1]), int(fields[2])
 	image = np.frombuffer(raw[-width * height:], np.uint8)
 	image = image.reshape(height, width)[::-1]  # pgm은 위 줄이 먼저

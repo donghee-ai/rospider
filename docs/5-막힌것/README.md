@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-07
 tags: [index, issue, troubleshooting]
-related: [index-docs, index-facts, doc-rules, issue-template, issue-0002, issue-0003, issue-0004, issue-0005, index-root]
+related: [index-docs, index-facts, doc-rules, issue-template, issue-0002, issue-0003, issue-0004, issue-0005, index-root, issue-0006]
 ---
 
 # docs/5-막힌것/
@@ -24,6 +24,7 @@ related: [index-docs, index-facts, doc-rules, issue-template, issue-0002, issue-
 | [issue-0003](이슈-0003-손가락-접촉이-시뮬을-느리게.md) | 손가락이 블록에 닿으면 Gazebo가 30배 느려진다 (벽시계 기다림과 겹쳐 쌓기가 틀어짐) | 우회 중 | simulation | 2026-09-24 |
 | [issue-0004](이슈-0004-밀린-블록이-돌고-미끄러짐.md) | 밀어 붙인 젠가 블록이 돌고 긴 축으로 미끄러졌다 (손목 고정 + 마찰 피라미드 + 아래층 끝 밖) | 해결 | simulation | 2026-09-25 |
 | [issue-0005](이슈-0005-아이작-질량없는-링크.md) | Isaac에서 팔이 처지고 접혔다 — 질량 없는 링크를 PhysX가 1 kg으로 읽음 | 해결 | simulation | 2026-10-07 |
+| [issue-0006](이슈-0006-SLAM-지도가-일그러짐.md) | 집 월드에서 SLAM 지도가 일그러진다 (참값 오도메트리로도) — 다리 로봇 2D 라이다 | 미해결 | navigation | 2026-10-07 |
 
 ## 파일을 만드는 기준
 
