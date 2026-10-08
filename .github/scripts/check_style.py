@@ -29,9 +29,13 @@ TAB_WIDTH: Final[int] = 4
 
 
 def tracked_python_files() -> list[pathlib.Path]:
-	"""git이 추적하는 .py 파일 목록을 돌려준다."""
+	"""git이 추적하는 .py 파일 목록을 돌려준다.
+
+	physical_class/(수업 과제)는 뺀다. 학부 과제라 타입 힌트·docstring 없이
+	쉽게 쓰기로 했다 — 탭·80자는 지킨다.
+	"""
 	out = subprocess.run(
-		['git', 'ls-files', '*.py'],
+		['git', 'ls-files', '*.py', ':!physical_class'],
 		cwd=ROOT,
 		capture_output=True,
 		text=True,

@@ -18,6 +18,7 @@ SKIP_DIRS: Final[set[str]] = {
 	'ws/.gz_cache',  # 받아 둔 외부 월드 모델 (gitignore)
 	'docs/3-사실과출처/snapshots',
 	'node_modules',
+	'physical_class',  # 수업 과제 — 그래프 밖, 진입점은 그 폴더 README.md
 }
 REQUIRED: Final[list[str]] = ['id', 'title', 'type', 'status', 'updated']
 TYPES: Final[set[str]] = {
