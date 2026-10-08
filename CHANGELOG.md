@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-10-07
+updated: 2026-10-08
 tags: [changelog, ledger]
 related: [doc-rules, index-root]
 ---
@@ -24,6 +24,7 @@ related: [doc-rules, index-root]
 ## [Unreleased]
 
 ### Added
+- 수업 과제 `physical_class/` (Isaac Sim LiDAR+IMU 센서 융합): 기울어진 2D LiDAR의 바닥 오경보를 IMU 자세로 거름. 센서 상자판 LiDAR만 3/6 → 융합 5/6, ROSpider 모델판(판 기울이기·실시간 패널·WebRTC 스트리밍)은 구조 변경 뒤 고치는 중. 진행·막힌 곳은 그 폴더 README. 문서 검사에서 제외
 - TB3 House SLAM 지도 `maps/tb3_house.{yaml,pgm}` (정밀도 36%·재현율 50% — 실험-0018). 온라인 맵 SLAM·Nav2 결과: 목표 미달. 걸을 때 몸 기울기 1~1.6°로 먼 빔이 바닥을 맞고, 참값 오도메트리로도 스캔 매칭이 지도를 틀어 놓는다
 - Nav2 점검 `rospider_navigation nav_check` (회의 4-3): 길 파일의 목표(월드)를 지도 틀로 보내 도착 오차·시간을 참값으로, `--obstacle k`면 Nav2 경로 위에 상자(`obstacle_box`, TB3 월드 밖에 둠)를 놓아 회피를 본다. `routes/tb3_house_goals.yaml`. Nav2 최고 속도 0.05 → 0.04 m/s (≈ 50 mm/s, 실험-0016)
 - Isaac 브리지 스폰 자리 `--spawn x y yaw` (`isaac_sim.sh` `SPAWN=`)
