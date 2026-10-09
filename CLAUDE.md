@@ -3,7 +3,7 @@ id: index-claude
 title: Claude Code 진입점
 type: index
 status: active
-updated: 2026-10-07
+updated: 2026-10-10
 tags: [agent, claude-code]
 related: [index-agents, index-root, doc-rules, doc-rules]
 ---
@@ -46,8 +46,8 @@ python3 .github/scripts/check_links.py
 
 ## 확인 안 된 것을 사실처럼 쓰지 말 것
 
-현재 미확인: URDF 파일 실물 유무, Kit 등급, 팔 페이로드·리치 실측값,
-공식 저장소의 실제 패키지 이름과 경로.
+현재 미확인: Kit 등급, 팔 페이로드·리치 실측값 (전체 목록은 AGENTS.md 4절).
+공식 저장소의 URDF·패키지 이름·경로는 실물 확인함 — `docs/3-사실과출처/출처-repositories.md`.
 
-가이드와 문서에 적힌 경로·패키지명은 **실물 확인 전 추정치**다.
+그 표 밖의 경로·패키지명은 **실물 확인 전 추정치**다.
 실제로 열어본 뒤 고치고, 고쳤다는 사실을 `CHANGELOG.md`에 남긴다.

@@ -3,7 +3,7 @@ id: ref-repositories
 title: 저장소
 type: reference
 status: active
-updated: 2026-09-22
+updated: 2026-10-10
 tags: [repo, source, code]
 related: [index-sources, doc-facts, index-sources, pkg-sim, ref-hexapod-research]
 ---
@@ -22,6 +22,30 @@ git clone https://github.com/Hiwonder/ROSpider.git ws/hiwonder_rospider
 
 확인된 사실: 공개 브랜치는 `Jetson_Nano_ROS2` 하나뿐. 자세한 내용은
 [docs/3-사실과출처/14-findings](../3-사실과출처/확인한사실.md) 3절.
+
+### 패키지 이름과 경로 (커밋 `490080f`, 2026-06-15에서 실물 확인)
+
+`package.xml`의 `<name>` 기준 25개. 경로는 `src/` 아래.
+
+| 경로 | 패키지 |
+| --- | --- |
+| `app/` | `app` |
+| `bringup/` | `bringup` |
+| `competition/` | `competition` |
+| `driver/` | `arm_kinematics` `arm_kinematics_msgs` `controller` `kinematics` `kinematics_msgs` `ros_robot_controller` `ros_robot_controller_msgs` `sdk` `servo_controller` `servo_controller_msgs` |
+| `example/` | `example` |
+| `interfaces/` | `interfaces` |
+| `large_models/` | `large_models` `large_models_msgs` |
+| `large_models_examples/` | `large_models_examples` |
+| `navigation/` | `navigation` |
+| `peripherals/` | `peripherals` |
+| `simulations/` | `rospider_description` `robot_moveit_config` |
+| `slam/` | `slam` |
+| `xf_mic_asr_offline/` `xf_mic_asr_offline_msgs/` | 같은 이름 |
+
+`driver/` `large_models/` `simulations/` 안은 패키지마다 같은 이름의 폴더다.
+URDF 입구는 `simulations/rospider_description/urdf/rospider.xacro` (팔 5축 + 그리퍼),
+launch는 `display.launch.py` `robot_description.launch.py` `rviz.launch.py`.
 
 ### 이 저장소에서 참조하는 파일
 

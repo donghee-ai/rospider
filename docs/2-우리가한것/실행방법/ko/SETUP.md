@@ -5,7 +5,7 @@ type: guide
 status: active
 updated: 2026-10-10
 tags: [setup, docker, ros]
-related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding, doc-environment]
+related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding, doc-environment, ref-repositories]
 ---
 
 # ROSpider 개발 환경 구축 가이드 (한국어)
@@ -162,10 +162,10 @@ source install/setup.bash
 ros2 launch rospider_description display.launch.py
 ```
 
-패키지 이름은 실제 저장소 구조에 맞게 바꾼다. launch 파일이 없으면 직접:
+공식 저장소에 `rospider_description/launch/display.launch.py`가 있다 (출처-repositories). 손으로 할 때:
 
 ```bash
-xacro src/simulations/rospider_description/urdf/rospider.urdf.xacro > /tmp/rospider.urdf
+xacro src/simulations/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
 check_urdf /tmp/rospider.urdf
 ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf &
 ros2 run joint_state_publisher_gui joint_state_publisher_gui &
@@ -173,7 +173,7 @@ rviz2
 ```
 
 RViz에서 RobotModel 디스플레이를 추가하고 Fixed Frame을 `base_link`로 둔다.
-관절 슬라이더를 움직였을 때 다리 18개와 팔 6축이 따라 움직이면 성공이다.
+관절 슬라이더를 움직였을 때 다리 18개와 팔 5축·그리퍼가 따라 움직이면 성공이다.
 
 ### 관성값 검증
 
@@ -222,20 +222,17 @@ ros2 run ros_gz_sim create -topic robot_description -z 0.2
 
 ## 6. MoveIt2 설정
 
+새로 만들지 않는다. 공식 저장소에 `src/simulations/robot_moveit_config`가 이미 있고,
+우리는 그것을 옮기며 고친 `ws/src/rospider_moveit_config`를 쓴다 (무엇을 왜 고쳤는지는 그 README).
+
 ```bash
-# 컨테이너 안
-ros2 launch moveit_setup_assistant setup_assistant.launch.py
+# 컨테이너 안 (시뮬 백엔드를 먼저 띄운다)
+ros2 launch rospider_moveit_config move_group.launch.py
+ros2 run rospider_moveit_config moveit_check.py --count 10
 ```
 
-1. Load URDF → `/tmp/rospider.urdf` 또는 xacro 경로
-2. Self-Collisions → Generate Collision Matrix
-3. Planning Groups → `arm` (팔 6축), `gripper` 별도
-4. Robot Poses → `home`, `ready` 정의
-5. End Effectors → 그리퍼 링크 지정
-6. ros2_control URDF → JointTrajectoryController
-7. Generate Package → `src/simulations/rospider_moveit_config`
-
-생성 후 다시 빌드한다.
+그룹이나 자세를 다시 잡아야 할 때만 `ros2 launch moveit_setup_assistant setup_assistant.launch.py`로
+`rospider_moveit_config`를 연다.
 
 ---
 

@@ -5,7 +5,7 @@ type: guide
 status: active
 updated: 2026-10-10
 tags: [setup, docker, ros]
-related: [guide-setup-ko, guide-simulation-en, doc-simulation]
+related: [guide-setup-ko, guide-simulation-en, doc-simulation, ref-repositories]
 ---
 
 # ROSpider Development Setup Guide (English)
@@ -162,11 +162,10 @@ your code.
 ros2 launch rospider_description display.launch.py
 ```
 
-Adjust the package name to match the actual repository layout. If no launch file
-exists, do it manually:
+The official repo ships `rospider_description/launch/display.launch.py` (see 출처-repositories). By hand:
 
 ```bash
-xacro src/simulations/rospider_description/urdf/rospider.urdf.xacro > /tmp/rospider.urdf
+xacro src/simulations/rospider_description/urdf/rospider.xacro > /tmp/rospider.urdf
 check_urdf /tmp/rospider.urdf
 ros2 run robot_state_publisher robot_state_publisher /tmp/rospider.urdf &
 ros2 run joint_state_publisher_gui joint_state_publisher_gui &
@@ -174,7 +173,7 @@ rviz2
 ```
 
 In RViz add a RobotModel display and set Fixed Frame to `base_link`. If the 18 leg
-joints and 6 arm joints follow the sliders, you are done.
+joints, the 5 arm joints and the gripper follow the sliders, you are done.
 
 ### Sanity-check the inertials
 
@@ -224,20 +223,17 @@ ros2 run ros_gz_sim create -topic robot_description -z 0.2
 
 ## 6. MoveIt2 configuration
 
+Do not generate a new one. The official repo already has `src/simulations/robot_moveit_config`;
+we use `ws/src/rospider_moveit_config`, moved from it and fixed (what and why are in its README).
+
 ```bash
-# inside the container
-ros2 launch moveit_setup_assistant setup_assistant.launch.py
+# inside the container (start a sim backend first)
+ros2 launch rospider_moveit_config move_group.launch.py
+ros2 run rospider_moveit_config moveit_check.py --count 10
 ```
 
-1. Load URDF → `/tmp/rospider.urdf` or the xacro path
-2. Self-Collisions → Generate Collision Matrix
-3. Planning Groups → `arm` (6 axes), `gripper` separately
-4. Robot Poses → define `home`, `ready`
-5. End Effectors → assign the gripper link
-6. ros2_control URDF → JointTrajectoryController
-7. Generate Package → `src/simulations/rospider_moveit_config`
-
-Rebuild the workspace afterwards.
+Open `rospider_moveit_config` with `ros2 launch moveit_setup_assistant setup_assistant.launch.py`
+only when groups or poses need to change.
 
 ---
 

@@ -3,7 +3,7 @@ id: index-agents
 title: AI 에이전트 진입점
 type: index
 status: active
-updated: 2026-10-07
+updated: 2026-10-10
 tags: [agent, navigation, knowledge-graph]
 related: [index-root, doc-rules, index-claude, index-packages, log-changelog]
 ---
@@ -109,12 +109,13 @@ AGENTS.md              ← 지금 여기
 | 공개 GitHub 저장소 브랜치는 `Jetson_Nano_ROS2` 하나 | [doc-controller-comparison](docs/3-사실과출처/컨트롤러비교.md) |
 | 버스 서보는 위치 제어만. 전류·토크 피드백 없음 | [doc-hardware](docs/3-사실과출처/하드웨어.md) |
 | 공식 팔 IK는 소스 비공개. 저장소에는 컴파일된 `.so`만 있음 | [doc-controller-comparison](docs/3-사실과출처/컨트롤러비교.md) |
+| 공식 저장소에 URDF가 있다 (팔 5축 + 그리퍼). 패키지 25개의 이름·경로를 실물로 확인 | [ref-repositories](docs/3-사실과출처/출처-repositories.md) |
 | 공식 다리 보행 IK(`kinematics.so`)는 aarch64 전용이지만 qemu로 x86에서도 호출된다 (초당 18,600회) | [guide-simulation-ko](docs/2-우리가한것/실행방법/ko/SIMULATION.md) |
 | 시뮬에서 걷는다. 평지 직진·회전 확인 (속도는 실험-0016, 기본 명령은 `config/walk.yaml`) | [guide-simulation-ko](docs/2-우리가한것/실행방법/ko/SIMULATION.md) |
 | 개발 플랫폼은 **ROS 2 Humble (Ubuntu 22.04) + Gazebo Fortress**, 컨테이너 `rospider-dev:humble`. 실기체·공식 위키와 같은 배포판 | [docker/README.md](docker/README.md), [실험-0003](docs/2-우리가한것/실험-0003-22.04이식.md) |
 
 **미확인 사항을 확정처럼 답하지 않는다.**
-현재 미확인: URDF 파일 실물 유무, 구매할 Kit 등급·컨트롤러·대수, 팔 페이로드·리치 실측값,
+현재 미확인: 구매할 Kit 등급·컨트롤러·대수, 팔 페이로드·리치 실측값,
 보유 Orin Nano 2대의 모듈 용량·펌웨어, Hiwonder 시스템 이미지 별도 제공 여부,
 원문 번역·영상화 허락, 고객사 결과물 형식·납기.
 
@@ -154,8 +155,8 @@ ROS 패키지 구조와 의존 규칙은 [규칙.md](규칙.md) 5절.
 
 - 용접 관련 설계를 다시 제안하는 것. 폐기된 방향이다
 - 젠가 데모를 현재 목표처럼 다루는 것. 검토했던 안이다 (adr-0004)
-- 확인되지 않은 URDF 파일 경로나 패키지 이름을 사실처럼 쓰는 것.
-  실제 저장소를 열어보기 전까지는 전부 추정이다
+- 확인되지 않은 파일 경로나 패키지 이름을 사실처럼 쓰는 것.
+  공식 저장소 것은 [ref-repositories](docs/3-사실과출처/출처-repositories.md)의 표만 확인된 것이다
 - 외부 저장소(Hiwonder 공식 소스 등)를 이 저장소에 커밋하는 것
 - `결정기록/`의 ADR을 삭제하는 것. 뒤집힌 결정도 `status`만 바꿔 남긴다
 - `docs/2-우리가한것/실행방법/ko`와 `docs/2-우리가한것/실행방법/en` 중 한쪽만 고치는 것
