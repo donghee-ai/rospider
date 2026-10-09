@@ -3,16 +3,16 @@ id: pkg-isaac
 title: rospider_isaac
 type: package
 status: active
-updated: 2026-10-07
+updated: 2026-10-09
 tags: [ros2, package, isaac-sim, simulation]
-related: [index-packages, exp-0017, pkg-gazebo, pkg-sim-description, pkg-bringup, issue-0005, pkg-interfaces, pkg-sim-client]
+related: [index-packages, exp-0017, adr-0008, pkg-gazebo, pkg-sim-description, pkg-bringup, issue-0005, pkg-interfaces, pkg-sim-client]
 ---
 
 # rospider_isaac
 
-Isaac Sim 5.1 백엔드. [rospider_gazebo](../rospider_gazebo/README.md)와 **같은 백엔드 계약**을 낸다
+Isaac Sim 6.1 백엔드 ([ADR-0008](../../../결정기록/ADR-0008-isaac-sim-61.md)). [rospider_gazebo](../rospider_gazebo/README.md)와 **같은 백엔드 계약**을 낸다
 (계약 20/20, [실험-0017](../../../docs/2-우리가한것/실험-0017-아이작백엔드계약.md)).
-Isaac은 별도 컨테이너(`rospider-isaac:humble`, Python 3.11)에서 돌고, ROS 쪽은 `rospider-dev`에서 돈다.
+Isaac은 별도 컨테이너(`rospider-isaac:humble`, Python 3.12)에서 돌고, ROS 쪽은 `rospider-dev`에서 돈다.
 
 ```
 Isaac (tools/isaac_bridge.py) ⇄ /isaac_joint_states·/isaac_joint_commands ⇄ topic_based_ros2_control + 같은 제어기
@@ -26,7 +26,7 @@ Isaac (tools/isaac_bridge.py) ⇄ /isaac_joint_states·/isaac_joint_commands ⇄
 | `tools/isaac_bridge.py` | Isaac 안: 관절 입출력, IMU·라이다·RGB-D, 월드 SDF 상자, 순간이동, 파지 보조(고정 관절) |
 | `tools/make_usd.py`, `tools/isaac_check.py` | URDF → USD (5.x·6.x), 서 있는지 점검 |
 | `launch/isaac_control.launch.py` | robot_state_publisher, ros2_control_node(100 Hz, topic_based), 제어기 spawner, `isaac_services_node` |
-| `rospider_isaac/isaac_services_node.py` | 표준 메시지 ↔ `/sim/*` 계약 (Isaac 3.11은 `rospider_interfaces`를 못 쓴다) |
+| `rospider_isaac/isaac_services_node.py` | 표준 메시지 ↔ `/sim/*` 계약 (Isaac 3.12는 `rospider_interfaces`를 못 쓴다) |
 | `config/isaac.yaml` | 물리 dt, 드라이브 게인, 바닥 마찰 |
 
 ## 실행

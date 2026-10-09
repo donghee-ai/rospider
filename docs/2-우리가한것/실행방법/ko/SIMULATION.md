@@ -3,7 +3,7 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-10-07
+updated: 2026-10-10
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013, exp-0015, doc-environment, doc-urdf-changes, doc-quickstart]
 ---
@@ -324,10 +324,11 @@ URDF 치수가 다르다는 뜻이다. 걷는 데는 지장이 없지만, 정밀
 
 ## 6. Isaac Sim (4단계)
 
-Isaac Sim **5.1**은 **별도 이미지** `rospider-isaac:humble`을 쓴다. `rospider-dev:humble` 위에 Isaac Sim 5.1
-(Python 3.11 venv `/opt/isaac-venv`)만 얹은 것이라 OS·ROS·워크스페이스는 그대로다. 이미지가 30 GB를 넘어
-평소 작업에는 쓰지 않는다. **5.1은 Python 3.11을 요구한다** — 22.04에서 venv로 깐다.
-(예전 6.1 판은 24.04·Python 3.12 이미지였다. 지금은 쓰지 않는다.)
+Isaac Sim **6.1**은 **별도 이미지** `rospider-isaac:humble`을 쓴다. `rospider-dev:humble` 위에 Isaac Sim만
+venv(`/opt/isaac-venv`)로 얹은 것이라 OS·ROS·워크스페이스는 그대로다. 이미지가 커서(45 GB) 평소 작업에는
+쓰지 않는다. 판·파이썬 버전은 [실행환경](../../../3-사실과출처/실행환경.md), 6.1로 옮긴 이유는
+[ADR-0008](../../../../결정기록/ADR-0008-isaac-sim-61.md) — 드라이버 595에서 5.1은 렌더러가 죽는다.
+(그 전 5.1 판은 Python 3.11 venv였다. 아래 막힌 곳 51·52는 그때 기록이다.)
 
 ```bash
 cd ~/rospider/docker
@@ -342,7 +343,7 @@ cd ~/rospider/docker
 
 ```bash
 cd ~/rospider
-./ws/src/rospider_isaac/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (몇 분)
+./ws/src/rospider_isaac/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (몇 분, 폴더 이름은 5.1 때 그대로)
 ```
 
 물리만 따로 볼 때는 `rospider_isaac/tools/isaac_check.py <usd>`를 Isaac 이미지 안에서 돌린다 — 관절 29개와

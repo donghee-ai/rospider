@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-10-08
+updated: 2026-10-10
 tags: [changelog, ledger]
 related: [doc-rules, index-root]
 ---
@@ -103,6 +103,7 @@ related: [doc-rules, index-root]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- Isaac 컨테이너(root)가 `rospider_isaac/tools/__pycache__`를 남겨 다음 `colcon build --symlink-install`이 `can't copy ... __pycache__`로 실패하던 것 — `isaac_sim.sh`에 `PYTHONDONTWRITEBYTECODE=1`. Isaac 로그의 실시간 계수를 스텝 수 × dt 대신 시뮬 시계로 (그리는 스텝은 물리가 더 간다), `isaac_check.py`의 물리 variant 대소문자
 - 흩뿌린 젠가(참값 없음)에서 블록 하나 다녀오는 사이 `/odom`이 23~85 cm 흐르던 것: 멈출 때 `gait_node`가 공식 궤적의 쉬는 위상(1/4·3/4 주기)까지 마저 걷는다 — 아무 위상에서 멈추면 디딘 발이 최대 13.5 mm 끌려 몸이 밀렸다. 다리 오도메트리 배율을 열린 루프·작업 속도 0.027 m/s에서 다시 잼: 기본 0.63·0.53 → 0.83·0.65, 작업 자세 0.65·0.47 → 0.78·0.60 (벽 옆에서 잰 값은 틀렸다, 실험-0016)
 - TB3 House 지도 따기 길: 시작을 북쪽 복도(−1.0, 0.45)로 — 가운데 문(우편함 옆 0.5 m)에서 다리가 기둥을 밀며 몇 분 걸렸고, 그동안 다리 오도메트리가 걸음을 세어 `/odom`이 18 m 흘렀다. `route_drive` 막힘 판정 120 → 30 s. AWS 모델 둘(Dumbbell·ShoeRack)의 관성 대각 0을 받을 때 고친다 (Fortress가 월드를 거부)
 - 놓았다던 블록이 손에 붙은 채 다음 블록을 찾다 카메라를 가리던 것 — 브리지 발행기와 파지 보조 플러그인 사이 연결이 한 토픽(jenga_7 detach)에서만 끊겼다. 붙이기·떼기를 GZ로도 직접 한 번 더 보낸다 (막힌 곳 123)
@@ -155,6 +156,7 @@ related: [doc-rules, index-root]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- Isaac 백엔드를 **Isaac Sim 6.1**로 (ADR-0008): 드라이버 595에서 5.1·4.5가 `librtx.scenedb`로 죽는다. `Dockerfile.isaac` Python 3.12 + `isaacsim 6.1.0.0`(22.04·Humble 유지), ROS 라이브러리 `isaacsim.ros2.core/humble`, deprecated 센서 확장을 시작 때 `--enable`. 6.1 USD(중첩 링크·강체 아닌 `base_footprint`)에 맞춰 충돌 추리기를 강체 조상 이름으로, 참값을 articulation 루트에서 계산. 계약 20/20, 실시간 계수 0.71, 20초 0.855 m 전진. 2026-10-10 다시 확인: 계약 20/20(0.69), vx 0.04 시뮬 10 s 59.3 mm/s (실험-0017 "6.1 재확인"). 5.1 이미지는 PC 재설치 뒤 남아 있지 않다. 문서의 Isaac 판 표기를 6.1로 (실행환경·확인한사실·SETUP·COMMANDS·SIMULATION·규칙)
 - 걷기 기본 속도(직진·회전)를 `rospider_locomotion/config/walk.yaml` 한 곳으로 — route_drive·scatter_task·odom_check·terrain_test·teleop_wasd_node가 읽는다. 문서의 숫자는 위치로 바꿈
 - 문서 규칙: `related`는 한 방향만, 사실·공용 값은 한 곳에만 둔다 (CLAUDE.md, AGENTS.md 5절)
 - 흩뿌린 젠가 회귀(공식 걸음 뒤, 참값 없음): 9개 다 쌓음, 21.3분, **5 mm 안 3/9** — 1·2층이 로봇 쪽으로 3~10 mm 밀림 (참값 판 7/9). `/odom` 흐름은 고쳐짐 (실험-0015)

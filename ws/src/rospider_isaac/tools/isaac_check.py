@@ -123,12 +123,17 @@ def main(
 	# 고르지 않으면 조인트도 물리 API도 없는 껍데기만 열린다.
 	default_prim = stage.GetDefaultPrim()
 	variant_set = default_prim.GetVariantSets().GetVariantSet('Physics')
+	# 이름은 변환기마다 대소문자가 다르다('PhysX'). isaac_bridge.py와 같이
+	# 설정값이 없으면 physx 계열을 고른다
 	if variant_set.IsValid():
-		print(
-			f'Physics 변형 {variant_set.GetVariantNames()} 중 '
-			f"'{cfg['physics_variant']}' 선택"
+		variant_names = variant_set.GetVariantNames()
+		wanted = cfg['physics_variant']
+		picked = wanted if wanted in variant_names else next(
+			(name for name in variant_names if 'physx' in name.lower()), None
 		)
-		variant_set.SetVariantSelection(cfg['physics_variant'])
+		if picked:
+			variant_set.SetVariantSelection(picked)
+		print(f'Physics 변형 {variant_names} 중 {picked!r} 선택')
 
 	stage.Load(Sdf.Path('/'))
 	for _ in range(20):

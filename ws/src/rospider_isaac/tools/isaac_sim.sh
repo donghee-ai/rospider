@@ -11,7 +11,7 @@
 #
 # Gazebo 때와 ROS 쪽이 같고 시뮬레이터만 바뀐다:
 #
-#   rospider-isaac-gui : Isaac Sim + 브리지 (isaac_bridge.py, Python 3.11)
+#   rospider-isaac-gui : Isaac Sim + 브리지 (isaac_bridge.py, Python 3.12)
 #   rospider-dev       : ros2_control(topic_based) + 제어기 + 시뮬 서비스 + 보행 + 위치 추정
 #                        (`ros2 launch rospider_bringup sim.launch.py backend:=isaac`)
 #   rospider-ik        : 공식 kinematics.so (ARM64, docker compose `ik`)
@@ -27,8 +27,11 @@ BRIDGE=/home/dev/ws/src/rospider_isaac/tools/isaac_bridge.py
 SIM=/home/dev/ws/build/sim51
 USD=$SIM/rospider.usd
 WORLD_SDF=/home/dev/ws/src/rospider_gazebo/worlds/rospider_${WORLD:-room}.sdf
-# Isaac 5.1이 가져온 3.11용 Humble ROS 라이브러리. 시스템 ROS(3.10)를 source하면 섞여서 깨진다
-ISAAC_ROS=/opt/isaac-venv/lib/python3.11/site-packages/isaacsim/exts/isaacsim.ros2.bridge/humble
+# 컨테이너는 root로 돈다. 바이트코드를 쓰게 두면 root 소유 tools/__pycache__가 생기고,
+# 다음 colcon build(--symlink-install)가 그 폴더를 복사하려다 실패한다 → PYTHONDONTWRITEBYTECODE
+# Isaac 6.1이 가져온 3.12용 Humble ROS 라이브러리. 시스템 ROS(3.10)를 source하면 섞여서 깨진다
+# (5.x는 isaacsim.ros2.bridge/humble, 6.x는 isaacsim.ros2.core/humble)
+ISAAC_ROS=/opt/isaac-venv/lib/python3.12/site-packages/isaacsim/exts/isaacsim.ros2.core/humble
 
 case "${1:-start}" in
   usd)
@@ -40,7 +43,7 @@ case "${1:-start}" in
         \$(ros2 pkg prefix rospider_sim_description)/share/rospider_sim_description/urdf/rospider_sim.urdf.xacro \
         backend:=isaac > $SIM/rospider_sim.urdf"
     docker run --rm --gpus all --user root --entrypoint /bin/bash \
-      -e PYTHONUNBUFFERED=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y -v "$WS:/home/dev/ws" rospider-isaac:humble -c "
+      -e PYTHONUNBUFFERED=1 -e PYTHONDONTWRITEBYTECODE=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y -v "$WS:/home/dev/ws" rospider-isaac:humble -c "
       rm -rf $SIM/configuration $USD
       /opt/isaac-venv/bin/python /home/dev/ws/src/rospider_isaac/tools/make_usd.py \
         --urdf $SIM/rospider_sim.urdf --out $USD 2>&1 | grep -E '임포트 결과|USD 저장'"
@@ -57,11 +60,11 @@ case "${1:-start}" in
       # --user root: USD 폴더를 만든 것이 root라서 그대로 맞춘다
       # --network host --ipc host: 다른 컨테이너의 ROS 노드와 DDS로 통해야 한다
       # --entrypoint /bin/bash: 베이스 이미지(osrf/ros)의 entrypoint가 시스템 ROS를 source한다.
-      #   그러면 PYTHONPATH에 3.10용 rclpy가 먼저 잡혀 Isaac(3.11)이 그걸 import하다 죽는다
+      #   그러면 PYTHONPATH에 3.10용 rclpy가 먼저 잡혀 Isaac(3.12)이 그걸 import하다 죽는다
       docker run -d --name rospider-isaac-gui --gpus all --user root \
         --entrypoint /bin/bash \
         --network host --ipc host \
-        -e PYTHONUNBUFFERED=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
+        -e PYTHONUNBUFFERED=1 -e PYTHONDONTWRITEBYTECODE=1 -e OMNI_KIT_ACCEPT_EULA=YES -e ACCEPT_EULA=Y \
         -e DISPLAY="${DISPLAY:-:0}" -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp \
         -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" -e ROS_DISTRO=humble \
         -e LD_LIBRARY_PATH="$ISAAC_ROS/lib" \

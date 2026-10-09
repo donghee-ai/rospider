@@ -3,7 +3,7 @@ id: guide-commands-ko
 title: 시뮬레이터별 명령어
 type: guide
 status: active
-updated: 2026-10-07
+updated: 2026-10-10
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
 related: [index-howto, guide-commands-en, guide-simulation-ko, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-ko]
 ---
@@ -244,7 +244,7 @@ ros2 launch rospider_navigation localization.launch.py rviz:=false
 
 ---
 
-## 3. Isaac Sim 5.1
+## 3. Isaac Sim 6.1
 
 ```bash
 # [호스트] 이미지 빌드 (한 번, 30~60분)

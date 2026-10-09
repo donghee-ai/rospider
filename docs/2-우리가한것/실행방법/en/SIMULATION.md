@@ -3,7 +3,7 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-10-07
+updated: 2026-10-10
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013, exp-0015, doc-environment, doc-urdf-changes]
 ---
@@ -325,10 +325,11 @@ fall recovery are out of scope, as is walking while using the arm.
 
 ## 6. Isaac Sim (step 4)
 
-Isaac Sim **5.1** uses a **separate image**, `rospider-isaac:humble`: `rospider-dev:humble` with Isaac Sim 5.1
-(Python 3.11 venv at `/opt/isaac-venv`) on top, so the OS, ROS and workspace stay the same. It is over 30GB, so it is
-not the everyday image. **5.1 requires Python 3.11**, installed as a venv on 22.04.
-(The earlier 6.1 build was a 24.04 / Python 3.12 image; it is no longer used.)
+Isaac Sim **6.1** uses a **separate image**, `rospider-isaac:humble`: `rospider-dev:humble` with only Isaac Sim on top
+as a venv (`/opt/isaac-venv`), so the OS, ROS and workspace stay the same. It is large (45 GB), so it is not the
+everyday image. Versions are in [실행환경](../../../3-사실과출처/실행환경.md); why 6.1 is in
+[ADR-0008](../../../../결정기록/ADR-0008-isaac-sim-61.md) — with driver 595, 5.1 crashes in the renderer.
+(The earlier 5.1 build used a Python 3.11 venv; pitfalls 51–52 below are from that time.)
 
 ```bash
 cd ~/rospider/docker
@@ -343,7 +344,7 @@ by `ros2 run rospider_sim_description make_sim_urdf`) and converts it with `rosp
 
 ```bash
 cd ~/rospider
-./ws/src/rospider_isaac/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (a few minutes)
+./ws/src/rospider_isaac/tools/isaac_sim.sh usd     # build/sim51/rospider.usd (a few minutes; folder name kept from 5.1)
 ```
 
 To check physics alone, run `rospider_isaac/tools/isaac_check.py <usd>` inside the Isaac image — it prints 29 joints and the body height

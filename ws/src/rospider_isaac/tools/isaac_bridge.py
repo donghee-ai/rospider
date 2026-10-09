@@ -14,12 +14,12 @@ joint_state_broadcaster가 뜬다
     /sim/isaac/set_pose (TFMessage), /sim/isaac/grasp (String) ─→ 이 브리지
                  ─→ /sim/isaac/done (String, 처리한 요청 글)
 
-Isaac의 Python 3.11은 우리 메시지(`rospider_interfaces`, 3.10용)를 못 쓴다. 그래서
+Isaac의 Python 3.12는 우리 메시지(`rospider_interfaces`, 3.10용)를 못 쓴다. 그래서
 여기는 표준 메시지만 쓰고, `rospider_isaac isaac_services_node`가 계약 이름
 (`/sim/ground_truth`·`/sim/model_poses`·`/sim/set_model_pose`·
 `/sim/grasp_assist`)으로 바꾼다.
 
-사용법 (호스트에서): `tools/isaac_sim.sh start`가 이 스크립트를 Isaac Sim 5.1 이미지
+사용법 (호스트에서): `tools/isaac_sim.sh start`가 이 스크립트를 Isaac Sim 6.1 이미지
 (`rospider-isaac:humble`)에서 띄운다. 직접 띄우는 명령은 그 스크립트의 `start` 절.
 
 Isaac 없이 월드 읽기·이름 대응·자세 계산만 확인하려면:
@@ -330,8 +330,19 @@ def main(argv: list[str] | None = None) -> int:
 
 	# SimulationApp을 먼저 띄워야 isaacsim 모듈을 import 할 수 있다.
 	# 순서를 바꾸면 안 된다.
+	# Isaac Sim 6.x는 아래 센서 확장을 extsDeprecated로 옮겨 기본으로 켜지 않는다.
+	# 실행 중에 enable_extension으로 켜면 늦다 — 먼저 뜬 *.nodes 확장이 같은 이름을
+	# 빈 네임스페이스 패키지로 잡아 두어 import가 'unknown location'으로 실패한다.
+	# 그래서 앱을 띄울 때 --enable로 켠다 (5.x는 기본으로 켜져 있어 그대로 둬도 된다)
+	sensor_exts = [
+		'isaacsim.sensors.physics', 'isaacsim.sensors.physx',
+		'isaacsim.sensors.camera',
+	]
 	from isaacsim import SimulationApp
-	app = SimulationApp({'headless': args.headless})
+	app = SimulationApp({
+		'headless': args.headless,
+		'extra_args': [arg for ext in sensor_exts for arg in ('--enable', ext)],
+	})
 
 	import omni.usd
 	from isaacsim.core.api import World
@@ -455,11 +466,24 @@ def main(argv: list[str] | None = None) -> int:
 		'r_out_link'
 	)
 	robot_root = stage.GetDefaultPrim()
+
+	def owner_link(prim: Usd.Prim) -> str:
+		"""충돌 prim을 가진 링크(가장 가까운 강체 조상)의 이름.
+
+		5.1 임포터는 링크를 `/rospider/<링크>/...`로 평평하게 두지만 6.1은
+		`/rospider/Geometry/base_footprint/base_link/...`로 중첩한다. 경로의
+		몇 번째 칸으로 고르면 6.1에서 전부 'Geometry'가 돼 정강이까지 꺼지고
+		로봇이 바닥을 뚫고 떨어진다.
+		"""
+		while prim and not prim.HasAPI(UsdPhysics.RigidBodyAPI):
+			prim = prim.GetParent()
+		return prim.GetName() if prim else ''
+
 	collision_prims = [
 		prim
 		for prim in Usd.PrimRange(robot_root, Usd.TraverseInstanceProxies())
 		if prim.HasAPI(UsdPhysics.CollisionAPI) and
-		not prim.GetPath().pathString.split('/')[2].startswith(keep)
+		not owner_link(prim).startswith(keep)
 	]
 	disabled_paths = [prim.GetPath() for prim in collision_prims]
 	owners = set()
@@ -595,6 +619,25 @@ def main(argv: list[str] | None = None) -> int:
 		position=np.array([args.spawn[0], args.spawn[1], SPAWN_HEIGHT]),
 		orientation=rpy_to_quat(0.0, 0.0, args.spawn[2])
 	)
+	# base_footprint가 강체가 아니면(6.1 임포터: 최상위 껍데기 Xform) 물리가
+	# 움직이지 않아 자세가 스폰 자리에 머문다. 그때는 실제로 움직이는
+	# articulation 루트(base_link) 자세에 둘 사이 고정 변환을 곱해 구한다.
+	# 고정 변환은 물리를 굴리기 전 USD에서 잰다 (5.1은 둘 다 강체라 그대로 읽는다)
+	footprint_path = find_prim(ROBOT_FRAME) or robot.prim_path
+	footprint_is_body = stage.GetPrimAtPath(footprint_path).HasAPI(
+		UsdPhysics.RigidBodyAPI
+	)
+	xform_cache = UsdGeom.XformCache()
+
+	def usd_world(path: str) -> np.ndarray:
+		"""USD world 변환 (열벡터 4×4). USD 행렬은 행벡터 규약이라 전치한다."""
+		return np.array(xform_cache.GetLocalToWorldTransform(
+			stage.GetPrimAtPath(path)
+		)).T
+
+	root_to_footprint = (
+		np.linalg.inv(usd_world(robot.prim_path)) @ usd_world(footprint_path)
+	)
 	world.reset()
 	for sensor in sensors.values():
 		sensor.initialize()
@@ -626,12 +669,20 @@ def main(argv: list[str] | None = None) -> int:
 	controller = robot.get_articulation_controller()
 	print(f'관절 {len(dof_names)}개. 서 있는 자세로 시작', flush=True)
 	footprint_prim = SingleXFormPrim(find_prim(ROBOT_FRAME) or robot.prim_path)
+
+	def footprint_pose() -> tuple[np.ndarray, np.ndarray]:
+		"""base_footprint의 월드 자세 (위치, 쿼터니언 (w, x, y, z))."""
+		if footprint_is_body:
+			return footprint_prim.get_world_pose()
+		return matrix_pose(
+			pose_matrix(*robot.get_world_pose()) @ root_to_footprint
+		)
 	grasp_link = find_prim(GRASP_LINK)
 
 	def place_robot(position: np.ndarray, orientation: np.ndarray) -> None:
 		"""base_footprint를 월드 자세에 두고 속도를 0으로 (Gazebo set_pose와 같다)."""
 		root, root_quat = robot.get_world_pose()
-		foot, foot_quat = footprint_prim.get_world_pose()
+		foot, foot_quat = footprint_pose()
 		moved = root_for_footprint(
 			pose_matrix(position, orientation),
 			pose_matrix(foot, foot_quat), pose_matrix(root, root_quat)
@@ -655,8 +706,8 @@ def main(argv: list[str] | None = None) -> int:
 
 		look_at(robot.get_world_pose()[0])
 
-	# ROS 2: Isaac 5.x의 venv는 Python 3.11이고 시스템 ROS(Humble)는 3.10이라
-	# 시스템 rclpy를 못 쓴다. Isaac이 가져온 **3.11용 Humble rclpy**를 쓴다
+	# ROS 2: Isaac 6.x의 venv는 Python 3.12이고 시스템 ROS(Humble)는 3.10이라
+	# 시스템 rclpy를 못 쓴다. Isaac이 가져온 **3.12용 Humble rclpy**를 쓴다
 	# — 브리지 확장을 켜면 경로가 잡힌다 (LD_LIBRARY_PATH는 isaac_sim.sh)
 	from isaacsim.core.utils.extensions import enable_extension
 	enable_extension('isaacsim.ros2.bridge')
@@ -881,7 +932,7 @@ def main(argv: list[str] | None = None) -> int:
 			publish_camera(stamp)
 		if due('poses', PERIOD_POSES, sim_time):
 			transforms = [transform_of(
-				ROBOT_MODEL, *footprint_prim.get_world_pose()
+				ROBOT_MODEL, *footprint_pose()
 			)]
 			for name, (handle, _) in objects.items():
 				transforms.append(transform_of(name, *handle.get_world_pose()))
@@ -896,6 +947,7 @@ def main(argv: list[str] | None = None) -> int:
 	render_every = max(1, int(cfg['physics'].get('render_every', 4)))
 	step = 0
 	wall = time.time()
+	wall_sim = world.current_time
 	try:
 		while app.is_running() and (steps is None or step < steps):
 			rclpy.spin_once(node, timeout_sec=0.0)
@@ -921,15 +973,17 @@ def main(argv: list[str] | None = None) -> int:
 					look_at(position)
 				moved = float(np.linalg.norm(position[:2] - start[:2]))
 				now = time.time()
+				# 스텝 수 × dt가 아니라 시뮬 시계로 잰다 (그리는 스텝은 더 간다)
+				rtf = (world.current_time - wall_sim) / (now - wall)
 				print(
 					f'{world.current_time:6.1f}s  높이 {position[2]:.3f} m  '
 					f'이동 {moved:.3f} m (x {position[0]:+.3f}, '
 					f'y {position[1]:+.3f}, yaw {yaw:+.0f}°)  '
 					f'명령 {state["commands"]}건  '
-					f'실시간계수 {400 * dt / (now - wall):.2f}',
+					f'실시간계수 {rtf:.2f}',
 					flush=True
 				)
-				wall = now
+				wall, wall_sim = now, world.current_time
 	except KeyboardInterrupt:
 		pass
 	finally:

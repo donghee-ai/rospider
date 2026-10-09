@@ -3,7 +3,7 @@ id: index-facts
 title: 3. 사실과 출처
 type: index
 status: active
-updated: 2026-10-06
+updated: 2026-10-10
 tags: [index, facts, sources]
 related: [index-docs, index-root, index-follow, index-ours, index-notes, doc-facts, index-sources, ref-repositories, ref-official-wiki, ref-product-pages, ref-datasets, ref-roboseasy-convention, ref-hexapod-research, ref-sim-fidelity-nav, ref-sim2real-constants]
 ---
@@ -24,7 +24,7 @@ related: [index-docs, index-root, index-follow, index-ours, index-notes, doc-fac
 | 문서 | 무엇 |
 | --- | --- |
 | [하드웨어](하드웨어.md) | ROSpider 사양, URDF 질량 문제 |
-| [실행환경](실행환경.md) | 모델을 돌리는 호스트·컨테이너·시뮬레이터 판 (Humble + Fortress 주, Isaac 5.1 둘째, MuJoCo 보류) |
+| [실행환경](실행환경.md) | 모델을 돌리는 호스트·컨테이너·시뮬레이터 판 (Humble + Fortress 주, Isaac 6.1 둘째, MuJoCo 보류) |
 | [키트비교](키트비교.md) | 등급 4종 가격·구성 차이 |
 | [컨트롤러비교](컨트롤러비교.md) | 컨트롤러 5종, 보유 장비 활용안 |
 | [교재분석](교재분석.md) | 공식 교재 11장 73절 분량 집계 |

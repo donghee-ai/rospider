@@ -18,7 +18,9 @@
     6.x  URDFImporter / URDFImporterConfig 클래스
                                          (폴더, 물리 variantSet)
 
-있는 쪽을 골라 쓴다. 지금 기본 환경(22.04)은 5.1이다.
+있는 쪽을 골라 쓴다. 지금 기본 환경(22.04)은 6.1이다 (ADR-0008).
+6.1 USD는 링크를 Geometry 아래로 중첩하고 고정 링크를 부모에 합친다 —
+isaac_bridge.py가 그 구조를 따로 다룬다.
 
 사용법: `tools/isaac_sim.sh usd` (rospider-isaac 컨테이너 안에서 이렇게 돈다)
     /opt/isaac-venv/bin/python make_usd.py \\

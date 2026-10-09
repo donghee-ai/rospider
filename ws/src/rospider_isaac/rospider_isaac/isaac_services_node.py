@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Isaac 백엔드의 시뮬 서비스: 참값·순간이동·파지 보조 (백엔드 계약).
 
-Isaac 브리지(`tools/isaac_bridge.py`)는 Isaac의 Python 3.11에서 돌아 우리 메시지
+Isaac 브리지(`tools/isaac_bridge.py`)는 Isaac의 Python 3.12에서 돌아 우리 메시지
 (`rospider_interfaces`, 3.10용으로 빌드)를 못 쓴다. 그래서 브리지는 표준 메시지로만
 말하고, 이 노드가 계약 이름으로 바꾼다 (Gazebo의 `sim_services_node`와 같은 자리).
 

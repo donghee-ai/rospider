@@ -31,7 +31,7 @@ setup(
 	maintainer='RobosEasy',
 	maintainer_email='danny20049090@gmail.com',
 	description=(
-		'ROSpider Isaac Sim 5.1 백엔드: URDF→USD 변환, Isaac '
+		'ROSpider Isaac Sim 6.1 백엔드: URDF→USD 변환, Isaac '
 		'브리지(관절·센서·카메라·참값·파지 보조), 실행 스크립트'
 	),
 	license='Proprietary',

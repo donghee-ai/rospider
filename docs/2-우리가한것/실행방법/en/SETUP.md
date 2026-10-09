@@ -3,7 +3,7 @@ id: guide-setup-en
 title: Development Setup Guide (English)
 type: guide
 status: active
-updated: 2026-10-07
+updated: 2026-10-10
 tags: [setup, docker, ros]
 related: [guide-setup-ko, guide-simulation-en, doc-simulation]
 ---
@@ -280,7 +280,7 @@ Convert DAE meshes to STL or OBJ and fix the paths.
 
 ## 8. Isaac Sim (optional)
 
-Do not put this in the same container. It needs its own image (`rospider-isaac:humble`, Isaac Sim 5.1) and an RTX GPU.
+Do not put this in the same container. It needs its own image (`rospider-isaac:humble`, Isaac Sim 6.1 — versions in [실행환경](../../../3-사실과출처/실행환경.md)) and an RTX GPU.
 
 ```bash
 cd ~/rospider/docker && ./run.sh isaac-build                     # once, 30–60 min

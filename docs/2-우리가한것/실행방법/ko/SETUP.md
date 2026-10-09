@@ -3,7 +3,7 @@ id: guide-setup-ko
 title: 환경 구축 가이드 (한국어)
 type: guide
 status: active
-updated: 2026-10-07
+updated: 2026-10-10
 tags: [setup, docker, ros]
 related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding, doc-environment]
 ---
@@ -278,7 +278,7 @@ EOF
 
 ## 8. Isaac Sim (선택)
 
-같은 컨테이너에 넣지 않는다. 별도 이미지(`rospider-isaac:humble`, Isaac Sim 5.1)와 RTX GPU가 필요하다.
+같은 컨테이너에 넣지 않는다. 별도 이미지(`rospider-isaac:humble`, Isaac Sim 6.1 — 판은 [실행환경](../../../3-사실과출처/실행환경.md))와 RTX GPU가 필요하다.
 
 ```bash
 cd ~/rospider/docker && ./run.sh isaac-build                     # 한 번, 30~60분
