@@ -115,7 +115,7 @@ AGENTS.md              ← 지금 여기
 | 개발 플랫폼은 **ROS 2 Humble (Ubuntu 22.04) + Gazebo Fortress**, 컨테이너 `rospider-dev:humble`. 실기체·공식 위키와 같은 배포판 | [docker/README.md](docker/README.md), [실험-0003](docs/2-우리가한것/실험-0003-22.04이식.md) |
 
 **미확인 사항을 확정처럼 답하지 않는다.**
-현재 미확인: 구매할 Kit 등급·컨트롤러·대수, 팔 페이로드·리치 실측값,
+현재 미확인: 구매할 Kit 등급·대수, 컨트롤러(Orin Nano Super 8GB)가 번들인지 보유 Dev Kit인지, 팔 페이로드·리치 실측값,
 보유 Orin Nano 2대의 모듈 용량·펌웨어, Hiwonder 시스템 이미지 별도 제공 여부,
 원문 번역·영상화 허락, 고객사 결과물 형식·납기.
 
