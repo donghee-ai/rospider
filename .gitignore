@@ -67,3 +67,8 @@ rosbag2_*/
 
 # 브라우저 자동화 도구(Playwright MCP) 로그
 .playwright-mcp/
+
+# 수업 과제: 로봇 USD(빌드 결과 복사, 19 MB)·실행 원자료는 올리지 않는다 (physical_class/README.md)
+physical_class/robot/
+physical_class/data_pick/
+physical_class/data_pick_gui/
