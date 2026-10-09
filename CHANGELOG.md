@@ -158,7 +158,7 @@ related: [doc-rules, index-root]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
-- Isaac 백엔드를 **Isaac Sim 6.1**로 (ADR-0008): 드라이버 595에서 5.1·4.5가 `librtx.scenedb`로 죽는다. `Dockerfile.isaac` Python 3.12 + `isaacsim 6.1.0.0`(22.04·Humble 유지), ROS 라이브러리 `isaacsim.ros2.core/humble`, deprecated 센서 확장을 시작 때 `--enable`. 6.1 USD(중첩 링크·강체 아닌 `base_footprint`)에 맞춰 충돌 추리기를 강체 조상 이름으로, 참값을 articulation 루트에서 계산. 계약 20/20, 실시간 계수 0.71, 20초 0.855 m 전진. 2026-10-10 다시 확인: 계약 20/20(0.69), vx 0.04 시뮬 10 s 59.3 mm/s (실험-0017 "6.1 재확인"). 5.1 이미지는 PC 재설치 뒤 남아 있지 않다. 문서의 Isaac 판 표기를 6.1로 (실행환경·확인한사실·SETUP·COMMANDS·SIMULATION·규칙)
+- Isaac 백엔드를 **Isaac Sim 6.1**로 (ADR-0008): 드라이버 595에서 5.1·4.5가 `librtx.scenedb`로 죽는다. `Dockerfile.isaac` Python 3.12 + `isaacsim 6.1.0.0`(22.04·Humble 유지), ROS 라이브러리 `isaacsim.ros2.core/humble`, deprecated 센서 확장을 시작 때 `--enable`. 6.1 USD(중첩 링크·강체 아닌 `base_footprint`)에 맞춰 충돌 추리기를 강체 조상 이름으로, 참값을 articulation 루트에서 계산. 계약 20/20, 실시간 계수 0.71, 20초 0.855 m 전진. 2026-10-10 다시 확인: 계약 20/20(0.69), vx 0.04 시뮬 10 s 59.3 mm/s (실험-0017 "6.1 재확인"). 5.1 이미지는 PC 재설치 뒤 남아 있지 않다. 문서의 Isaac 판 표기를 6.1로 (실행환경·확인한사실·SETUP·COMMANDS·SIMULATION·규칙) 순간이동·파지 보조 동작, `odom_check` 회전 99%·직진 100%·옆 101% (5.1과 같음)
 - 걷기 기본 속도(직진·회전)를 `rospider_locomotion/config/walk.yaml` 한 곳으로 — route_drive·scatter_task·odom_check·terrain_test·teleop_wasd_node가 읽는다. 문서의 숫자는 위치로 바꿈
 - 문서 규칙: `related`는 한 방향만, 사실·공용 값은 한 곳에만 둔다 (CLAUDE.md, AGENTS.md 5절)
 - 흩뿌린 젠가 회귀(공식 걸음 뒤, 참값 없음): 9개 다 쌓음, 21.3분, **5 mm 안 3/9** — 1·2층이 로봇 쪽으로 3~10 mm 밀림 (참값 판 7/9). `/odom` 흐름은 고쳐짐 (실험-0015)
