@@ -19,8 +19,8 @@ related: [index-packages, exp-0011, exp-0016, pkg-bringup, worlds-licenses, exp-
 | 파일 | 띄우는 것 | 주요 인자 |
 | --- | --- | --- |
 | `localization.launch.py` | laser_filters → `/scan`, imu_filter_madgwick → `/imu`, rf2o, EKF → `/odom` + TF `odom→base_footprint` | `use_sim_time`, `rviz`, `legged_ekf` (기본 true) |
-| `slam.launch.py` | slam_toolbox → `/map` + TF `map→odom` (공식과 같다, `sim.launch.py slam:=toolbox`) | `use_sim_time`, `lifecycle` |
-| `cartographer.launch.py` | Cartographer 2D (`config/cartographer_2d.lua`) → `/map` + TF `map→odom` (`slam:=cartographer`, 실험-0022) | `use_sim_time` |
+| `slam.launch.py` | slam_toolbox → `/map` + TF `map→odom` (공식과 같다, `sim.launch.py mapper:=toolbox`) | `use_sim_time`, `lifecycle` |
+| `cartographer.launch.py` | Cartographer 2D (`config/cartographer_2d.lua`) → `/map` + TF `map→odom` (`mapper:=cartographer`, 실험-0022) | `use_sim_time` |
 | `navigation.launch.py` | map_server + AMCL + Nav2 (Rotation Shim + RPP) | `map` (기본 `maps/room.yaml`), `params` |
 
 | 방향 | 이름 | 타입 |
@@ -49,7 +49,7 @@ related: [index-packages, exp-0011, exp-0016, pkg-bringup, worlds-licenses, exp-
 | `routes/tb3_house.yaml` | TB3 House 지도 따기 길 (방 다섯, 고리 닫기) |
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45   # slam:=cartographer
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45   # mapper:=cartographer
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ros2 run rospider_navigation map_check ~/maps/tb3_house.yaml \
   --world $(ros2 pkg prefix rospider_gazebo)/share/rospider_gazebo/worlds/rospider_tb3_house.sdf --start -1.0 0.45 0 --align

@@ -11,12 +11,14 @@
     world:=room|empty|terrain|tb3_house|aws_small_house 또는 .sdf 경로 (Gazebo만)
     mode:=none|odom|slam|nav   none = 시뮬+보행, odom = + 위치 추정(EKF) (기본),
                                slam = + SLAM, nav = + 지도·AMCL·Nav2
-    slam:=toolbox|cartographer  mode:=slam일 때 SLAM (기본 toolbox = 공식과 같은
-                            slam_toolbox, cartographer는 실험-0022)
+    mapper:=toolbox|cartographer  mode:=slam일 때 SLAM (기본 toolbox = 공식과 같은
+                            slam_toolbox, cartographer는 실험-0022). 이름이 `slam`이
+                            아닌 것은 Nav2 bringup의 `slam`(true/false) 인자와 겹쳐서다
     gui:=true|false         Gazebo 창
     rviz:=true|false        RViz
     map:=<yaml>             mode:=nav일 때 지도
                             (기본: rospider_navigation maps/room.yaml)
+    nav_params:=<yaml>      mode:=nav일 때 Nav2 설정 (기본: nav2_legged.yaml)
     x:= y:= yaw:=           스폰 자리 (Gazebo, 기본 0). tb3_house는 x:=-1.0 y:=0.45
 
 보행 IK 서버(`rospider-ik` 컨테이너, `docker compose up -d ik`)가 떠 있어야 걷는다.
@@ -33,7 +35,9 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 MODES = ('none', 'odom', 'slam', 'nav')
-SLAMS = {'toolbox': 'slam.launch.py', 'cartographer': 'cartographer.launch.py'}
+MAPPERS = {
+	'toolbox': 'slam.launch.py', 'cartographer': 'cartographer.launch.py'
+}
 
 
 def world_path(world: str) -> str:
@@ -95,15 +99,17 @@ def setup(context: LaunchContext) -> list:
 			use_sim_time='true', rviz=rviz
 		))
 	if mode == 'slam':
-		slam = get('slam')
-		if slam not in SLAMS:
-			raise ValueError(f'slam:={slam} — {", ".join(SLAMS)} 중 하나')
+		mapper = get('mapper')
+		if mapper not in MAPPERS:
+			raise ValueError(f'mapper:={mapper} — {", ".join(MAPPERS)} 중 하나')
 		actions.append(include(
-			'rospider_navigation', SLAMS[slam], use_sim_time='true'
+			'rospider_navigation', MAPPERS[mapper], use_sim_time='true'
 		))
 	if mode == 'nav':
+		extra = {'params': get('nav_params')} if get('nav_params') else {}
 		actions.append(include(
-			'rospider_navigation', 'navigation.launch.py', map=get('map')
+			'rospider_navigation', 'navigation.launch.py', map=get('map'),
+			**extra
 		))
 	return actions
 
@@ -117,10 +123,11 @@ def generate_launch_description() -> LaunchDescription:
 		DeclareLaunchArgument('backend', default_value='gazebo'),
 		DeclareLaunchArgument('world', default_value='room'),
 		DeclareLaunchArgument('mode', default_value='odom'),
-		DeclareLaunchArgument('slam', default_value='toolbox'),
+		DeclareLaunchArgument('mapper', default_value='toolbox'),
 		DeclareLaunchArgument('gui', default_value='false'),
 		DeclareLaunchArgument('rviz', default_value='false'),
 		DeclareLaunchArgument('map', default_value=default_map),
+		DeclareLaunchArgument('nav_params', default_value=''),
 		# 스폰 자리 (Gazebo). odom·SLAM 지도 원점이 여기다
 		DeclareLaunchArgument('x', default_value='0.0'),
 		DeclareLaunchArgument('y', default_value='0.0'),

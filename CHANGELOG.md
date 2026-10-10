@@ -24,7 +24,7 @@ related: [doc-rules, index-root]
 ## [Unreleased]
 
 ### Added
-- SLAM에 Cartographer 2D 선택지: `sim.launch.py mode:=slam slam:=cartographer` (`rospider_navigation cartographer.launch.py`, `config/cartographer_2d.lua`, 실시간 상관 매칭 끔). 같은 기록 둘에서 slam_toolbox 87.5%·77.4% → 97.3%·97.8%, 다시 걸어 딴 TB3 지도 정밀도 99.0%·재현율 76.6% — `maps/tb3_house`를 이 지도로 (예전 36%·50%). `route_drive --save`가 저장 전에 궤적을 끝낸다. 개발 이미지에 `ros-humble-cartographer-ros` (실험-0022)
+- SLAM에 Cartographer 2D 선택지: `sim.launch.py mode:=slam mapper:=cartographer` (`rospider_navigation cartographer.launch.py`, `config/cartographer_2d.lua`, 실시간 상관 매칭 끔). 같은 기록 둘에서 slam_toolbox 87.5%·77.4% → 97.3%·97.8%, 다시 걸어 딴 TB3 지도 정밀도 99.0%·재현율 76.6% — `maps/tb3_house`를 이 지도로 (예전 36%·50%). `route_drive --save`가 저장 전에 궤적을 끝낸다. 개발 이미지에 `ros-humble-cartographer-ros` (실험-0022)
 - SLAM·AMCL 기록 재생 비교 (실험-0021): `map_check --align`(시작 자세 ICP로 다듬어 채점)·`--write`(월드 외곽선 → 정답 지도), 바닥 맞는 빔 지우기 `scan_level_node`(도구 — launch에선 뺌, 실험-0022). AMCL 이동 모델 Omni·센서 모델 조임(z_hit 0.95, σ 0.05, 빔 180) — 같은 기록에서 중앙 오차 182 → 20 cm
 - 실기체 도착 점검 메모 `docs/4-메모/16-실기체도착점검.md`: 남은 미확인 표(누가·어떻게), 도착한 날 점검 순서·실측 표, Hiwonder 문의 초안(이미지·번역 허락·팔 사양). 프로젝트개요·교재분석이 가리키던 없는 '키트비교 7절 문의 문안'을 이 초안으로
 - 수업 과제 `physical_class/` (Isaac Sim 6.1 RGB+Depth 센서 융합): ROSpider가 팔 카메라로 테이블 위 블록의 3D 위치를 구해 손가락 마찰만으로 집는다. 집기를 단계로 나누고 실패(닿음·빈손·손끝 막힘)를 로봇이 아는 것만으로 알아채 물러난다. RGB만 0/2·Depth만 1/2·융합 2/2. 저장소 의존 없이 돌게 `arm_ik.py` 등을 복사, 로봇 USD·원자료는 git 제외. 이전 주제(LiDAR+IMU 등)는 저장소 밖으로 옮김. 진행·막힌 곳은 그 폴더 README. 문서 검사에서 제외
