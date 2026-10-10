@@ -123,6 +123,7 @@
         <child_link>link</child_link>
         <attach_topic>/rospider/${model}/attach</attach_topic>
         <detach_topic>/rospider/${model}/detach</detach_topic>
+        <output_topic>/rospider/${model}/state</output_topic>
         <suppress_child_warning>true</suppress_child_warning>
       </plugin>
     </gazebo>

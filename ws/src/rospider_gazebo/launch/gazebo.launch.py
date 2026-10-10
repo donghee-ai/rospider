@@ -169,6 +169,13 @@ def generate_launch_description() -> LaunchDescription:
 				f'/world/{WORLD}/pose/info', 'tf2_msgs/msg/TFMessage',
 				'ignition.msgs.Pose_V'
 			),
+			# 파지 보조 상태 (sim_services_node가 떼기·붙이기가 먹었는지 본다)
+			*(
+				bridge_arg(
+					TOPIC_GRASP.format(block=block, action='state'),
+					'std_msgs/msg/String', 'ignition.msgs.StringMsg'
+				) for block in JENGA_BLOCKS
+			),
 		],
 		remappings=[(f'/world/{WORLD}/pose/info', '/sim/pose_info')],
 	)
@@ -179,7 +186,8 @@ def generate_launch_description() -> LaunchDescription:
 		output='screen',
 		parameters=[{
 			'use_sim_time': True,
-			'world': WORLD
+			'world': WORLD,
+			'grasp_models': list(JENGA_BLOCKS),
 		}],
 	)
 
