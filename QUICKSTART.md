@@ -3,7 +3,7 @@ id: doc-quickstart
 title: 빠른 시작 — 설치에서 흩뿌린 젠가까지
 type: guide
 status: active
-updated: 2026-10-07
+updated: 2026-10-10
 tags: [guide, quickstart, simulation, ros2]
 related: [index-root, index-packages, pkg-bringup, doc-environment, guide-simulation-ko]
 ---
@@ -42,7 +42,7 @@ ros2 run rospider_locomotion teleop_wasd_node              # WASD로 걷기 (기
 
 | 해 보기 | 명령 |
 | --- | --- |
-| SLAM (TB3 House) | `ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45` → `ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house` |
+| SLAM (TB3 House) | `ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam slam:=cartographer x:=-1.0 y:=0.45` → `ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house` |
 | 지도로 자율주행 | `ros2 launch rospider_bringup sim.launch.py mode:=nav map:=<지도.yaml>` |
 | 상태 추정 점검 | `ros2 run rospider_navigation odom_check` |
 

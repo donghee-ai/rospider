@@ -1,7 +1,7 @@
 image: tb3_house.pgm
 mode: trinary
 resolution: 0.05
-origin: [-6.92, -10, 0]
+origin: [-7.36, -6.79, 0]
 negate: 0
 occupied_thresh: 0.65
 free_thresh: 0.25

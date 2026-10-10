@@ -10,7 +10,9 @@
     backend:=gazebo|isaac   시뮬레이터 (백엔드 계약은 README)
     world:=room|empty|terrain|tb3_house|aws_small_house 또는 .sdf 경로 (Gazebo만)
     mode:=none|odom|slam|nav   none = 시뮬+보행, odom = + 위치 추정(EKF) (기본),
-                               slam = + slam_toolbox, nav = + 지도·AMCL·Nav2
+                               slam = + SLAM, nav = + 지도·AMCL·Nav2
+    slam:=toolbox|cartographer  mode:=slam일 때 SLAM (기본 toolbox = 공식과 같은
+                            slam_toolbox, cartographer는 실험-0022)
     gui:=true|false         Gazebo 창
     rviz:=true|false        RViz
     map:=<yaml>             mode:=nav일 때 지도
@@ -31,6 +33,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 MODES = ('none', 'odom', 'slam', 'nav')
+SLAMS = {'toolbox': 'slam.launch.py', 'cartographer': 'cartographer.launch.py'}
 
 
 def world_path(world: str) -> str:
@@ -92,8 +95,11 @@ def setup(context: LaunchContext) -> list:
 			use_sim_time='true', rviz=rviz
 		))
 	if mode == 'slam':
+		slam = get('slam')
+		if slam not in SLAMS:
+			raise ValueError(f'slam:={slam} — {", ".join(SLAMS)} 중 하나')
 		actions.append(include(
-			'rospider_navigation', 'slam.launch.py', use_sim_time='true'
+			'rospider_navigation', SLAMS[slam], use_sim_time='true'
 		))
 	if mode == 'nav':
 		actions.append(include(
@@ -111,6 +117,7 @@ def generate_launch_description() -> LaunchDescription:
 		DeclareLaunchArgument('backend', default_value='gazebo'),
 		DeclareLaunchArgument('world', default_value='room'),
 		DeclareLaunchArgument('mode', default_value='odom'),
+		DeclareLaunchArgument('slam', default_value='toolbox'),
 		DeclareLaunchArgument('gui', default_value='false'),
 		DeclareLaunchArgument('rviz', default_value='false'),
 		DeclareLaunchArgument('map', default_value=default_map),

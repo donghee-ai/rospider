@@ -23,7 +23,7 @@ setup(
 		),
 		('share/' + package_name, ['package.xml']),
 		(share('launch'), glob('launch/*.launch.py')),
-		(share('config'), glob('config/*.yaml')),
+		(share('config'), glob('config/*.yaml') + glob('config/*.lua')),
 		(share('maps'), glob('maps/*')),
 		(share('routes'), glob('routes/*.yaml')),
 		(share('rviz'), glob('rviz/*.rviz')),

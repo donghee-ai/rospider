@@ -31,6 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-humble-xacro \
       ros-humble-nav2-bringup \
       ros-humble-slam-toolbox \
+      ros-humble-cartographer-ros \
       ros-humble-robot-localization \
       ros-humble-imu-filter-madgwick \
       ros-humble-laser-filters \

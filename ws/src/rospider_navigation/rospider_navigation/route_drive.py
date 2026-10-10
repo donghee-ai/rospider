@@ -32,6 +32,7 @@ REACHED: Final[float] = 0.15  # m
 # 걸음을 계속 세어 /odom이 흐른다 (문 기둥에 걸린 몇 분 동안 18 m, 실험-0018)
 STUCK_SECONDS: Final[float] = 30.0
 PERIOD: Final[float] = 0.1  # s
+FINISH_WAIT: Final[float] = 15.0  # s, 최적화 뒤 점유 격자가 다시 나오는 시간
 
 
 def wrap(angle: float) -> float:
@@ -61,6 +62,26 @@ def selftest() -> None:
 	vx, wz, _ = command((0.0, 0.0, 0.0), (2.0, 0.0))
 	assert vx == SPEED and wz == 0.0
 	print('selftest OK')
+
+
+def finish_cartographer() -> None:
+	"""Cartographer가 떠 있으면 궤적을 끝내 마지막 최적화를 한 뒤 지도가 갱신되길 기다린다.
+
+	slam_toolbox면 서비스가 없어 아무것도 안 한다.
+	"""
+	services = subprocess.run(
+		['ros2', 'service', 'list'], capture_output=True, text=True, check=False
+	).stdout.split()
+	if '/finish_trajectory' not in services:
+		return
+	subprocess.run(
+		[
+			'ros2', 'service', 'call', '/finish_trajectory',
+			'cartographer_ros_msgs/srv/FinishTrajectory', '{trajectory_id: 0}'
+		],
+		capture_output=True, text=True, timeout=120, check=False
+	)
+	time.sleep(FINISH_WAIT)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -120,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
 		rclpy.try_shutdown()
 	if args.save:
 		Path(args.save).parent.mkdir(parents=True, exist_ok=True)
+		finish_cartographer()
 		subprocess.run(
 			[
 				'ros2', 'run', 'nav2_map_server', 'map_saver_cli', '-f',
