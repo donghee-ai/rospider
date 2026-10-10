@@ -45,6 +45,7 @@ setup(
 				'map_check = rospider_navigation.map_check:main',
 				'route_drive = rospider_navigation.route_drive:main',
 				'nav_check = rospider_navigation.nav_check:main',
+				'scan_level_node = rospider_navigation.scan_level_node:main',
 			],
 	},
 )

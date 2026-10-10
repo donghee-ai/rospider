@@ -16,6 +16,11 @@
     map_check 우리.yaml --world worlds/rospider_tb3_house.sdf [--start x y yaw]
     map_check 우리.yaml --reference aws_map.yaml [--start x y yaw]
 
+정답 지도 쓰기 (SLAM과 떼어 Nav2·AMCL만 볼 때. 틀은 `--start` 원점 = SLAM 지도와 같다):
+
+    map_check 정답.yaml --world worlds/rospider_tb3_house.sdf \\
+        --start x y yaw --write
+
 정답은 월드 충돌 상자·원기둥을 라이다 높이(SLICE_Z)에서 자른 외곽선, 또는 공개
 지도의 점유 칸이다. `--start`는 SLAM을 시작한 로봇의 월드 자세 (지도 원점).
 정밀도 = 우리 점유 칸 중 정답 10 cm 안 비율, 재현율 = 정답 중 우리 칸 10 cm 안 비율.
@@ -209,6 +214,35 @@ def precision_recall(
 	return float(near_ref.mean()), float(near_ours.mean())
 
 
+def align(
+	map_yaml: str, reference: np.ndarray, start: tuple[float, float, float],
+	rounds: int = 30
+) -> tuple[float, float, float]:
+	"""시작 자세를 ICP로 다듬는다 — 지도 전체를 굳게 옮기고 돌린 만큼은 흠이 아니다.
+
+	SLAM 지도 원점은 로봇이 일어선 뒤의 자세라 스폰 자세와 몇 도 다르다.
+	"""
+	from scipy.spatial import cKDTree
+	tree = cKDTree(reference)
+	local = np.stack(occupied(map_yaml), axis=1)
+	sx, sy, yaw = start
+	for gate in np.linspace(0.5, TOLERANCE, rounds):
+		ours = to_world(local[:, 0], local[:, 1], (sx, sy, yaw))
+		dist, index = tree.query(ours)
+		near = dist < gate
+		if near.sum() < 3:
+			break
+		a, b = ours[near], reference[index[near]]
+		ma, mb = a.mean(axis=0), b.mean(axis=0)
+		h = (a - ma).T @ (b - mb)
+		turn = math.atan2(h[0, 1] - h[1, 0], h[0, 0] + h[1, 1])
+		c, s = math.cos(turn), math.sin(turn)
+		rot = np.array([[c, -s], [s, c]])
+		sx, sy = rot @ (np.array([sx, sy]) - ma) + mb
+		yaw += turn
+	return float(sx), float(sy), float(yaw)
+
+
 def score(
 	map_yaml: str, reference: np.ndarray, start: tuple[float, float, float]
 ) -> tuple[float, float]:
@@ -221,6 +255,32 @@ def score(
 		f'({TOLERANCE * 100:.0f} cm 안)'
 	)
 	return precision, recall
+
+
+def write_map(
+	map_yaml: str, reference: np.ndarray, start: tuple[float, float, float],
+	resolution: float = 0.05
+) -> None:
+	"""정답 점을 시작 자세 틀 점유 격자(pgm+yaml)로 쓴다. 나머지는 빈 칸."""
+	sx, sy, yaw = start
+	c, s = math.cos(yaw), math.sin(yaw)
+	dx, dy = reference[:, 0] - sx, reference[:, 1] - sy
+	x, y = c * dx + s * dy, -s * dx + c * dy
+	ox, oy = x.min() - 1.0, y.min() - 1.0
+	ix = ((x - ox) / resolution).astype(int)
+	iy = ((y - oy) / resolution).astype(int)
+	image = np.full((iy.max() + 21, ix.max() + 21), 254, np.uint8)
+	image[iy, ix] = 0
+	path = Path(map_yaml)
+	height, width = image.shape
+	path.with_suffix('.pgm').write_bytes(
+		f'P5\n{width} {height}\n255\n'.encode() + image[::-1].tobytes()
+	)
+	path.write_text(yaml.safe_dump({
+		'image': path.with_suffix('.pgm').name, 'mode': 'trinary',
+		'resolution': resolution, 'origin': [float(ox), float(oy), 0.0],
+		'negate': 0, 'occupied_thresh': 0.65, 'free_thresh': 0.25
+	}))
 
 
 def selftest() -> None:
@@ -247,9 +307,16 @@ def selftest() -> None:
 	points = outline_points(f.name)
 	assert np.allclose(points[:, 0].min(), 1.9, atol=1e-3)
 	assert np.allclose(points[:, 1].max(), 0.5, atol=1e-3)
+	assert precision_recall(points, points) == (1.0, 1.0)
 	moved = to_world(np.array([1.0]), np.array([0.0]), (1.0, 2.0, math.pi / 2))
 	assert np.allclose(moved, [[1.0, 3.0]])
-	assert precision_recall(points, points) == (1.0, 1.0)
+	map_yaml = Path(tempfile.mkdtemp()) / 'ref.yaml'
+	write_map(str(map_yaml), points, (1.0, 2.0, 0.3))
+	back = to_world(*occupied(str(map_yaml)), (1.0, 2.0, 0.3))
+	assert precision_recall(back, points) == (1.0, 1.0)
+	# 5° 틀린 시작 자세를 정렬이 되찾는다
+	fixed = align(str(map_yaml), points, (1.03, 1.98, 0.3 + math.radians(5)))
+	assert abs(fixed[2] - 0.3) < math.radians(0.5), fixed
 	print('selftest OK')
 
 
@@ -270,6 +337,14 @@ def main() -> int:
 		'--start', type=float, nargs=3, default=(0.0, 0.0, 0.0),
 		metavar=('X', 'Y', 'YAW'), help='SLAM을 시작한 로봇 월드 자세'
 	)
+	parser.add_argument(
+		'--align', action='store_true',
+		help='--start를 ICP로 다듬은 뒤 잰다 (지도 전체의 굳은 어긋남은 빼고)'
+	)
+	parser.add_argument(
+		'--write', action='store_true',
+		help='비교 대신 정답을 map_yaml로 쓴다 (--world와 함께)'
+	)
 	args = parser.parse_args()
 	if bool(args.world) == bool(args.reference):
 		parser.error('--world와 --reference 중 하나만')
@@ -277,7 +352,18 @@ def main() -> int:
 		reference = outline_points(args.world)
 	else:
 		reference = np.stack(occupied(args.reference), axis=1)
-	score(args.map_yaml, reference, tuple(args.start))
+	if args.write:
+		write_map(args.map_yaml, reference, tuple(args.start))
+		print(f'정답 지도 {args.map_yaml}')
+		return 0
+	start = tuple(args.start)
+	if args.align:
+		start = align(args.map_yaml, reference, start)
+		print(
+			f'정렬한 시작 자세 ({start[0]:.3f}, {start[1]:.3f}, '
+			f'{math.degrees(start[2]):.1f}°)'
+		)
+	score(args.map_yaml, reference, start)
 	return 0
 
 
