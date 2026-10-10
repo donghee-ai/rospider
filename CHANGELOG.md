@@ -105,6 +105,7 @@ related: [doc-rules, index-root]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- SLAM 지도가 제자리 회전·복도에서 돌고 밀리던 것 (참값 오도메트리로도): slam_toolbox 매칭 벌점이 공식 σ·하한에선 사실상 꺼져 있었다 — `slam_legged.yaml` 거리 σ 0.1·방향 σ 0.04, 하한 0.1·0.05, SLAM 입력 `/scan_level` → `/scan`. 같은 기록 재생 9~19% → 76~88%, 다시 걸은 TB3 지도 19 → 61%·70% (실험-0022, 이슈-0006)
 - 흩뿌린 젠가: 공식 걸음이 멈춤 명령 뒤 23 mm 더 걷는 동안 팔이 자세를 읽어 블록이 15 mm 어긋나 놓이고 밀기가 탑을 밀던 것 — `Walker.go()`가 몸이 설 때까지 기다리고 좁은 목표는 다시 맞춘다 (길 중간 점은 이어 걷는다). 참값 판 허용 안 3/9 → 9/9 (실험-0015)
 - 공식 저장소를 실물로 열어 보고 고친 경로 (커밋 `490080f`): URDF 입구 `rospider.urdf.xacro` → `rospider.xacro`, 팔 6축 → 5축 + 그리퍼, MoveIt 설정은 새로 만들지 않고 공식 `robot_moveit_config`를 고친 `rospider_moveit_config`를 쓴다 (SETUP ko·en). 패키지 25개 이름·경로 표를 `출처-repositories`에, AGENTS·CLAUDE 미확인 목록에서 URDF 유무·패키지 이름·경로를 뺌
 - Isaac 컨테이너(root)가 `rospider_isaac/tools/__pycache__`를 남겨 다음 `colcon build --symlink-install`이 `can't copy ... __pycache__`로 실패하던 것 — `isaac_sim.sh`에 `PYTHONDONTWRITEBYTECODE=1`. Isaac 로그의 실시간 계수를 스텝 수 × dt 대신 시뮬 시계로 (그리는 스텝은 물리가 더 간다), `isaac_check.py`의 물리 variant 대소문자

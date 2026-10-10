@@ -9,3 +9,14 @@
     minimum_travel_distance: 0.0      # 공식 0.03 — 회전만 해도 스캔을 받는다
     minimum_time_interval: 0.5        # 공식 0.01 — 대신 0.5 s마다 하나 (0.12 rad/s면 3.4°)
     link_match_minimum_response_fine: 0.1   # 공식 1.0 — slam_toolbox 기본값
+    # 스캔 사이 움직임은 오도메트리를 믿는다. 한 번(0.5 s, 약 2.5 cm) 사이 다리 오도메트리
+    # 오차는 몇 mm라 매칭은 몇 cm·몇 도만 고치면 된다. Karto 벌점은 1 − 0.2·Δ²/σ²이고
+    # 하한(minimum_*_penalty)에서 잘린다 — 공식 σ(0.5 m, 1.0 rad)·하한(0.5, 0.9)이면
+    # 탐색 창(±20°, ±0.25 m) 안에서 오도메트리가 사실상 무시되어, 참값 오도메트리로도 매칭이
+    # 제자리 회전에서 지도를 −14° 돌리고 복도를 따라 1.5 m 밀었다. 같은 기록 재생, EKF:
+    # 공식 9~19% → 이 값 87.5%·92.5% (σ 0.10~0.12 m, 0.02~0.04 rad에서 5판 중 4판 76% 넘음,
+    # 실험-0022)
+    distance_variance_penalty: 0.1
+    angle_variance_penalty: 0.04
+    minimum_distance_penalty: 0.1
+    minimum_angle_penalty: 0.05

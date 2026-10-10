@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-10
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check, exp-0019, exp-0020, exp-0018]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check, exp-0019, exp-0020, exp-0018, exp-0021, exp-0022]
 ---
 
 # 2. 우리가 해 본 것
@@ -46,6 +46,8 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0018](실험-0018-온라인맵SLAM과Nav2.md) | 온라인 맵(TB3 House·AWS Small House)에서 SLAM과 Nav2 | TB3 지도 정밀도 36%·재현율 50%, AWS 11%·25%, Nav2 0/5 — 몸 기울기로 바닥 맞는 빔, 참값 오도메트리로도 스캔 매칭이 지도를 틀어 놓음 | 목표 미달 |
 | [0019](실험-0019-MoveIt과카메라캘리브레이션.md) | 팔 MoveIt과 카메라 캘리브레이션 (시뮬) | MoveIt 무작위 10/10·집기 3/3(작업 자세), 캘리브레이션 fx 0.07%·RMS 0.108 px | 통과 (Gazebo) |
 | [0020](실험-0020-목표에서객체잡기.md) | 목표에서 객체 잡기 — Nav2로 가서 찾고 집어 옮기기 (표준 인터페이스만) | 3/5, 통과는 상대 오차 1 mm. 월드 기준 5~30 cm는 위치 추정 오차 | 부분 통과 (Gazebo) |
+| [0021](실험-0021-SLAM과AMCL기록재생비교.md) | SLAM·AMCL을 같은 기록으로 재생해 비교 | 채점 정렬(`--align`), 바닥 맞는 빔 지움, AMCL Omni 모델로 중앙 오차 182 → 20 cm | 부분 해결 |
+| [0022](실험-0022-SLAM매칭벌점.md) | SLAM 지도가 돌던 원인 — 매칭이 오도메트리를 무시 (Karto 벌점 하한) | 같은 기록 재생 9~19% → 76~88%, 다시 걸은 지도 19 → 61%·70% | 원인 찾음, 정밀도 미달 |
 
 ## 실험 밖 기록
 
