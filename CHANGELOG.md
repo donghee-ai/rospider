@@ -104,6 +104,7 @@ related: [doc-rules, index-root]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- 흩뿌린 젠가: 공식 걸음이 멈춤 명령 뒤 23 mm 더 걷는 동안 팔이 자세를 읽어 블록이 15 mm 어긋나 놓이고 밀기가 탑을 밀던 것 — `Walker.go()`가 몸이 설 때까지 기다리고 좁은 목표는 다시 맞춘다 (길 중간 점은 이어 걷는다). 참값 판 허용 안 3/9 → 9/9 (실험-0015)
 - 공식 저장소를 실물로 열어 보고 고친 경로 (커밋 `490080f`): URDF 입구 `rospider.urdf.xacro` → `rospider.xacro`, 팔 6축 → 5축 + 그리퍼, MoveIt 설정은 새로 만들지 않고 공식 `robot_moveit_config`를 고친 `rospider_moveit_config`를 쓴다 (SETUP ko·en). 패키지 25개 이름·경로 표를 `출처-repositories`에, AGENTS·CLAUDE 미확인 목록에서 URDF 유무·패키지 이름·경로를 뺌
 - Isaac 컨테이너(root)가 `rospider_isaac/tools/__pycache__`를 남겨 다음 `colcon build --symlink-install`이 `can't copy ... __pycache__`로 실패하던 것 — `isaac_sim.sh`에 `PYTHONDONTWRITEBYTECODE=1`. Isaac 로그의 실시간 계수를 스텝 수 × dt 대신 시뮬 시계로 (그리는 스텝은 물리가 더 간다), `isaac_check.py`의 물리 variant 대소문자
 - 흩뿌린 젠가(참값 없음)에서 블록 하나 다녀오는 사이 `/odom`이 23~85 cm 흐르던 것: 멈출 때 `gait_node`가 공식 궤적의 쉬는 위상(1/4·3/4 주기)까지 마저 걷는다 — 아무 위상에서 멈추면 디딘 발이 최대 13.5 mm 끌려 몸이 밀렸다. 다리 오도메트리 배율을 열린 루프·작업 속도 0.027 m/s에서 다시 잼: 기본 0.63·0.53 → 0.83·0.65, 작업 자세 0.65·0.47 → 0.78·0.60 (벽 옆에서 잰 값은 틀렸다, 실험-0016)

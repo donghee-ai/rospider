@@ -186,6 +186,13 @@ ARM_START_WAIT: Final[float] = 0.2  # 띄워 둔 팔 노드가 관절 상태를 
 WAYPOINT_TOLERANCE: Final[float] = 0.06
 GOAL_TOLERANCE: Final[float] = 0.008
 YAW_TOLERANCE: Final[float] = math.radians(1.5)
+# 멈춤 명령 뒤 몸이 설 때까지: 이 시간 동안 이만큼도 안 움직이면 섰다
+SETTLE_STILL: Final[float] = 0.4  # s
+SETTLE_MOVE: Final[float] = 0.0005  # m
+SETTLE_TURN: Final[float] = math.radians(0.2)
+SETTLE_TIMEOUT: Final[float] = 4.0  # s
+SETTLE_RETRIES: Final[int] = 3  # 서고 보니 허용 밖이면 다시 맞추는 횟수
+RETRY_TOLERANCE: Final[float] = 0.02  # 이보다 좁게 설 때만 다시 맞춘다 (팔·탑)
 
 
 def wrap(angle: float) -> float:
@@ -515,6 +522,30 @@ class Walker:
 			self._pub.publish(command)
 			time.sleep(0.02)
 
+	def settle(
+		self, source: 'Callable[[], tuple[float, ...]] | None' = None
+	) -> None:
+		"""멈춤 명령 뒤 몸이 실제로 설 때까지 기다린다.
+
+		공식 걸음은 멈추라는 명령이 와도 쉬는 위상까지 직전 속도로 마저 걷는다
+		(gait_node). 기다리지 않으면 팔이 아직 미끄러지는 몸의 자세를 읽는다 —
+		탑 앞에서 "섰다" 뒤 23 mm 더 가 1층 첫 블록이 15 mm 멀리 놓였고, 그 블록을
+		다음 밀기가 10 mm 밀었다.
+		"""
+		read = source or pose
+		end = time.time() + SETTLE_TIMEOUT
+		last, still_since = read(), time.time()
+		while time.time() < end:
+			time.sleep(0.05)
+			now = read()
+			if (
+				math.dist(now[:2], last[:2]) > SETTLE_MOVE
+				or abs(wrap(now[5] - last[5])) > SETTLE_TURN
+			):
+				last, still_since = now, time.time()
+			elif time.time() - still_since >= SETTLE_STILL:
+				return
+
 	def go(
 		self,
 		goal: tuple[float, float],
@@ -523,13 +554,16 @@ class Walker:
 		is_sideways: bool = False,
 		timeout: float = 240.0,
 		source: 'Callable[[], tuple[float, ...]] | None' = None,
+		is_through: bool = False,
 	) -> bool:
 		"""goal까지 간다. yaw가 있으면 그 방향으로 선다.
 
 		is_sideways면 몸을 돌리지 않고 옆·뒷걸음으로 간다 (탑 앞에서 물러날 때).
 		source: goal이 어느 틀인지 (자세 함수). 없으면 pose.
+		is_through: 지나가는 점 — 서지 않고 다음 점으로 이어 걷는다.
 		"""
 		start = time.time()
+		retries = 0
 		while time.time() - start < timeout:
 			x, y, _, _, _, heading = (source or pose)()
 			dx, dy = goal[0] - x, goal[1] - y
@@ -540,7 +574,18 @@ class Walker:
 			turn = 0.0 if yaw is None else wrap(yaw - heading)
 			if distance < tolerance and abs(turn) < YAW_TOLERANCE:
 				self.send(0.0, 0.0, 0.0)
-				return True
+				if is_through:
+					return True
+				self.settle(source)
+				x, y, _, _, _, heading = (source or pose)()
+				turn = 0.0 if yaw is None else wrap(yaw - heading)
+				if (
+					math.hypot(goal[0] - x, goal[1] - y) < tolerance
+					and abs(turn) < YAW_TOLERANCE
+				) or retries >= SETTLE_RETRIES or tolerance > RETRY_TOLERANCE:
+					return True
+				retries += 1  # 마저 걷다 허용 밖으로 나갔다 — 다시 맞춘다
+				continue
 			if distance > FAR and not is_sideways:
 				# 목표 쪽으로 곧장 걸으며 동시에 돈다 (서 있을 방향이 있으면 그쪽,
 				# 없으면 가는 쪽). 6족은 옆·대각선으로도 걷는다 — 먼저 제자리에서
@@ -564,6 +609,7 @@ class Walker:
 				wz = math.copysign(0.03, turn)
 			self.send(vx, vy, wz)
 		self.send(0.0, 0.0, 0.0)
+		self.settle(source)
 		return False
 
 
@@ -633,7 +679,7 @@ def walk_path(
 		print(f'  경로 없음 → ({lead[0]:.2f}, {lead[1]:.2f})')
 		return False
 	for point in path[:-1]:
-		if not walker.go(point, tolerance=WAYPOINT_TOLERANCE):
+		if not walker.go(point, tolerance=WAYPOINT_TOLERANCE, is_through=True):
 			return False
 	if not walker.go(lead, yaw, tolerance=0.02):
 		return False
@@ -1389,7 +1435,7 @@ def recheck_home(
 		)
 		path = plan_path((x, y), spot, obstacles(known))
 		for point in path or []:
-			walker.go(point, tolerance=WAYPOINT_TOLERANCE)
+			walker.go(point, tolerance=WAYPOINT_TOLERANCE, is_through=True)
 	with open(SCATTER_FILE, encoding='utf-8') as file:
 		stacked = len(json.load(file).get('slots', {}))
 	for turn in (0.0, math.radians(25), math.radians(-25)):
