@@ -36,6 +36,7 @@ related: [index-packages, exp-0011, exp-0016, pkg-bringup, worlds-licenses, exp-
 | `odom_check` | `/odom` 대 참값: 제자리 회전·직진·옆걸음 |
 | `map_check 지도.yaml 월드.sdf` | 지도 점유 칸 대 월드 상자 (유령 비율·면 덮음) |
 | `map_check 지도.yaml --world 월드.sdf \| --reference 정답.yaml [--start x y yaw] [--align]` | 정밀도·재현율 (10 cm 안). `--align`은 시작 자세를 ICP로 다듬는다. `--write`면 월드 외곽선을 정답 지도로 쓴다 |
+| `nav_check <길 이름> --map-origin x y yaw [--obstacle k] [--refine]` | 목표마다 Nav2로 보내 참값 도착 오차 (10 cm 통과). `--refine`은 도착 뒤 서서 AMCL을 다시 맞추고 벗어났으면 다시 보낸다 |
 | `route_drive <길 이름> [--save 경로]` | `routes/<이름>.yaml` 웨이포인트를 참값으로 걸어 지도를 따고 저장 (조종을 대신함). Cartographer면 저장 전에 궤적을 끝내 마지막 최적화 |
 | `scan_level_node` | 몸 기울기로 바닥 맞은 빔 지우기 (도구 — launch에선 뺐다, 실험-0022) |
 

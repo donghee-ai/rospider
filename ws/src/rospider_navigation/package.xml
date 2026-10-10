@@ -19,6 +19,7 @@
   <exec_depend>rf2o_laser_odometry</exec_depend>
   <exec_depend>slam_toolbox</exec_depend>
   <exec_depend>cartographer_ros</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
   <exec_depend>nav2_bringup</exec_depend>
   <exec_depend>nav2_map_server</exec_depend>
   <exec_depend>rospider_sim_client</exec_depend>  <!-- 점검 도구(odom_check·route_drive)만 -->

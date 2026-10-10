@@ -29,6 +29,11 @@ OBSTACLE_AHEAD: Final[float] = 0.8  # m, 로봇 앞 이 거리 (목표 쪽)
 PARK: Final[tuple[float, float, float]] = (20.0, 20.0, 0.2)
 ARRIVED: Final[float] = 0.10  # m, 통과 기준 (계획 P5)
 GOAL_TIMEOUT: Final[float] = 900.0  # s
+# --refine: 도착 뒤 서서 AMCL을 다시 맞추고, 믿는 자리가 이만큼 넘게 벗어나면 다시 보낸다
+REFINE_TOLERANCE: Final[float] = 0.03  # m
+REFINE_TRIES: Final[int] = 2
+SETTLE_SECONDS: Final[float] = 3.0  # 공식 걸음이 쉬는 위상까지 마저 걷는 시간
+NOMOTION_UPDATES: Final[int] = 5  # 서서 받는 AMCL 갱신 (스캔 하나씩)
 
 
 def to_map(
@@ -97,6 +102,10 @@ def main(argv: list[str] | None = None) -> int:
 		'--obstacle', type=int, default=0,
 		help='이 번째 목표에서 길을 막는다 (0 = 안 함)'
 	)
+	parser.add_argument(
+		'--refine', action='store_true',
+		help='도착 뒤 서서 AMCL을 다시 맞추고 벗어났으면 목표를 다시 보낸다'
+	)
 	args = parser.parse_args(argv)
 	path = Path(args.route)
 	if not path.suffix:
@@ -107,8 +116,10 @@ def main(argv: list[str] | None = None) -> int:
 	origin = tuple(args.map_origin)
 
 	import rclpy
+	from geometry_msgs.msg import PoseWithCovarianceStamped
 	from nav2_msgs.action import NavigateToPose
 	from nav_msgs.msg import Path as PathMsg
+	from std_srvs.srv import Empty
 	from rclpy.action import ActionClient
 	from rclpy.node import Node
 
@@ -121,6 +132,12 @@ def main(argv: list[str] | None = None) -> int:
 	node.create_subscription(
 		PathMsg, '/plan', lambda m: plan.update(poses=m.poses), 10
 	)
+	belief: dict = {}
+	node.create_subscription(
+		PoseWithCovarianceStamped, '/amcl_pose',
+		lambda m: belief.update(pose=m.pose.pose), 10
+	)
+	nomotion = node.create_client(Empty, '/request_nomotion_update')
 	if not client.wait_for_server(timeout_sec=120.0):
 		print('navigate_to_pose 액션이 없다 (mode:=nav인가)')
 		return 1
@@ -161,10 +178,36 @@ def main(argv: list[str] | None = None) -> int:
 					state['closest'], max(abs(x - box[0]), abs(y - box[1]))
 				)
 
-		handle = wait(client.send_goal_async(goal), 30.0)
-		result = None
-		if handle is not None and handle.accepted:
-			result = wait(handle.get_result_async(), GOAL_TIMEOUT, tick)
+		def go() -> object:
+			handle = wait(client.send_goal_async(goal), 30.0)
+			if handle is None or not handle.accepted:
+				return None
+			return wait(handle.get_result_async(), GOAL_TIMEOUT, tick)
+
+		def relocalize() -> float:
+			"""서서 AMCL을 몇 번 갱신하고, 믿는 자리와 목표의 거리 [m]."""
+			end = time.monotonic() + SETTLE_SECONDS
+			while time.monotonic() < end:
+				rclpy.spin_once(node, timeout_sec=0.1)
+			for _ in range(NOMOTION_UPDATES):
+				if nomotion.wait_for_service(timeout_sec=2.0):
+					wait(nomotion.call_async(Empty.Request()), 5.0)
+				end = time.monotonic() + 0.5
+				while time.monotonic() < end:
+					rclpy.spin_once(node, timeout_sec=0.1)
+			pose = belief.get('pose')
+			if pose is None:
+				return 0.0
+			return math.dist((pose.position.x, pose.position.y), (gx, gy))
+
+		result = go()
+		tries = 0
+		while (
+			args.refine and result is not None and result.status == 4
+			and tries < REFINE_TRIES and relocalize() > REFINE_TOLERANCE
+		):
+			tries += 1
+			result = go()
 		seconds = time.monotonic() - start
 		x, y, *_ = robot_state()
 		error = math.dist((x, y), goal_world[:2])
@@ -184,7 +227,8 @@ def main(argv: list[str] | None = None) -> int:
 		print(
 			f'{"PASS" if is_ok else "FAIL"} {index}/{len(goals)} 목표 '
 			f'({goal_world[0]:.2f}, {goal_world[1]:.2f}) 결과 {status} '
-			f'오차 {error * 100:.1f} cm, {seconds:.0f} s{note}', flush=True
+			f'오차 {error * 100:.1f} cm, {seconds:.0f} s{note}'
+			f'{f", 다시 보냄 {tries}" if args.refine else ""}', flush=True
 		)
 	node.destroy_node()
 	rclpy.try_shutdown()
