@@ -33,9 +33,13 @@ TOPIC_INFO: Final[str] = '/depth_cam/rgb/camera_info'
 CAMERA_FRAME: Final[str] = 'depth_cam_lens'  # Gazebo 센서 틀: x 앞, y 왼, z 위
 BASE_FRAME: Final[str] = 'base_footprint'
 # 나무색 판정 (R 대비 비율). 바닥·로봇은 회색(R≈G≈B), 바닥 네모는 빨강(G 낮음).
-# 블록 (215, 197, 153): (R−B)/R 0.29, (G−B)/R 0.20, G/R 0.92
-MIN_RED_OVER_BLUE: Final[float] = 0.18
-MIN_GREEN_OVER_BLUE: Final[float] = 0.10
+# 같은 블록이 렌더러·조명에 따라 채도가 크게 다르다.
+# Gazebo (215, 197, 153): (R−B)/R 0.29, (G−B)/R 0.20, G/R 0.92.
+# Isaac (221, 214, 188): 0.15, 0.12, 0.97 — 0.18·0.10이면 Isaac에서 가까이 본
+# 블록을 못 찾았다 (실험-0023). 회색은 0 근처라 0.10·0.06도 여유가 있다.
+# 실기체 카메라·조명에선 다시 잰다
+MIN_RED_OVER_BLUE: Final[float] = 0.10
+MIN_GREEN_OVER_BLUE: Final[float] = 0.06
 MIN_GREEN: Final[float] = 0.75
 MIN_BRIGHTNESS: Final[int] = 40  # 이보다 어두우면 색을 믿을 수 없다
 MIN_PIXELS: Final[int] = 150  # 이보다 작은 덩어리는 버린다 (조각·가장자리)

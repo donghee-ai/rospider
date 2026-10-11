@@ -30,6 +30,13 @@ isaac:
 
   # 바닥 마찰. Isaac 기본값 0.5는 Gazebo(1.0)보다 미끄러워 걸음이 밀린다.
   ground_friction: 1.0
+  # 바닥 색 (Gazebo 방 월드 ground_plane diffuse와 같게)
+  ground_color: [0.75, 0.75, 0.75]
+  # 조명 세기 (USD 단위). 하늘빛 800·해 2500이면 영상이 하얗게 날아가 바닥과 나무색 블록이
+  # 구분되지 않았다 — 둘러보기에서 9개 중 4~5개만 찾음 (실험-0023)
+  lighting:
+    dome: 300.0
+    sun: 900.0
 
   physics:
     dt: 0.005            # s

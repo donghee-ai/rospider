@@ -386,6 +386,7 @@ def main(argv: list[str] | None = None) -> int:
 	GroundPlane(
 		prim_path='/World/ground',
 		name='ground',
+		color=np.array(cfg.get('ground_color', [0.5, 0.5, 0.5]), dtype=float),
 		physics_material=PhysicsMaterial(
 			prim_path='/World/ground_material',
 			static_friction=friction,
@@ -395,10 +396,13 @@ def main(argv: list[str] | None = None) -> int:
 	)
 
 	# 조명 — 열어 둔 로봇 스테이지에는 빛이 없어 카메라 영상이 새까맣다.
-	# Gazebo 월드의 해(위에서 비스듬히)와 하늘빛을 흉내 낸다
-	UsdLux.DomeLight.Define(stage, '/World/sky').CreateIntensityAttr(800.0)
+	# Gazebo 월드의 해(위에서 비스듬히)와 하늘빛을 흉내 낸다. 세기는 isaac.yaml
+	light = cfg.get('lighting', {})
+	UsdLux.DomeLight.Define(stage, '/World/sky').CreateIntensityAttr(
+		float(light.get('dome', 800.0))
+	)
 	sun = UsdLux.DistantLight.Define(stage, '/World/sun')
-	sun.CreateIntensityAttr(2500.0)
+	sun.CreateIntensityAttr(float(light.get('sun', 2500.0)))
 	UsdGeom.XformCommonAPI(sun.GetPrim()).SetRotate(Gf.Vec3f(30.0, 20.0, 0.0))
 
 	# 월드 모델: 이름 → (Isaac 물체, prim 경로). 동적 상자는 그 자체가 모델이고,
