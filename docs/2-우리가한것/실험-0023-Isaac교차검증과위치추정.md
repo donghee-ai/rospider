@@ -14,7 +14,7 @@ related: [index-ours, exp-0022, exp-0017, exp-0021, pkg-navigation, pkg-isaac]
 | --- | --- |
 | 날짜 | 2026-10-11 |
 | 환경 | Isaac Sim 6.1 (`isaac_sim.sh start`, `WORLD=tb3_house`, 창 없이) + `sim.launch.py backend:=isaac`. 비교용 Gazebo Fortress 기록 셋 (실험-0022) |
-| 상태 | **SLAM은 두 시뮬에서 같은 설정으로 통과.** Nav2 Isaac 판은 다시 하는 중 (첫 판은 무효 — 아래) |
+| 상태 | **SLAM·Nav2 모두 두 시뮬에서 같은 설정으로 같은 수준.** 지도 99~100%. Nav2는 다섯 목표 모두 도착, 참값 6~19 cm (10 cm 안 1~2/5) |
 
 ## 왜 해 봤나
 
@@ -83,6 +83,20 @@ EKF `/odom` 틀은 출발 때 로봇 방향이 아니라 거의 월드 방향으
 - `nav2_legged.yaml` `FollowPath.max_angular_accel` 0.3 → 3.0. 가속은 velocity_smoother(OPEN_LOOP, 0.3 rad/s²)가 따로 제한한다
 - 고친 뒤: 명령 −0.25, 6 s에 180° 돌고 걸어 278 s에 도착 (Nav2 성공, 참값 22 cm)
 
+### Nav2 — 두 시뮬 (회전 고친 뒤, Cartographer 지도)
+
+같은 목표 다섯 (`nav_check tb3_house`), 지도는 각 시뮬에서 딴 Cartographer 지도, 지도 원점은 지도-월드 정렬값.
+Isaac은 지도 따기 판 노드가 남지 않게 다시 띄우고, 로봇을 출발점으로 옮긴 뒤 AMCL에 초기 자세를 다시 줬다.
+
+| 시뮬 | 목표 1~5 참값 오차 (Nav2는 모두 도착) | 10 cm 안 | AMCL 오차 중앙·p90 |
+| --- | --- | --- | --- |
+| Gazebo | 6.5, 16.6, 12.8, 18.6, 13.1 cm | 1/5 | 7.3 · 12.7 cm |
+| Isaac | 8.6, 12.5, 13.3, 16.2, 8.6 cm | 2/5 | 4.8 · 8.9 cm |
+
+- 5번(돌아서야 하는 목표)까지 다섯 모두 도착 — 예전엔 매번 5번에서 포기
+- 두 시뮬이 같은 수준 (6~19 cm). Cartographer 지도의 AMCL 오차는 정답 지도(실험-0022, 5.8 · 13.3 cm)와 같다
+- 남은 오차 ≈ 목표 검사 허용(0.1 m) + 그때 AMCL 오차
+
 ## 알게 된 것
 
 - 같은 Cartographer 설정이 두 시뮬에서 같은 품질 — 설정이 한 시뮬에 맞춘 것이 아니다
@@ -91,5 +105,5 @@ EKF `/odom` 틀은 출발 때 로봇 방향이 아니라 거의 월드 방향으
 
 ## 한계·다음
 
-- Isaac Nav2 다시
+- 10 cm 안 도착은 AMCL(중앙 5~7 cm)과 목표 허용을 함께 줄여야 한다 — 정밀한 마지막 자리는 카메라 표식 정렬로 (젠가처럼)
 - 실기체: 같은 순서로 확인한다 — 조종으로 한 바퀴 기록, Cartographer 지도, 바닥 표시로 도착 오차 (메모 16)

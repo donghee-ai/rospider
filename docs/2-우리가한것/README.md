@@ -48,7 +48,7 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0020](실험-0020-목표에서객체잡기.md) | 목표에서 객체 잡기 — Nav2로 가서 찾고 집어 옮기기 (표준 인터페이스만) | 3/5, 통과는 상대 오차 1 mm. 월드 기준 5~30 cm는 위치 추정 오차 | 부분 통과 (Gazebo) |
 | [0021](실험-0021-SLAM과AMCL기록재생비교.md) | SLAM·AMCL을 같은 기록으로 재생해 비교 | 채점 정렬(`--align`), 바닥 맞는 빔 지움, AMCL Omni 모델로 중앙 오차 182 → 20 cm | 부분 해결 |
 | [0022](실험-0022-SLAM매칭벌점.md) | SLAM 지도가 돌던 원인 — 매칭이 오도메트리를 무시 (Karto 벌점 하한) | 같은 기록 재생 9~19% → 76~88%, 다시 걸은 지도 19 → 61%·70% | 원인 찾음, 정밀도 미달 |
-| [0023](실험-0023-Isaac교차검증과위치추정.md) | Isaac에서 같은 SLAM·Nav2 (시뮬 사이 교차 검증), AMCL·Cartographer 위치 추정 비교 | Cartographer 지도 Isaac 100%·77% (Gazebo 99%·77%, 설정 그대로). AMCL은 기록마다 중앙 5~15 cm, 모든 기록에서 나은 설정 없음 | 진행 중 |
+| [0023](실험-0023-Isaac교차검증과위치추정.md) | Isaac에서 같은 SLAM·Nav2 (시뮬 사이 교차 검증), AMCL·Cartographer 위치 추정 비교 | Cartographer 지도 Isaac 100%·77% (Gazebo 99%·77%, 설정 그대로). Nav2 다섯 목표 모두 도착, 참값 6~19 cm (두 시뮬 같은 수준). 제자리 회전이 0.03 rad/s에 묶이던 것 고침 | SLAM 통과, Nav2 10 cm 미달 |
 
 ## 실험 밖 기록
 
