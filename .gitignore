@@ -72,3 +72,6 @@ rosbag2_*/
 physical_class/robot/
 physical_class/data_pick/
 physical_class/data_pick_gui/
+physical_class/results_pick/*.gif
+physical_class/notion/*.png
+physical_class/notion/*.gif
