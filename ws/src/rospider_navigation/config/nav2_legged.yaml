@@ -284,7 +284,11 @@ controller_server:
       angular_dist_threshold: 0.6
       forward_sampling_distance: 0.3
       rotate_to_heading_angular_vel: 0.25
-      max_angular_accel: 0.3
+      # 제자리 회전 명령 = 측정 회전 속도 + 이 가속 × 주기(0.1 s). 0.3이면 한 번에 0.03씩만
+      # 는다. 다리 로봇은 작은 명령에 몸이 거의 안 돌아 측정이 0 근처에 머물러, 명령이
+      # 0.03~0.08 rad/s에 묶였다 — 180° 도는 데 몇 분, 진전 판정(30 s·10 cm)에 걸려 포기 (실험-0023).
+      # 가속은 뒤의 velocity_smoother(OPEN_LOOP, 0.3 rad/s²)가 따로 제한한다
+      max_angular_accel: 3.0
       simulate_ahead_time: 1.0
       desired_linear_vel: 0.027
       lookahead_dist: 0.25
