@@ -17,6 +17,10 @@
   <xacro:arg name="backend" default="gazebo"/>
   <xacro:arg name="config" default="$(find rospider_sim_description)/config/stance.yaml"/>
   <xacro:arg name="controllers" default="$(find rospider_sim_description)/config/ros2_controllers.yaml"/>
+  <!-- gz_ros2_control 노드 이름. 공식 스택(ws_official)은 공식 servo_controller가 controller_manager라는
+       이름을 쓰므로 시뮬 쪽을 sim_controller_manager로, URDF를 읽어 올 노드도 따로 둔다 -->
+  <xacro:arg name="controller_manager_name" default="controller_manager"/>
+  <xacro:arg name="robot_param_node" default="robot_state_publisher"/>
 
   <xacro:property name="stance" value="${xacro.load_yaml('$(arg config)')['stance']}"/>
 
@@ -141,6 +145,8 @@
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
       <parameters>$(arg controllers)</parameters>
+      <controller_manager_name>$(arg controller_manager_name)</controller_manager_name>
+      <robot_param_node>$(arg robot_param_node)</robot_param_node>
     </plugin>
   </gazebo>
 

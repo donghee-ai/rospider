@@ -1,0 +1,18 @@
+# EKF 덧씌우기 (odom:=leg) — 공식 controller/config/ekf.yaml 위에 겹친다 (같은 노드 이름 ekf_filter_node).
+# rf2o를 끄고 다리 오도메트리(leg_odometry: 디딤 발끝에서 센 몸 속도 vx·vy) + IMU 회전 속도만.
+# 예전 스택 ekf_legged.yaml(다리 오도메트리 vx·vy + IMU vyaw)과 같은 구성 — 실험-0011·0016
+/**:
+  ros__parameters:
+    odom0: odom_leg
+    odom0_config: [false, false, false,
+                   false, false, false,
+                   true, true, false,
+                   false, false, false,
+                   false, false, false]
+    odom0_differential: false
+    odom0_relative: false
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]

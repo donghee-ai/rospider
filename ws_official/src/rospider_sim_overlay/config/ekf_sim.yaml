@@ -1,0 +1,19 @@
+# EKF 덧씌우기 — 공식 controller/config/ekf.yaml 위에 겹쳐 읽는다 (같은 노드 이름 ekf_filter_node).
+# 공식은 rf2o(vx·vyaw) + IMU(yaw·vyaw). 걷는 몸에서 rf2o가 거리를 덜 세어(실험-0024: 5.3 m에 2.96 m)
+# 예전 스택처럼 rf2o를 끄고 명령 적분 오도메트리(공식 odom_publisher, 시뮬 보정값) + IMU 회전 속도만 쓴다
+# (예전 스택 ekf_legged.yaml과 같은 생각 — 실험-0011·0016)
+/**:
+  ros__parameters:
+    odom0: odom_raw
+    odom0_config: [true, true, false,
+                   false, false, false,
+                   false, false, false,
+                   false, false, false,
+                   false, false, false]
+    odom0_differential: true
+    odom0_relative: false
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]

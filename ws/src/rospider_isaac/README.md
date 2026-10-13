@@ -3,9 +3,9 @@ id: pkg-isaac
 title: rospider_isaac
 type: package
 status: active
-updated: 2026-10-09
+updated: 2026-10-12
 tags: [ros2, package, isaac-sim, simulation]
-related: [index-packages, exp-0017, adr-0008, pkg-gazebo, pkg-sim-description, pkg-bringup, issue-0005, pkg-interfaces, pkg-sim-client]
+related: [index-packages, exp-0017, adr-0008, pkg-gazebo, pkg-sim-description, pkg-bringup, issue-0005, pkg-interfaces, pkg-sim-client, exp-0023]
 ---
 
 # rospider_isaac
@@ -44,8 +44,8 @@ ros2 run rospider_bringup contract_check --wait 60
 ## 알아 둘 것
 
 - 실시간 계수 약 0.7 (카메라 렌더링). 모든 노드가 `use_sim_time`이다
-- 같은 명령에 Gazebo보다 17~22% 빨리 걷는다 → `rospider_locomotion/config/gait_isaac.yaml` 배율
-- 걷기 외 작업(젠가·Nav2)은 아직 Isaac에서 돌려 보지 않았다
+- 같은 명령에 걷는 속도가 Gazebo와 다르다 (차이는 실험-0017) → `rospider_locomotion/config/gait_isaac.yaml` 배율
+- SLAM(Cartographer)·Nav2는 Gazebo와 같은 설정으로 같은 수준이다 (실험-0023). 흩뿌린 젠가는 진행 중
 
 ## 상위
 

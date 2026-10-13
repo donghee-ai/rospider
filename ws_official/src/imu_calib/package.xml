@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>imu_calib</name>
+  <version>0.0.1</version>
+  <description>apply_calib 대역 — 공식 launch(peripherals imu_filter.launch.py)가 부르는 imu_calib/apply_calib를 원본(dpkoch/imu_calib)의 계산대로 다시 쓴 것. 공식 이미지에 든 ROS 2 포트는 공개돼 있지 않다</description>
+  <maintainer email="danny20049090@gmail.com">RobosEasy</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

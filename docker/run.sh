@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ROSpider dev container helper.
-# Usage: ./run.sh {build|shell|up|down|build-ws|clean|isaac-build|isaac}
+# Usage: ./run.sh {build|shell|up|down|build-ws|clean|isaac-build|isaac|official|official-build|build-official}
 #
 # 기본 환경은 Ubuntu 22.04 + ROS 2 Humble (실기체와 같다).
 # Isaac Sim은 6.1 별도 이미지 (Python 3.12 venv, ADR-0008).
@@ -46,14 +46,28 @@ case "${1:-shell}" in
     fi
     docker compose exec isaac bash
     ;;
+  official)
+    allow_x11
+    if [ -z "$(docker ps -q -f name=rospider-official$)" ]; then
+      docker compose --profile official up -d official official-so
+    fi
+    docker compose --profile official exec official bash
+    ;;
+  official-build)
+    docker compose --profile official build official official-so
+    ;;
+  build-official)
+    docker compose --profile official exec official bash -lc \
+      "source /home/dev/ws/install/setup.bash && cd /home/dev/ws_official && colcon build --symlink-install"
+    ;;
   down)
-    docker compose --profile isaac down
+    docker compose --profile isaac --profile official down
     ;;
   clean)
     docker compose exec rospider bash -lc "rm -rf /home/dev/ws/build /home/dev/ws/install /home/dev/ws/log"
     ;;
   *)
-    echo "usage: $0 {build|shell|up|down|build-ws|clean|isaac-build|isaac}"
+    echo "usage: $0 {build|shell|up|down|build-ws|clean|isaac-build|isaac|official|official-build|build-official}"
     exit 1
     ;;
 esac

@@ -3,7 +3,7 @@ id: index-docker
 title: 개발 컨테이너
 type: index
 status: active
-updated: 2026-10-09
+updated: 2026-10-13
 tags: [index, docker, environment]
 related: [index-root, guide-setup-ko, guide-simulation-ko, doc-simulation, adr-0005, exp-0003, doc-environment]
 ---
@@ -24,6 +24,8 @@ related: [index-root, guide-setup-ko, guide-simulation-ko, doc-simulation, adr-0
 | `docker-compose.yml` | 마운트, X11, GPU 설정 (`dev`, `isaac`) |
 | `run.sh` | 빌드·실행·워크스페이스 빌드 래퍼 |
 | `roboseasy_bashrc.sh` | 컨테이너 셸 설정 |
+| `host-dds-lan-block.sh` | 호스트용. 컨테이너가 `network_mode: host`라 DDS·Gazebo 멀티캐스트가 집 LAN으로 나가 인터넷이 끊겼다 (2026-10-13). NIC 이그레스(tc)에서 239.255.0.0/16만 떨어뜨린다. 컨테이너·compose는 그대로. `sudo … apply` 한 번, 실기체를 LAN으로 붙일 때 `remove` |
+| `host-dds-lan-block.service` | 위 스크립트를 재부팅 후에도 유지하는 systemd 단위 (설치법은 파일 머리) |
 
 ## 사용
 

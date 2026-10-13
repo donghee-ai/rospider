@@ -1,0 +1,7 @@
+# 공식 odom_publisher(명령 속도 적분)의 보정값 — 시뮬판.
+# 공식 controller/config/calibrate_params.yaml(실물: 1.5 / 1.05)과 같은 키. 값은 시뮬에서 잰 몸 속도 ÷ 명령
+# (실험-0024: 앞 1.96~1.98, 옆 1.51, 회전 1.84). 직진이 대부분인 길이라 앞 값을 쓴다
+/**:
+  ros__parameters:
+    linear_correction_factor: 1.96
+    angular_correction_factor: 1.84

@@ -1,0 +1,16 @@
+# 재부팅 후에도 host-dds-lan-block.sh apply 를 유지한다. 경로는 저장소 위치에 맞게 고친다.
+#   sudo cp docker/host-dds-lan-block.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now host-dds-lan-block
+[Unit]
+Description=Drop DDS/Gazebo multicast leaving the LAN NIC (rospider containers)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/home/danny/projects/project_2026/rospider/docker/host-dds-lan-block.sh apply
+ExecStop=/home/danny/projects/project_2026/rospider/docker/host-dds-lan-block.sh remove
+
+[Install]
+WantedBy=multi-user.target

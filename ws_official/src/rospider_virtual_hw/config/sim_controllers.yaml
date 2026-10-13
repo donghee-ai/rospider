@@ -1,0 +1,42 @@
+# 시뮬 안의 "물리 서보" — 시뮬 보드(sim_board)가 서보마다 계산한 위치를 200 Hz로 넣는다.
+# 공식 servo_controller가 controller_manager라는 이름과 leg/arm/gripper_controller 액션을 쓰므로
+# 시뮬 쪽은 sim_ 이름으로 비켜 둔다 (rospider_sim_description의 controller_manager_name 인자).
+sim_controller_manager:
+  ros__parameters:
+    update_rate: 250  # Hz — 물리 주기(0.004 s)와 같게 (예전 스택과 같은 이유)
+
+    sim_joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    sim_leg_position:
+      type: forward_command_controller/ForwardCommandController
+    sim_arm_position:
+      type: forward_command_controller/ForwardCommandController
+    sim_gripper_position:
+      type: forward_command_controller/ForwardCommandController
+
+sim_joint_state_broadcaster:
+  ros__parameters:
+    # /joint_states는 공식 쪽(servo_controller → joint_state_publisher)이 낸다.
+    # 시뮬 실측 관절각은 /sim_joint_state_broadcaster/joint_states로만 (보드의 위치 되읽기용)
+    use_local_topics: true
+
+# 관절 순서는 sim_board가 내는 순서와 같다 (servo_map.LEG_JOINTS·ARM_JOINTS·GRIPPER_JOINTS)
+sim_leg_position:
+  ros__parameters:
+    interface_name: position
+    joints: [coxa_LF_joint, femur_LF_joint, tibla_LF_joint,
+             coxa_LM_joint, femur_LM_joint, tibla_LM_joint,
+             coxa_LR_joint, femur_LR_joint, tibla_LR_joint,
+             coxa_RF_joint, femur_RF_joint, tibla_RF_joint,
+             coxa_RM_joint, femur_RM_joint, tibla_RM_joint,
+             coxa_RR_joint, femur_RR_joint, tibla_RR_joint]
+
+sim_arm_position:
+  ros__parameters:
+    interface_name: position
+    joints: [joint1, joint2, joint3, joint4, joint5]
+
+sim_gripper_position:
+  ros__parameters:
+    interface_name: position
+    joints: [r_joint, l_joint, l_in_joint, l_out_joint, r_in_joint, r_out_joint]

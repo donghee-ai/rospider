@@ -15,10 +15,17 @@ SKIP_DIRS: Final[set[str]] = {
 	'ws/install',
 	'ws/log',
 	'ws/hiwonder_rospider',
+	'ws_official/src/hiwonder',  # 공식 src/ 사본 (gitignore)
+	'ws_official/build',
+	'ws_official/install',
+	'ws_official/log',
 	'ws/.gz_cache',  # 받아 둔 외부 월드 모델 (gitignore)
 	'docs/3-사실과출처/snapshots',
 	'node_modules',
 	'physical_class',  # 수업 과제 — 그래프 밖, 진입점은 그 폴더 README.md
+	'dist',  # 팀 공유용 배포판 사본 (tools/make_release.sh) — 같은 id의 복사본이라 그래프 밖
+	'tools/release',  # 배포판에 들어가는 README·스크립트 — 배포판 안에서만 읽힌다
+	'reports',  # 보고 원고 (노션용) — 그래프 밖
 }
 REQUIRED: Final[list[str]] = ['id', 'title', 'type', 'status', 'updated']
 TYPES: Final[set[str]] = {

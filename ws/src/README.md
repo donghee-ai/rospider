@@ -3,7 +3,7 @@ id: index-packages
 title: ROS 패키지
 type: index
 status: active
-updated: 2026-10-07
+updated: 2026-10-12
 tags: [index, ros2, package]
 related: [index-root, doc-rules, doc-architecture, pkg-interfaces, pkg-sim-description, pkg-gazebo, pkg-isaac, pkg-sim-client, pkg-locomotion, pkg-navigation, pkg-perception, pkg-manipulation, pkg-task, pkg-bringup, pkg-sim, doc-quickstart]
 ---
@@ -12,8 +12,8 @@ related: [index-root, doc-rules, doc-architecture, pkg-interfaces, pkg-sim-descr
 
 ROS2 패키지. **패키지 하나가 기능 모듈 하나**다.
 
-이 폴더의 내용은 `.gitignore`로 제외되어 있지 않다. 다만 Hiwonder 공식 소스나
-참고 저장소는 여기에 클론해서 쓰되 **커밋하지 않는다.**
+`.gitignore`가 `ws/src/*`를 제외하고 아래 우리 패키지만 다시 넣는다. 그래서 Hiwonder 공식 소스나
+참고 저장소를 여기에 두면 **커밋되지 않는다.** 새 우리 패키지는 `.gitignore`에 `!ws/src/<패키지>/`를 더한다.
 
 ## 패키지
 

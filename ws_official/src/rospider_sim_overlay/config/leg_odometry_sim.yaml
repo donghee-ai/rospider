@@ -1,0 +1,8 @@
+# leg_odometry 시뮬판. scale = 참값 이동 ÷ 다리 오도메트리 이동 (발 미끄러짐).
+# 실험-0024 (room, 공식 보행): 직진 987/1082 = 0.91, 옆 649/753 = 0.86 — 길이 직진 위주라 0.91.
+# 실물은 실측 뒤 따로 둔다
+leg_odometry:
+  ros__parameters:
+    scale: 0.91
+    stance_band: 0.006
+    stance_dz: 0.0015

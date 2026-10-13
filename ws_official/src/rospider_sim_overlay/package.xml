@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rospider_sim_overlay</name>
+  <version>0.1.0</version>
+  <description>공식 스택 위에 얹는 우리 설정 — 시뮬에서 더 나은 것으로 확인된 것만 (공식 파일은 그대로, launch 인자로 고른다)</description>
+  <maintainer email="danny20049090@gmail.com">RobosEasy</maintainer>
+  <license>Proprietary</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>controller</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <exec_depend>rospider_navigation</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>servo_controller_msgs</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>urdfdom_py</exec_depend>
+  <exec_depend>kinematics</exec_depend>
+  <exec_depend>rospider_description</exec_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

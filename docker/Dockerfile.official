@@ -1,0 +1,25 @@
+# 공식 뼈대 스택(ws_official) 컨테이너 — 개발 이미지 위에 공식 예제가 import하는 것만 더한다.
+#   ./run.sh official-build
+# 공식 예제의 외부 파이썬 의존 (ws_official/README.md "공식 기능 반입"):
+#   mediapipe — mediapipe_example (hand_detect·finger_trajectory·face_track·pose_control·hand_gesture), app hand_*
+#   scipy — opencv_example ar, app self_balancing (Rotation)
+#   onnxruntime — app/app/model (palm_detection·hand_landmark)
+# apriltag 파이썬 바인딩은 ros-humble-apriltag에 들어 있다 (from apriltag import apriltag).
+# xvfb — 공식 예제가 cv2.imshow로 창을 연다. 화면 없는 시험에서는 xvfb-run 위에서 돌린다
+# x11vnc·novnc·websockify·fluxbox·xdotool·imagemagick — 브라우저로 화면 보기 (rospider_virtual_hw/tools/view.sh)
+# ffmpeg — 화면·영상 토픽 녹화 (tools/capture.sh·topic_rec.py)
+# 실기체 이미지의 판은 미확인 — 지금 pip 기본 판
+FROM rospider-dev:humble
+USER root
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      ros-humble-cartographer-ros python3-scipy xvfb xauth \
+      x11vnc novnc websockify fluxbox xdotool imagemagick ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+# numpy는 1.24 미만으로 묶는다 — 공식 예제가 1.24에서 없어진 np.float 등을 쓴다 (apriltag_recognition,
+# finger_trajectory). 22.04 기본(1.21)에 가깝게
+RUN pip3 install --no-cache-dir mediapipe==0.10.14 onnxruntime==1.18.1 "numpy<1.24" \
+ && pip3 uninstall -y opencv-contrib-python
+# mediapipe가 끌어오는 pip OpenCV(Qt)는 공식 예제의 스레드 안 cv2.imshow에서 죽는다
+# ("Timers cannot be stopped from another thread" → Segmentation fault, track_and_grab).
+# apt OpenCV(4.5.4, GTK)를 쓴다 — 22.04 기본, KCF 추적기도 들어 있다
+USER dev

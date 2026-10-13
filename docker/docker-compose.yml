@@ -56,6 +56,85 @@ services:
       - ../ws/src/rospider_locomotion/tools:/tools:ro
     command: python /tools/ik_server.py --kinematics /k
 
+  # ── 공식 뼈대 스택 (ws_official) ──────────────────────────────────────────
+  # 공식 패키지를 고치지 않고 시뮬에서 돌린다. 하드웨어 드라이버(보드·라이다·카메라)와
+  # aarch64 .so만 대역으로 바꾼다 (ws_official/README.md). 평소엔 뜨지 않는다 (profiles).
+  #   ./run.sh official      셸 진입 (official-so도 같이 뜬다)
+  official:
+    profiles: ["official"]
+    # 개발 이미지 + 공식 예제 의존 (Dockerfile.official). 먼저 ./run.sh build 로 개발 이미지
+    build:
+      context: .
+      dockerfile: Dockerfile.official
+    image: rospider-official:humble
+    container_name: rospider-official
+    stdin_open: true
+    tty: true
+    network_mode: host
+    ipc: host
+    privileged: true
+    depends_on: [official-so]
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      # 예전 스택(rospider-dev)과 섞이지 않게 도메인을 따로 둔다
+      - ROS_DOMAIN_ID=${OFFICIAL_DOMAIN_ID:-17}
+      - IGN_GAZEBO_RESOURCE_PATH=/home/dev/ws/src:/home/dev/ws_official/src
+      - GZ_SIM_RESOURCE_PATH=/home/dev/ws/src:/home/dev/ws_official/src
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      # 대역 켜기 (rospider_virtual_hw/so_hook.py)
+      - ROSPIDER_SO_SERVER=127.0.0.1:5601
+      - ROSPIDER_SIM_BOARD=1
+      # 공식 launch가 os.environ[...]으로 바로 읽는 값 (없으면 KeyError).
+      # 실기체 이미지의 값은 미확인 — 공식 코드의 분기에서 고른 값.
+      # need_compile=False: 설정을 소스 폴더 /home/ubuntu/ros2_ws/src에서 읽는다 (실물 이미지 배치).
+      # True 쪽은 servo_controller.launch.py가 import 없이 get_package_share_directory를 불러 죽는다
+      - need_compile=False
+      - DEPTH_CAMERA_TYPE=aurora
+      - HOST=/
+      - MASTER=/
+      - ASR_LANGUAGE=English
+      - ASR_MODE=online
+      - MIC_TYPE=xf
+    volumes:
+      - ../ws:/home/dev/ws
+      - ../ws_official:/home/dev/ws_official
+      # 공식 코드가 하드코딩한 실물 이미지 경로 (need_compile=False일 때 설정·launch를 여기서 읽는다)
+      - ../ws_official/src/hiwonder:/home/ubuntu/ros2_ws/src:ro
+      # 공식 색 앱이 읽는 LAB 값 — 시뮬 조명에서 잰 시뮬판 (rospider_virtual_hw/tools/lab_measure.py)
+      - ../ws_official/src/rospider_virtual_hw/config/lab_tool:/home/ubuntu/software/lab_tool
+      - ../docs:/home/dev/docs:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ${XAUTHORITY:-$HOME/.Xauthority}:/home/dev/.Xauthority:rw
+      - /dev:/dev
+    working_dir: /home/dev/ws_official
+    command: /bin/bash
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # 공식 aarch64 .so 서버 (qemu). 공식 노드의 kinematics·arm_kinematics 호출을 대신 실행한다
+  official-so:
+    profiles: ["official"]
+    build:
+      context: .
+      dockerfile: Dockerfile.so
+    image: rospider-so:arm64
+    platform: linux/arm64
+    container_name: rospider-official-so
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ../ws_official/src/hiwonder/driver:/drv:ro
+      - ../ws_official/src/rospider_virtual_hw:/vhw:ro
+    command: python /vhw/tools/so_server.py --driver /drv --port 5601
+
   # Isaac Sim 전용. 평소에는 뜨지 않는다 (profiles).
   #   ./run.sh isaac-build   이미지 빌드
   #   ./run.sh isaac         셸 진입
