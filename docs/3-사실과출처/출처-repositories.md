@@ -3,7 +3,7 @@ id: ref-repositories
 title: 저장소
 type: reference
 status: active
-updated: 2026-10-10
+updated: 2026-10-13
 tags: [repo, source, code]
 related: [index-sources, doc-facts, index-sources, pkg-sim, ref-hexapod-research]
 ---
@@ -15,9 +15,20 @@ related: [index-sources, doc-facts, index-sources, pkg-sim, ref-hexapod-research
 | 저장소 | 주소 | 받는 위치 | 커밋 |
 | --- | --- | --- | --- |
 | Hiwonder ROSpider | https://github.com/Hiwonder/ROSpider | `ws/hiwonder_rospider/` | **안 함** (`.gitignore`) |
+| Hiwonder OpenClaw (ROSOrin Pro용 OpenClaw 통합: `openclaw_controller` + 스킬 7개) | https://github.com/Hiwonder/OpenClaw | 안 받음 (스킬을 ROSpider 토픽에 맞춰 옮길 때 참고, 메모 17) | **안 함** |
+| 팀 공유판 (우리, 비공개) | https://github.com/donghee-ai/rospider-share | `dist/rospider-share/` (`tools/make_release.sh`가 만듦) | 그 저장소에만 (주 저장소는 `dist/` 제외) |
 
 ```bash
 git clone https://github.com/Hiwonder/ROSpider.git ws/hiwonder_rospider
+```
+
+공식 뼈대 스택 사본: `ws_official/src/hiwonder/` — 위 클론의 `src/` 전체를 복사한 것 (2026-10-12, 커밋 `490080f`).
+공식 패키지를 고치지 않고 시뮬에서 돌리는 작업 공간([ws_official](../../ws_official/README.md))이 빌드한다.
+`.gitignore`로 빠진다. 복사할 때 클론에는 `simulations/rospider_description/rviz/view.rviz` 수정이 커밋 안 된
+채 있었고, 사본에도 그대로 들어갔다.
+
+```bash
+cp -a ws/hiwonder_rospider/src ws_official/src/hiwonder
 ```
 
 확인된 사실: 공개 브랜치는 `Jetson_Nano_ROS2` 하나뿐. 자세한 내용은

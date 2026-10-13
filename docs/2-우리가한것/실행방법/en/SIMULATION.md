@@ -3,9 +3,9 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-10-10
+updated: 2026-10-12
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013, exp-0015, doc-environment, doc-urdf-changes]
+related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013, exp-0015, doc-environment, doc-urdf-changes, issue-0006, exp-0022, exp-0023]
 ---
 
 # Bringing Up the ROSpider Simulation (English)
@@ -219,7 +219,7 @@ ros2 launch rospider_bringup sim.launch.py gui:=true     # room world + gait + l
 ```
 
 `sim.launch.py` arguments: `world:=room|terrain|empty|tb3_house|aws_small_house` (or an `.sdf` path), `gui:=true`,
-`mode:=none|odom|slam|nav` (gait only / +localization / +slam_toolbox / +AMCL and Nav2), `map:=<yaml>`, `x`, `y`, `yaw` (spawn), `backend:=gazebo|isaac`.
+`mode:=none|odom|slam|nav` (gait only / +localization / +SLAM / +AMCL and Nav2), `mapper:=toolbox|cartographer` (SLAM, default toolbox = vendor), `map:=<yaml>`, `x`, `y`, `yaw` (spawn), `backend:=gazebo|isaac`.
 `gazebo.launch.py` arguments: `gui`, `world:=<path.sdf>`, `x`, `y`, `z:=0.20` (spawn height), `yaw`, `verbosity:=4`.
 TB3 House spawns at `x:=-1.0 y:=0.45`. For AWS Small House run `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh` once first.
 
@@ -608,15 +608,17 @@ robot passes the same place again — the real robot works under the same constr
 
 ### Next
 
-In TB3 House the robot follows a fixed route, builds the map and saves it:
+In TB3 House the robot follows a fixed route, builds the map and saves it. In multi-room worlds like this the
+slam_toolbox map distorts, so we use **Cartographer 2D** ([issue 0006](../../../5-막힌것/이슈-0006-SLAM-지도가-일그러짐.md); results in
+[experiment 0022](../../실험-0022-SLAM매칭벌점.md), Isaac in [experiment 0023](../../실험-0023-Isaac교차검증과위치추정.md)):
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam mapper:=cartographer x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 
 With a map, Nav2 gives goal-directed navigation: `ros2 launch rospider_bringup sim.launch.py mode:=nav map:=<map.yaml>`
-(or `ros2 launch rospider_navigation navigation.launch.py`). Commands and results are in [COMMANDS.md](COMMANDS.md) and [experiment 0011](../../실험-0011-자율주행개선.md).
+(or `ros2 launch rospider_navigation navigation.launch.py`). Commands and results are in [COMMANDS.md](COMMANDS.md) and [experiment 0011](../../실험-0011-자율주행개선.md); the five TB3 House goals in [experiment 0023](../../실험-0023-Isaac교차검증과위치추정.md).
 
 ---
 

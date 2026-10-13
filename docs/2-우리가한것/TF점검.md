@@ -3,9 +3,9 @@ id: doc-tf-check
 title: TF 점검 — 센서 틀이 URDF와 맞는가, 누가 어떤 TF를 내는가
 type: reference
 status: active
-updated: 2026-10-07
+updated: 2026-10-12
 tags: [tf, urdf, ros2, sensors]
-related: [index-ours, doc-urdf-changes, exp-0017, doc-environment, pkg-sim-description, exp-0018]
+related: [index-ours, doc-urdf-changes, exp-0017, doc-environment, pkg-sim-description, exp-0018, exp-0022, exp-0023, pkg-navigation]
 ---
 
 # TF 점검
@@ -18,7 +18,7 @@ URDF(래퍼 xacro → 시뮬 URDF)와 맞는지 봤다. 2026-10-07, Isaac 백엔
 
 | TF | 내는 노드 | 비고 |
 | --- | --- | --- |
-| `map → odom` | slam_toolbox (`mode:=slam`) 또는 AMCL (`mode:=nav`) | `mode:=odom`이면 없다 |
+| `map → odom` | `mode:=slam`이면 slam_toolbox 또는 Cartographer (`mapper:=toolbox\|cartographer`), `mode:=nav`이면 AMCL | `mode:=odom`이면 없다. Cartographer는 `provide_odom_frame = false`라 `map → odom`만 낸다 (`rospider_navigation/config/cartographer_2d.lua`) |
 | `odom → base_footprint` | `robot_localization` EKF (`rospider_navigation localization.launch.py`) | 다리 오도메트리 + IMU (실험-0011, 0016) |
 | `base_footprint → …` 링크 52개 | `robot_state_publisher` (`/joint_states` 29축) | 고정 관절은 `/tf_static` |
 
@@ -51,6 +51,7 @@ ros2 run tf2_ros tf2_echo base_footprint lidar_frame
 ## 짚어 둘 것
 
 - `base_footprint`는 `base_link`보다 **0.116 m 아래**다. 공식 기본 자세(발끝 z −70 mm)로 서면 `base_footprint`는 바닥보다 약 5 cm **아래**에 온다 (참값 z: Gazebo −0.049, Isaac −0.046 m). 이름과 달리 "바닥 위 몸 투영"이 아니다 — 공식 URDF가 그렇다. 2D 내비게이션(지도·코스트맵)에는 영향이 없다. 실기체 원점 정의는 미확인
+- EKF `/odom` 틀은 출발 때 로봇 방향이 아니라 거의 **월드 방향**으로 선다. 그래서 SLAM 지도 원점의 방향은 출발 자세가 아니라 지도-월드 정렬(`map_check --align`)로 정한다 ([실험-0023](실험-0023-Isaac교차검증과위치추정.md) "틀에 대해 알게 된 것")
 - 모든 센서 메시지의 `frame_id`가 계약대로다: `/scan_raw` lidar_frame, `/imu_corrected` imu_link, 카메라 셋 depth_cam_lens (`ros2 run rospider_bringup contract_check`)
 
 ## 관련

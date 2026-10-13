@@ -3,9 +3,9 @@ id: guide-commands-en
 title: Commands per simulator
 type: guide
 status: active
-updated: 2026-10-10
+updated: 2026-10-12
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
-related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-en]
+related: [index-howto, guide-commands-ko, guide-simulation-en, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-en, issue-0006, exp-0017, exp-0023]
 ---
 
 # Commands per simulator
@@ -57,7 +57,7 @@ Check with `docker logs rospider-ik` → `IK 서버 대기` (listening). The ser
 ```bash
 # [container] room world (walls, pillars, worktable, three Jenga blocks) + gait node + localization
 ros2 launch rospider_bringup sim.launch.py world:=room gui:=true mode:=odom
-# mode:=none (gait only) | odom (+localization, default) | slam (+slam_toolbox) | nav (+AMCL and Nav2, map:=<yaml>)
+# mode:=none (gait only) | odom (+localization, default) | slam (+SLAM, mapper:=toolbox|cartographer) | nav (+AMCL and Nav2, map:=<yaml>)
 # headless: gui:=false (default)
 
 # low level (simulator only; args gui, x, y, z, yaw)
@@ -113,10 +113,11 @@ ros2 run nav2_map_server map_saver_cli -f src/rospider_navigation/maps/room \
   --ros-args -p use_sim_time:=true
 ```
 
-In TB3 House the robot follows a fixed route, builds the map and saves it:
+In TB3 House the robot follows a fixed route, builds the map and saves it. Multi-room worlds are mapped with Cartographer
+(the slam_toolbox map distorts — [issue 0006](../../../5-막힌것/이슈-0006-SLAM-지도가-일그러짐.md)):
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam mapper:=cartographer x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 
@@ -274,7 +275,8 @@ camera (640×400), three controllers, ground truth `/sim/ground_truth` and `/sim
 ([experiment 0017](../../실험-0017-아이작백엔드계약.md), contract 20/20).
 
 **Works**: walking, leg odometry and EKF (`gait_isaac.yaml` scales), teleport and grasp assist.
-**Not tried yet**: running the Jenga and Nav2 tasks end to end in Isaac. Walking is 17–22 % faster than in Gazebo.
+**Also works in Isaac with the same settings**: Cartographer SLAM and the five Nav2 goals ([experiment 0023](../../실험-0023-Isaac교차검증과위치추정.md)).
+**Not finished yet**: scattered Jenga (in progress, experiment 0023). Walking speed differs from Gazebo, so it has its own scales ([experiment 0017](../../실험-0017-아이작백엔드계약.md)).
 
 ---
 

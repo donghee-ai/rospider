@@ -3,9 +3,9 @@ id: guide-simulation-ko
 title: 시뮬레이션 올리기 (한국어)
 type: guide
 status: draft
-updated: 2026-10-10
+updated: 2026-10-12
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
-related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013, exp-0015, doc-environment, doc-urdf-changes, doc-quickstart]
+related: [guide-setup-ko, guide-simulation-en, guide-remote-ko, doc-simulation, doc-m0-brief, pkg-sim, exp-0008, issue-0003, exp-0009, exp-0011, issue-0004, exp-0013, exp-0015, doc-environment, doc-urdf-changes, doc-quickstart, issue-0006, exp-0022, exp-0023]
 ---
 
 # ROSpider 시뮬레이션 올리기 (한국어)
@@ -219,7 +219,7 @@ ros2 launch rospider_bringup sim.launch.py gui:=true     # 방 월드 + 보행 +
 ```
 
 `sim.launch.py` 인자: `world:=room|terrain|empty|tb3_house|aws_small_house`(또는 `.sdf` 경로), `gui:=true`,
-`mode:=none|odom|slam|nav`(보행만 / +위치 추정 / +slam_toolbox / +AMCL·Nav2), `map:=<yaml>`, `x`·`y`·`yaw`(스폰), `backend:=gazebo|isaac`.
+`mode:=none|odom|slam|nav`(보행만 / +위치 추정 / +SLAM / +AMCL·Nav2), `mapper:=toolbox|cartographer`(SLAM, 기본 toolbox = 공식), `map:=<yaml>`, `x`·`y`·`yaw`(스폰), `backend:=gazebo|isaac`.
 `gazebo.launch.py` 인자: `gui`, `world:=<path.sdf>`, `x`·`y`·`z:=0.20`(스폰 높이)·`yaw`, `verbosity:=4`(자세한 로그).
 TB3 House는 `x:=-1.0 y:=0.45`에서 스폰한다. AWS Small House는 처음 한 번 `ws/src/rospider_gazebo/tools/fetch_aws_small_house.sh`를 돌린다.
 
@@ -600,15 +600,17 @@ Jazzy에서는 **lifecycle 노드**라 `Node`로 띄우면 `unconfigured`로 가
 
 ### 다음
 
-TB3 House에서는 정해 둔 경로로 걸으며 지도를 만들고 저장한다:
+TB3 House에서는 정해 둔 경로로 걸으며 지도를 만들고 저장한다. 집처럼 방이 여럿인 월드에서는 slam_toolbox 지도가
+일그러져 **Cartographer 2D**를 쓴다 ([이슈-0006](../../../5-막힌것/이슈-0006-SLAM-지도가-일그러짐.md), 결과는
+[실험-0022](../../실험-0022-SLAM매칭벌점.md)·Isaac은 [실험-0023](../../실험-0023-Isaac교차검증과위치추정.md)):
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam mapper:=cartographer x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 
 지도가 나왔으니 Nav2를 붙이면 목표점 주행이 된다: `ros2 launch rospider_bringup sim.launch.py mode:=nav map:=<지도.yaml>`
-(또는 `ros2 launch rospider_navigation navigation.launch.py`). 명령과 결과는 [COMMANDS.md](COMMANDS.md)·[실험-0011](../../실험-0011-자율주행개선.md).
+(또는 `ros2 launch rospider_navigation navigation.launch.py`). 명령과 결과는 [COMMANDS.md](COMMANDS.md)·[실험-0011](../../실험-0011-자율주행개선.md), TB3 House 다섯 목표는 [실험-0023](../../실험-0023-Isaac교차검증과위치추정.md).
 
 ---
 

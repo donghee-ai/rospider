@@ -3,9 +3,9 @@ id: index-notes
 title: 확정 전 문서
 type: index
 status: active
-updated: 2026-10-10
+updated: 2026-10-13
 tags: [draft, staging]
-related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-rl-judgement, doc-arrival-check]
+related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-rl-judgement, doc-arrival-check, doc-control-plan-no-robot]
 ---
 
 # 4. 메모 (확정 전)
@@ -35,6 +35,7 @@ related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-rl-
 | [13-m0-brief](13-m0-brief.md) | 특정 미팅용 요약 | 일회성 |
 | [15-강화학습판단](15-강화학습판단.md) | 강화학습 보행을 해 볼 것인가 | 한 사람의 판단 |
 | [16-실기체도착점검](16-실기체도착점검.md) | 도착한 날 점검 순서, 남은 미확인, Hiwonder 문의 초안 | 해 보지 않은 계획 |
+| [17-실물없이-제어테스트와-시연시나리오](17-실물없이-제어테스트와-시연시나리오.md) | 실물 없이 조종·테스트 방법 선택(제조사 OpenClaw 통합을 가상 로봇 위에, RL·VLA 보류)과 시연 시나리오 6개 — 2026-10-13 공개 정보 조사 | 확정 전 초안 |
 
 ## 상위
 

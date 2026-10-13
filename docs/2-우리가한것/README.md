@@ -3,9 +3,9 @@ id: index-ours
 title: 우리가 해 본 것
 type: index
 status: active
-updated: 2026-10-11
+updated: 2026-10-13
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check, exp-0019, exp-0020, exp-0018, exp-0021, exp-0022, exp-0023]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check, exp-0019, exp-0020, exp-0018, exp-0021, exp-0022, exp-0023, exp-0024]
 ---
 
 # 2. 우리가 해 본 것
@@ -47,8 +47,10 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0019](실험-0019-MoveIt과카메라캘리브레이션.md) | 팔 MoveIt과 카메라 캘리브레이션 (시뮬) | MoveIt 무작위 10/10·집기 3/3(작업 자세), 캘리브레이션 fx 0.07%·RMS 0.108 px | 통과 (Gazebo) |
 | [0020](실험-0020-목표에서객체잡기.md) | 목표에서 객체 잡기 — Nav2로 가서 찾고 집어 옮기기 (표준 인터페이스만) | 3/5, 통과는 상대 오차 1 mm. 월드 기준 5~30 cm는 위치 추정 오차 | 부분 통과 (Gazebo) |
 | [0021](실험-0021-SLAM과AMCL기록재생비교.md) | SLAM·AMCL을 같은 기록으로 재생해 비교 | 채점 정렬(`--align`), 바닥 맞는 빔 지움, AMCL Omni 모델로 중앙 오차 182 → 20 cm | 부분 해결 |
-| [0022](실험-0022-SLAM매칭벌점.md) | SLAM 지도가 돌던 원인 — 매칭이 오도메트리를 무시 (Karto 벌점 하한) | 같은 기록 재생 9~19% → 76~88%, 다시 걸은 지도 19 → 61%·70% | 원인 찾음, 정밀도 미달 |
+| [0022](실험-0022-SLAM매칭벌점.md) | SLAM 지도가 돌던 원인 — 매칭이 오도메트리를 무시 (Karto 벌점 하한) | 같은 기록 재생 9~19% → 76~88%, 다시 걸은 지도 19 → 61%·70%. Cartographer로 바꿔 다시 걸은 지도 99.0%·76.6% | 지도 목표 통과 (시뮬), Nav2 10 cm 미달 |
 | [0023](실험-0023-Isaac교차검증과위치추정.md) | Isaac에서 같은 SLAM·Nav2 (시뮬 사이 교차 검증), AMCL·Cartographer 위치 추정 비교 | Cartographer 지도 Isaac 100%·77% (Gazebo 99%·77%, 설정 그대로). Nav2 다섯 목표 모두 도착, 참값 6~19 cm (두 시뮬 같은 수준). 제자리 회전이 0.03 rad/s에 묶이던 것 고침 | SLAM 통과, Nav2 10 cm 미달 |
+| [0024](실험-0024-공식스택시뮬.md) | 공식 스택을 고치지 않고 시뮬에서 (가상 하드웨어: 보드·LD19·Aurora 대역, aarch64 `.so` 원격) — 보행·예제·LiDAR 앱·팔·균형·SLAM | 공식 체인 주기 공식과 같음, 보행 배율 1.5~2.0 (예전 스택과 같은 수준), LiDAR 회피·예제 동작, 팔 FK와 URDF 변위 20% 차이, 15° 경사 균형 15.1° → 7.5°. 공식 SLAM 11%·25%, Nav2 0/5 → 다리 오도메트리 덧씌우기 60%·46%, 5/5 도착(10 cm 안 2/5) | 진행 |
+| [0025](실험-0025-시간기준과공정비교.md) | 시뮬 시간 기준(자이로)과 SLAM·Nav2 공정 비교 — 공식·덧씌우기·예전 스택, 두 집, 여러 판 | 공식 스택 EKF 회전이 시뮬 실시간 비율 r에 1/r배 (r 0.75 → +34%) — 가상 보드 자이로를 벽시계 기준으로 고쳐 0.5% 안. TB3 지도 3판 평균 공식 16%·32%, 덧씌우기 57%·49%, 예전 99%·76% (6판 중 1판은 자이로 편향 오류로 61%). 공식 Nav2 0/5, 덧씌우기·예전 5/5 도착·2/5 10 cm 안. 길찾기 추가 판·다른 집 진행 중 | 진행 |
 
 ## 실험 밖 기록
 

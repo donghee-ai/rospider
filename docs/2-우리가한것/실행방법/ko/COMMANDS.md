@@ -3,9 +3,9 @@ id: guide-commands-ko
 title: 시뮬레이터별 명령어
 type: guide
 status: active
-updated: 2026-10-10
+updated: 2026-10-12
 tags: [commands, gazebo, mujoco, isaac, cheatsheet]
-related: [index-howto, guide-commands-en, guide-simulation-ko, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-ko]
+related: [index-howto, guide-commands-en, guide-simulation-ko, exp-0003, exp-0004, exp-0005, exp-0006, index-howto-ko, issue-0006, exp-0017, exp-0023]
 ---
 
 # 시뮬레이터별 명령어
@@ -57,7 +57,7 @@ docker compose up -d ik          # 컨테이너 이름 rospider-ik. ./run.sh up�
 ```bash
 # [컨테이너] 방 월드 (벽·기둥·작업대·젠가 블록 3개) + 보행 노드 + 위치 추정
 ros2 launch rospider_bringup sim.launch.py world:=room gui:=true mode:=odom
-# mode:=none (보행만) | odom (+위치 추정, 기본) | slam (+slam_toolbox) | nav (+AMCL·Nav2, map:=<yaml>)
+# mode:=none (보행만) | odom (+위치 추정, 기본) | slam (+SLAM, mapper:=toolbox|cartographer) | nav (+AMCL·Nav2, map:=<yaml>)
 # 창 없이: gui:=false (기본)
 
 # 낮은 단계 (시뮬레이터만. 인자 gui, x, y, z, yaw)
@@ -113,10 +113,11 @@ ros2 run nav2_map_server map_saver_cli -f src/rospider_navigation/maps/room \
   --ros-args -p use_sim_time:=true
 ```
 
-TB3 House는 정해 둔 경로를 따라 걸으며 지도를 만들고 저장한다:
+TB3 House는 정해 둔 경로를 따라 걸으며 지도를 만들고 저장한다. 방이 여럿인 월드는 Cartographer로 딴다
+(slam_toolbox는 지도가 일그러진다 — [이슈-0006](../../../5-막힌것/이슈-0006-SLAM-지도가-일그러짐.md)):
 
 ```bash
-ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam x:=-1.0 y:=0.45
+ros2 launch rospider_bringup sim.launch.py world:=tb3_house mode:=slam mapper:=cartographer x:=-1.0 y:=0.45
 ros2 run rospider_navigation route_drive tb3_house --save ~/maps/tb3_house
 ```
 
@@ -274,7 +275,8 @@ Isaac도 Gazebo와 같은 백엔드 계약을 낸다: `/clock`, `/joint_states`,
 ([실험-0017](../../실험-0017-아이작백엔드계약.md), 계약 20/20).
 
 **잘 되는 것**: 걷기, 다리 오도메트리·EKF (`gait_isaac.yaml` 배율), 순간이동·파지 보조.
-**아직 안 해 본 것**: 젠가·Nav2 작업을 Isaac에서 끝까지. 걷는 속도가 Gazebo보다 17~22% 빠르다.
+**Isaac에서도 같은 설정으로 됨**: Cartographer SLAM·Nav2 다섯 목표 ([실험-0023](../../실험-0023-Isaac교차검증과위치추정.md)).
+**아직 끝까지 안 해 본 것**: 흩뿌린 젠가 (진행 중, 실험-0023). 걷는 속도가 Gazebo와 달라 배율을 따로 둔다 ([실험-0017](../../실험-0017-아이작백엔드계약.md)).
 
 ---
 
