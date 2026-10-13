@@ -3,9 +3,9 @@ id: index-agents
 title: AI 에이전트 진입점
 type: index
 status: active
-updated: 2026-10-10
+updated: 2026-10-13
 tags: [agent, navigation, knowledge-graph]
-related: [index-root, doc-rules, index-claude, index-packages, log-changelog]
+related: [index-root, doc-rules, index-claude, index-packages, log-changelog, index-official]
 ---
 
 # AGENTS.md
@@ -29,6 +29,9 @@ related: [index-root, doc-rules, index-claude, index-packages, log-changelog]
 | `결정기록/` | 결정 기록 (저장소에 없음, 로컬 보관) | 로컬에서만 |
 | `docker/` | 개발 컨테이너 (Humble + Fortress) | 예 |
 | `ws/src/` | ROS 2 패키지 12개: 시뮬과 무관한 구조(`_interfaces`·`_locomotion`·`_navigation`·`_perception`·`_manipulation`·`_task`·`_bringup`) + 백엔드(`_gazebo`·`_isaac`, 공통 `_sim_description`·`_sim_client`), 보조 `_sim` ([목록](ws/src/README.md)) | 예 |
+| `ws_official/` | **공식 뼈대 스택** — 공식 패키지 25개를 고치지 않고 시뮬에서 돌린다. 하드웨어 드라이버 셋·aarch64 `.so`만 가상 하드웨어로 ([README](ws_official/README.md)). 공식 사본 `src/hiwonder/`는 커밋 안 함 | 예 |
+| `reports/` | 날짜별 보고 원고 (팀장 보고). 숫자의 근거는 `docs/2-우리가한것/`의 실험 기록 | 예 (실험 기록을 함께 가리킬 것) |
+| `physical_class/` | 수업 과제 (Isaac RGB+Depth 융합 집기). **git 제외** — 별도 저장소 [rospider-sensor-fusion](https://github.com/donghee-ai/rospider-sensor-fusion) | 아니오 (저장소에 없음) |
 | `CHANGELOG.md` | **원장 (하나뿐)** — 무엇이 언제 들어오고 빠졌나 | 예 |
 
 **공식 자료 재현과 우리 실험을 섞지 않는다.** 강의 자료는 `docs/1-따라하기/`만 쓴다.

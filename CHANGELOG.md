@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-10-10
+updated: 2026-10-13
 tags: [changelog, ledger]
 related: [doc-rules, index-root]
 ---
@@ -24,6 +24,13 @@ related: [doc-rules, index-root]
 ## [Unreleased]
 
 ### Added
+- 메모 17 `docs/4-메모/17-실물없이-제어테스트와-시연시나리오.md`: 실물 없이 조종·테스트 방법 선택(제조사가 공식 통합한 OpenClaw 스킬을 가상 로봇 위에 — `Hiwonder/OpenClaw` 저장소 확인; 강화학습·VLA는 보류, SpiderPi CPG+RL·NaVILA 근거)과 시연 시나리오 6개. 출처 표에 Hiwonder/OpenClaw 추가
+- 팀 공유용 배포판 `tools/make_release.sh` → `dist/rospider-share/` (git 제외): ws_official 기준 스택(가상 하드웨어·imu_calib·덧씌우기)과 그것이 빌려 쓰는 예전 스택 패키지 다섯(interfaces·sim_client·sim_description·gazebo·navigation), docker 일체, 근거 문서, 배포판 README(`tools/release/README.md`: 구조·설치·센서·TF·RViz·이동·SLAM·Nav2·알려진 문제), 외부 소스 받기 `fetch_sources.sh`(공식 `490080f`·rf2o·AWS). 공유 범위는 센서·이동·SLAM·Nav2까지 — 팔·IK·집기·선 추종·비전·MoveIt·Isaac 제외. 발표 원고 `reports/2026-10-13-배포판/발표.md`. 공유 저장소(비공개) https://github.com/donghee-ai/rospider-share — `make_release.sh`는 그 폴더의 `.git`을 남기고 다시 쓴다
+- 덧씌우기 SLAM 변형 `slam_extra:=cartographer_imu` (`rospider_sim_overlay/config/cartographer_imu.lua`): IMU를 Cartographer에 직접 넣어 중력 방향으로 스캔을 세우고 높이(z)로 바닥 빔을 자른다 — 공식 보행이 앞으로 약 1.2° 숙인 채 걸어 3.5~5 m 앞 바닥이 벽처럼 찍히는 것(실험-0025 참값 측정)의 대책. 기록 재생 도구 `tools/bag_slam.sh`·`odom_tf.py`(다른 도메인에서 같은 bag으로 설정만 바꿔 채점). 판마다 남기는 것을 늘림: `compare.sh`가 기록(bag: 레이저·IMU·오도메트리·참값·TF·Nav2 경로, `BAG=0`이면 끔)을 녹음하고 끝에 `tools/run_plot.py`로 그림 한 장(정답 벽 + 지도 + 참값·오도메트리 궤적 + 목표·오차 + 60초마다 로봇 자리·방향)을 만든다. `odom_log.py`가 CSV 머리에 절대 원점을 적는다. `compare.sh`에 `POSE=`(공식 내장 자세, 예: 조이스틱의 `SLAM_POSE` 100 mm)·`ARM=slam`(공식 지도 팔 자세)·`SLAM_EXTRA=` 환경변수. 공식 기본 자세는 수평으로 정의돼 있음을 확인 (`build_in_pose.py`) — ws_official/COMMANDS.md 6절
+- 시뮬 화면 캡처 도구 (`rospider_virtual_hw/tools`): `capture.sh`(캡처용 Gazebo 창 — 3D 화면만, RViz 전체 화면, 한 장·녹화·30배속 빨리 감기), `gz_cam.py`(Gazebo 카메라를 로봇 기준 자리로·따라가기), `topic_rec.py`(영상 토픽 → mp4), `scenes.sh`(걷기·선 따라 걷기·색 쫓기·집·지도 그리기 공식/보완·길찾기 장면). 공식 앱 처리 영상(`~/image_result`)을 바깥 화면 옆에 붙인다. 공식 이미지에 ffmpeg
+- 공식 스택 위 다리 오도메트리 `rospider_sim_overlay leg_odometry` (`odom:=leg`): 서보 펄스(`/controller_manager/servo_states`)를 공식 보행 부호로 펴 공식 URDF 발끝 → 디딤 발끝 2D 맞춤. 공식 `/joint_states`·TF는 RM coxa가 뒤집혀 쓰지 않는다. TB3 지도 11%·25% → 60%·46%, Nav2 0/5 → 5/5 도착(10 cm 안 2/5) (실험-0024). `nav:=legged`(표준 Nav2 + 예전 스택 nav2_legged + `/cmd_vel` 중계)
+- 공식 이미지 `docker/Dockerfile.official`(`./run.sh official-build`): 공식 예제 의존 mediapipe 0.10.14·scipy·onnxruntime·xvfb·cartographer, numpy < 1.24 (공식 코드가 `np.float`). 공식 LiDAR 앱 셋·춤 셋·AprilTag·AR·MediaPipe 예제 둘 기동 확인 (`tools/features_test.sh`)
+- 공식 뼈대 스택 `ws_official/` (실험-0024): 공식 패키지 25개를 고치지 않고 Gazebo에서 돌린다. 가상 하드웨어 `rospider_virtual_hw` — 공식 보드 노드 안의 SDK `Board`만 시뮬 보드로, LD19·Aurora930 드라이버 대역, aarch64 `.so` 셋은 ARM64 컨테이너(`official-so`)에서 실행하고 호출만 넘김(`sitecustomize` import 가로채기). `imu_calib apply_calib` 대역(원본 계산). 컨테이너 `docker/run.sh official`, 시뮬 URDF에 `controller_manager_name`·`robot_param_node` 인자(기본값은 그대로). 공식 보행·traveling 예제·LiDAR 회피 앱·팔 FK·self_balancing 동작 확인. 공식 위에 얹는 우리 설정은 `rospider_sim_overlay`(launch 인자: `odom:=cmd` 공식 odom_publisher+시뮬 보정값 EKF, `slam:=cartographer`) — 공식 파일은 그대로 겹쳐 읽는다
 - SLAM에 Cartographer 2D 선택지: `sim.launch.py mode:=slam mapper:=cartographer` (`rospider_navigation cartographer.launch.py`, `config/cartographer_2d.lua`, 실시간 상관 매칭 끔). 같은 기록 둘에서 slam_toolbox 87.5%·77.4% → 97.3%·97.8%, 다시 걸어 딴 TB3 지도 정밀도 99.0%·재현율 76.6% — `maps/tb3_house`를 이 지도로 (예전 36%·50%). `route_drive --save`가 저장 전에 궤적을 끝낸다. 개발 이미지에 `ros-humble-cartographer-ros` (실험-0022)
 - SLAM·AMCL 기록 재생 비교 (실험-0021): `map_check --align`(시작 자세 ICP로 다듬어 채점)·`--write`(월드 외곽선 → 정답 지도), 바닥 맞는 빔 지우기 `scan_level_node`(도구 — launch에선 뺌, 실험-0022). AMCL 이동 모델 Omni·센서 모델 조임(z_hit 0.95, σ 0.05, 빔 180) — 같은 기록에서 중앙 오차 182 → 20 cm
 - 실기체 도착 점검 메모 `docs/4-메모/16-실기체도착점검.md`: 남은 미확인 표(누가·어떻게), 도착한 날 점검 순서·실측 표, Hiwonder 문의 초안(이미지·번역 허락·팔 사양). 프로젝트개요·교재분석이 가리키던 없는 '키트비교 7절 문의 문안'을 이 초안으로
@@ -106,6 +113,11 @@ related: [doc-rules, index-root]
 - Isaac 로그에 참값 x·y·yaw
 
 ### Fixed
+- 컨테이너의 DDS·Gazebo 멀티캐스트가 LAN으로 나가 서버 인터넷이 가끔 끊기던 것 (`network_mode: host`): 컨테이너는 손대지 않고 호스트 NIC 이그레스(tc)에서 239.255.0.0/16만 떨어뜨린다 — `docker/host-dds-lan-block.sh`·`.service`. 처음엔 compose에 `ROS_LOCALHOST_ONLY=1`·CycloneDDS 루프백 xml을 넣었다가 되돌림 (컨테이너 설정을 바꾸지 않기로)
+- 공식 스택 시뮬의 시작 자이로 편향이 ≈0으로 잡히던 것 (`rospider_virtual_hw sim_board`): 기동 직후 시뮬이 거의 멈춰(r ≈ 0.04) 자이로가 r배로 줄어 편향까지 0처럼 보였고, 공식 보정이 그걸 잡아 판 중 방향이 분당 3~4° 흘렀다 — r이 0.95를 넘을 때까지 IMU를 내지 않는다 (실험-0025 기동 탐침)
+- `imu_calib apply_calib` 대역의 시작 자이로 편향: 처음 100개를 그냥 평균해, 시뮬에서 순간이동·착지로 흔들리는 동안 찍히면 편향이 ≈0으로 잡혀 EKF 방향이 분당 2~4° 흘렀다 (실험-0025 길찾기 덧씌우기 2·3판, 기록 재생 비교 무효). 큰 요동(0.3 rad/s·3 m/s² 넘는 샘플)만 버리고 500개(10 s)를 평균한다 — "연속으로 가만히" 조건은 서 있을 때의 서보 떨림 때문에 영원히 못 채워 IMU가 안 나왔다
+- 공식 컨테이너의 AWS Small House 월드 (`rospider_virtual_hw sim_world.launch.py`): 예전 스택 launch처럼 `ws/.gz_cache`의 모델 폴더를 `IGN_GAZEBO_RESOURCE_PATH`에 더한다 — 없으면 `model://`을 못 찾아 Gazebo가 꺼지고 묶음이 멈췄다 (실험-0025). `tools/compare.sh`가 판 끝에 공식 Nav2 묶음 노드(`component_container_isolated`)도 끈다 — 안 끄면 다음 판 Nav2와 겹쳐 바로 실패
+- 공식 스택 시뮬의 자이로 시간 기준 (`rospider_virtual_hw sim_board`): 공식 노드는 실물처럼 벽시계, Gazebo는 시뮬 시간이라 시뮬이 느려지면(실시간 비율 r) EKF 회전이 1/r배로 커졌다 — r 0.9·0.75에서 회전 +11%·+34% (`tools/timebase_test.sh`). 자이로를 최근 0.5 s의 시뮬/벽시계 시간 비로 곱해 벽시계 1초당 값으로 낸다 → 세 경우 모두 0.5% 안. 그 전에 잰 공식 스택 지도·길찾기(실험-0024)는 이 오차가 섞여 있다 (실험-0025)
 - Isaac 카메라 영상이 하얗게 날아가 나무색 블록을 못 찾던 것: 브리지 조명을 `isaac.yaml` `lighting`(하늘빛 800 → 300, 해 2500 → 900)·`ground_color`(0.75, Gazebo 바닥과 같게)로 빼고, 블록 색 문턱 (R−B)/R 0.18 → 0.10, (G−B)/R 0.10 → 0.06 (렌더러마다 채도가 다르다 — 실기체 카메라로 다시 잰다). Isaac 흩뿌린 젠가 둘러보기 4 → 9개, 첫 블록 집기 성공 (실험-0023)
 - Nav2가 막다른 곳에서 돌아서지 못해 포기하던 것: 제자리 회전 명령이 측정 회전 속도 + 가속 × 주기로 늘어 다리 로봇에선 0.03 rad/s에 묶였다 — `nav2_legged.yaml` `max_angular_accel` 0.3 → 3.0 (가속은 velocity_smoother가 제한). 남동 방 끝 → 시작점 포기 → 278 s 도착 (실험-0023)
 - 파지 보조 떼기가 가끔 안 먹어 놓은 블록이 손에 붙은 채 따라오던 것 (막힌 곳 123 재발, 참값 없는 젠가가 2번째에서 멈춤): DetachableJoint 상태(`output_topic` `/rospider/<model>/state`)를 브리지로 받아 `sim_services_node`가 상태가 바뀌었는지 보고 3번까지 다시 보낸다. 고친 뒤 참값 없는 판은 9개를 다 놓음 (재시도는 안 일어남)
@@ -260,6 +272,7 @@ related: [doc-rules, index-root]
   운동량 관측기 기반 추정 불가
 
 ### Removed
+- 수업 과제 `physical_class/`를 저장소에서 뺌(`.gitignore` 통째). 과제는 별도 공개 저장소 https://github.com/donghee-ai/rospider-sensor-fusion 에서 관리 — 프로젝트와 섞이지 않게. 이전 내용은 git 이력에
 - `rospider_gazebo/sim_truth.py` (예전 `rospider_sim.sim_truth`): 참값 읽기가 백엔드 계약 `rospider_sim_client.sim_client`로 옮겨 가 쓰는 곳이 없다. `show_jenga.sh`·`stop_sim.sh`는 새 패키지(`rospider_bringup`)로
 - 야간 작업 일지(`docs/4-메모/14-야간자율작업.md`) — **원장은 이 CHANGELOG 하나만** 둔다. 결과는 실험 문서(0008~0015)에 있고 일지는 git 이력에
 - `docker/Dockerfile.jazzy`·`Dockerfile.isaac-jazzy` — 개발을 Humble로 확정해 안 쓴다 (git 이력에)

@@ -3,9 +3,9 @@ id: index-root
 title: rospider
 type: index
 status: active
-updated: 2026-10-07
+updated: 2026-10-13
 tags: [project, entry]
-related: [doc-quickstart, index-packages, index-agents, index-follow, index-ours, index-facts, index-notes, index-blocked, doc-rules, log-changelog, index-docs]
+related: [doc-quickstart, index-packages, index-agents, index-follow, index-ours, index-facts, index-notes, index-blocked, doc-rules, log-changelog, index-docs, index-official]
 ---
 
 # rospider
@@ -43,7 +43,10 @@ Hiwonder ROSpider(6족 보행 로봇 + 6축 팔)의 **공식 자료를 따라하
 | --- | --- |
 | `docker/` | 개발 환경 (Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress로 확정). `./run.sh shell`로 들어간다 |
 | `ws/src/` | 우리가 만든 ROS 2 패키지 12개 — 시뮬과 무관한 구조 + Gazebo·Isaac 백엔드 ([목록](ws/src/README.md)). 한 줄 기동: `ros2 launch rospider_bringup sim.launch.py` |
-| `tools/` | 원격 화면 보기 같은 잡다한 스크립트 |
+| `ws_official/` | 공식 뼈대 스택 — 공식 패키지를 고치지 않고 가상 하드웨어 위에서 돌린다 ([README](ws_official/README.md)). `docker/run.sh official` |
+| `tools/` | 원격 화면 보기 같은 잡다한 스크립트, 팀 공유용 배포판 만들기 `make_release.sh` (`release/`에 배포판 README·가져오기 스크립트) |
+| `reports/` | 날짜별 보고 원고 (팀장 보고 — 노션에 붙이는 쉬운 말 + 그림). 근거는 `docs/`의 실험 기록 |
+| `physical_class/` | 수업 과제 (Isaac Sim RGB+Depth 융합 집기). git 제외 — 별도 저장소 [rospider-sensor-fusion](https://github.com/donghee-ai/rospider-sensor-fusion) |
 
 ## 그 밖에
 

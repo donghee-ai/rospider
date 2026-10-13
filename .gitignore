@@ -21,6 +21,12 @@ docs/3-사실과출처/snapshots/
 __pycache__/
 *.pyc
 ws/hiwonder_rospider/
+# 공식 뼈대 스택: 공식 src/ 사본과 시험 결과 지도 (ws_official/README.md)
+ws_official/src/hiwonder/
+ws_official/maps_*
+# 공정 비교 판 결과 (지도·로그·기록, 실험-0025) — 숫자는 실험 기록과 reports/ 그림에 있다
+ws_official/compare/
+ws/compare_old/
 
 # 개인 메모 (저장소 규칙 대상 아님)
 for_me.md
@@ -68,12 +74,8 @@ rosbag2_*/
 # 브라우저 자동화 도구(Playwright MCP) 로그
 .playwright-mcp/
 
-# 수업 과제: 로봇 USD(빌드 결과 복사, 19 MB)·실행 원자료는 올리지 않는다 (physical_class/README.md)
-physical_class/robot/
-physical_class/data_pick/
-physical_class/data_pick_gui/
-physical_class/results_pick/*.gif
-physical_class/notion/*.png
-physical_class/notion/*.gif
-physical_class/notion/*.mp4
-physical_class/results_pick/*.mp4
+# 수업 과제 — 저장소에 올리지 않는다. 별도 저장소 https://github.com/donghee-ai/rospider-sensor-fusion
+physical_class/
+
+# 팀 공유용 배포판 (tools/make_release.sh 가 만든다)
+dist/
