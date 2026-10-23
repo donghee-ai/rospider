@@ -49,14 +49,9 @@ SERVOS: Final = {
 }
 # 명령 0~1000 = 0~240° → 중립 500에서 ±120°
 SERVO_HALF_RANGE: Final[float] = math.radians(120.0)
-# 팔 관절 한계 — 공식 IK(arm_kinematics/transform.py)의 관절 범위를 URDF 각(펄스 500 = 0)으로
-# 옮긴 값. 공식은 joint2 [-180°, 0°](500 = -90°), joint4 [-200°, 20°](500 = -90°),
-# 나머지 ±120°. 서보가 도는 240°보다 좁은 건 충돌을 피하려는 공식 선택이다 (ADR-0013)
-ARM_LIMITS_DEG: Final[dict[str, tuple[float, float]]] = {
-	'joint1': (-120.0, 120.0), 'joint2': (-90.0, 90.0),
-	'joint3': (-120.0, 120.0), 'joint4': (-110.0, 110.0),
-	'joint5': (-120.0, 120.0),
-}
+# 팔 관절 한계는 공식 URDF 값(±120° = 서보 범위) 그대로 둔다. 공식 IK가 더 좁게 푸는 범위
+# (joint2 ±90°, joint4 ±110°)는 IK의 선택이지 하드웨어 한계가 아니다 — URDF까지 좁히니
+# 예전 스택의 관찰 자세(joint4 −119°)가 −110°에 걸려 빨간 네모가 잘려 보였다 (ADR-0013 수정)
 # 손끝: 공식 IK는 joint4 축에서 손끝까지 link3 0.05186 + tool_link 0.115 = 0.16686 m.
 # 공식 URDF의 end_effector_link는 joint5 위 0.080(그리퍼 뿌리쯤)이라 3 cm 짧다 —
 # 실물로 맞춘 IK 값을 따르고(ADR-0013), joint5 원점은 URDF 값을 빼 맞춘다
@@ -248,10 +243,6 @@ def apply(root: ET.Element) -> None:
 		limit.set('velocity', f'{servo.velocity:.4g}')
 		lower = max(float(limit.get('lower')), -SERVO_HALF_RANGE)
 		upper = min(float(limit.get('upper')), SERVO_HALF_RANGE)
-		if joint.get('name') in ARM_LIMITS_DEG:  # 공식 IK 범위로 더 좁힌다
-			lo_deg, hi_deg = ARM_LIMITS_DEG[joint.get('name')]
-			lower = max(lower, math.radians(lo_deg))
-			upper = min(upper, math.radians(hi_deg))
 		limit.set('lower', f'{lower:.6g}')
 		limit.set('upper', f'{upper:.6g}')
 	set_end_effector(root)
@@ -328,7 +319,7 @@ def selftest() -> None:
 	assert abs(float(limits['joint1'].get('upper')) - SERVO_HALF_RANGE) < 1e-5
 	assert float(limits['r_joint'].get('effort')) == 0.59
 	assert limits['r_joint'].get('upper') == '0.75'
-	assert abs(float(limits['joint2'].get('upper')) - math.radians(90)) < 1e-5
+	assert abs(float(limits['joint2'].get('upper')) - 2.09) < 1e-5
 	tip = joints_of(root)['end_effector_joint'].find('origin').get('xyz')
 	assert tip.split()[2] == '0.11736', tip  # 0.16686 − 0.0495
 	assert 'effort="1.96"' in apply_text(xml)

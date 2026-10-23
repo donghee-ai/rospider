@@ -3,10 +3,11 @@ id: index-blocked
 title: 알려진 이슈
 type: index
 status: active
-updated: 2026-10-15
+updated: 2026-10-24
 tags: [index, issue, troubleshooting]
-related: [index-docs, index-facts, doc-rules, issue-template, issue-0002, issue-0003, issue-0004, issue-0005, index-root, issue-0006, issue-0007, issue-0008]
+related: [index-docs, index-facts, doc-rules, issue-template, issue-0002, issue-0003, issue-0004, issue-0005, index-root, issue-0006, issue-0007, issue-0008, issue-0009]
 | [issue-0008](이슈-0008-공식URDF-end_RM-원점.md) | 공식 URDF의 `end_RM` 발끝 기준점이 다른 다리와 15.7 mm 어긋남(CAD 내보내기) — 우리 다리 오도메트리에만 영향 — 한 줄 고친 사본 `urdf/official_fixed/` | 해결 | official | 2026-10-15 |
+| [issue-0009](이슈-0009-예전스택-회귀-6of9.md) | 예전 스택 흩뿌린 젠가 회귀 9/9 → 6/9 — 관절 한계 좁힘은 고침, 나머지는 10-23 이전 커밋에서도 재현(걸림) | 열림 | legacy | 2026-10-24 |
 ---
 
 # docs/5-막힌것/
