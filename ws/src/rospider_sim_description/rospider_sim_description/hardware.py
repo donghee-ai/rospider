@@ -15,7 +15,8 @@ make_sim_urdf.py가 공식 URDF를 펼친 뒤 ``apply(root)``로 덮어쓴다. M
   자리에 **한 번 더** 담고 있다. 합 0.62 kg. 그리고 CAD 링크 질량에는 **서보가
   빠져 있다** (femur 30.4 g 안에 52 g 서보가 있다)
 - 총질량 3.2 kg: 상품 사양 "3.2 KG (Ultimate Kit)". 컨트롤러 포함인지는 미확인.
-  알려진 부품을 뺀 나머지(보드·컨트롤러·배선·나사 등)는 몸통 CAD 무게중심에 둔다
+  알려진 부품(서보·배터리·Jetson)을 뺀 나머지 ≈0.57 kg(STM32·배선·판·나사 등)은
+  몸통 CAD 무게중심에 둔다
   (**추정**. 실기체가 오면 부품별로 달아 바꾼다)
 
     ros2 run rospider_sim_description hardware --selftest
@@ -100,8 +101,20 @@ DUPLICATE_LINKS: Final = tuple(
 	f'{kind}_{leg}' for leg in LEGS for kind in ('leg_center', 'end')
 )
 NEGLIGIBLE_MASS: Final[float] = 1e-4
-# 11.1 V 6000 mAh 3C, 214 g, 79×64.5×23 mm. 위치는 미확인 — 몸통 가운데로 둔다
-BATTERY: Final = ('base_link', 0.214, (0.0, 0.0, 0.030), (0.079, 0.0645, 0.023))
+# 11.1 V 6000 mAh 3S, 214 g, 86×60×21 mm (판매처 사양, 하드웨어.md 10-16 재조사).
+# 위치: 공식 설명서 1.3.1.2 "로봇 바닥" — 바닥판(z≈0~3 mm)과 윗판(≈31 mm)
+# 사이 칸에 긴 변이 앞뒤로 눕는다(바닥 사진 image153). x는 가운데다리 축
+# (0.011)에 두되 사진상 앞뒤 한쪽 ≈35 mm 치우침은 방향 미확정 → 하드웨어.md
+BATTERY: Final = (
+	'base_link', 0.214, (0.011, 0.0, 0.014), (0.086, 0.060, 0.021),
+)
+# 메인 컴퓨터: Jetson Orin Nano 개발자 키트 176 g, 103×90.5×34.8 mm (JetsonHacks,
+# 하드웨어.md). 어느 컴퓨터인지는 미확인 — 설명서(Orin Nano판) 기준. 자리는
+# 설명서 사진 image164·154: 팔 반대쪽(−x) 탑 아래, 윗판(36 mm)과 덮개(93 mm)
+# 사이 위층. STM32 보드는 무게를 몰라 아직 '나머지'에 든다
+JETSON: Final = (
+	'base_link', 0.176, (-0.040, 0.0, 0.065), (0.103, 0.0905, 0.0348),
+)
 TOTAL_MASS: Final[float] = 3.2
 # 나머지 질량을 퍼뜨릴 몸통 크기 (base_link 메시 외곽 222.8×134.2×92.8 mm)
 BODY_SIZE: Final = (0.2228, 0.1342, 0.0928)
@@ -200,8 +213,8 @@ def apply(root: ET.Element) -> None:
 		servo = SERVOS[model]
 		inertia = servo_inertia(servo.mass, servo.size)
 		add_mass(links[link], servo.mass, center, inertia)
-	link, mass, center, size = BATTERY
-	add_mass(links[link], mass, center, box_inertia(mass, size))
+	for link, mass, center, size in (BATTERY, JETSON):
+		add_mass(links[link], mass, center, box_inertia(mass, size))
 	rest = TOTAL_MASS - total_mass(root)
 	assert rest > 0, rest
 	_, body_center, _ = read_inertial(links['base_link'])

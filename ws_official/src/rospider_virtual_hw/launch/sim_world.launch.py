@@ -190,12 +190,19 @@ def setup(context: object) -> list:
 			]
 		) for delay in RELEASE_DELAYS
 	]
+	# legs:=trajectory 면 다리를 예전 보행 노드의 궤적 제어기로 (공식 서보 보드의 다리 명령은
+	# 받는 제어기가 없어 버려진다). 팔·집게는 그대로 보드 (실험-0026 시뮬용 보행 모드)
+	legs = LaunchConfiguration('legs').perform(context)
+	names = [
+		'leg_trajectory' if legs == 'trajectory' and n == 'sim_leg_position'
+		else n for n in CONTROLLERS
+	]
 	spawners = [
 		Node(
 			package='controller_manager',
 			executable='spawner',
 			arguments=[name, '--controller-manager', '/sim_controller_manager'],
-		) for name in CONTROLLERS
+		) for name in names
 	]
 	after_spawn = RegisterEventHandler(
 		OnProcessExit(target_action=spawn, on_exit=release + spawners)
@@ -220,6 +227,7 @@ def generate_launch_description() -> LaunchDescription:
 			'IGN_GAZEBO_RESOURCE_PATH', os.path.normpath(aws_models)
 		),
 		DeclareLaunchArgument('world', default_value='room'),
+		DeclareLaunchArgument('legs', default_value='board'),
 		DeclareLaunchArgument('gui', default_value='false'),
 		DeclareLaunchArgument('x', default_value='0.0'),
 		DeclareLaunchArgument('y', default_value='0.0'),

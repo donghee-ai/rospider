@@ -11,9 +11,17 @@
 쓰므로 지도 품질과는 상관없다 — 조종을 대신할 뿐이다. 실기체에서는 teleop으로 같은 길을 걷는다.
 
 웨이포인트 방향이 크면(> TURN_FIRST) 제자리에서 돌고, 아니면 걸으며 고친다.
+환경변수 ROUTE_GAIT=traveling이면 직진을 공식 ``traveling`` 보행(보폭 ROUTE_STRIDE_MM,
+기본 15 mm → 약 30 mm/s)으로 걷는다 — 공식 cmd_vel 보행은 속도를 줄여도 60 mm/s 아래로
+안 내려가 지도가 흔들린다(실험-0026). 방향은 틀어지면 제자리에서 cmd_vel로 돈다.
+ROUTE_STOP_EVERY_S=<s>면 그만큼 걷고 공식 멈춤으로 쉬었다 다시 걷는다(멈춰서 찍기).
+STUCK_SECONDS 동안 10 cm도 못 가면(벽·문기둥에 걸림) BACKUP_SECONDS 동안 뒤로 물러나
+다시 겨눈다(BACKUP_TRIES번). 그래도 안 되면 다음 점으로. 걸린 채 걸으면 다리
+오도메트리가 흘러 지도가 망가진다 (실험-0026 feet_r1·r2).
 """
 import argparse
 import math
+import os
 import subprocess
 import sys
 import time
@@ -31,7 +39,17 @@ REACHED: Final[float] = 0.15  # m
 # 이 동안 10 cm도 못 가면 다음 점으로. 짧게 둔다 — 몸이 벽에 막혀도 다리 오도메트리는
 # 걸음을 계속 세어 /odom이 흐른다 (문 기둥에 걸린 몇 분 동안 18 m, 실험-0018)
 STUCK_SECONDS: Final[float] = 30.0
+BACKUP_SECONDS: Final[float] = 4.0  # 걸렸을 때 뒤로 물러나는 시간
+BACKUP_TRIES: Final[int] = 2
 PERIOD: Final[float] = 0.1  # s
+# 공식 traveling 보행으로 직진 (지도 그릴 때 느리게). 보폭 mm, 걸음 1.0 s, 제자리 회전 문턱 rad
+TRAVELING: Final[bool] = os.environ.get('ROUTE_GAIT', '') == 'traveling'
+STRIDE_MM: Final[float] = float(os.environ.get('ROUTE_STRIDE_MM', '15'))
+TRAVELING_TURN_FIRST: Final[float] = 0.2
+# 멈춰서 찍기: 이만큼(s) 걸으면 공식 멈춤(gait 0)으로 쉬었다가 다시 걷는다. 0이면 안 함.
+# Cartographer 이동 필터를 걸음 구간보다 크게 두면 멈춘 동안의 깨끗한 스캔만 지도에 들어간다
+STOP_EVERY_S: Final[float] = float(os.environ.get('ROUTE_STOP_EVERY_S', '0'))
+STOP_WAIT_S: Final[float] = float(os.environ.get('ROUTE_STOP_WAIT_S', '1.5'))
 FINISH_WAIT: Final[float] = 15.0  # s, 최적화 뒤 점유 격자가 다시 나오는 시간
 
 
@@ -111,22 +129,78 @@ def main(argv: list[str] | None = None) -> int:
 	rclpy.init()
 	node = Node('route_drive')
 	publisher = node.create_publisher(Twist, 'cmd_vel', 10)
+	traveling_pub = None
+	if TRAVELING:
+		from kinematics_msgs.msg import Traveling
+		traveling_pub = node.create_publisher(
+			Traveling, '/controller/traveling', 1
+		)
+		print(f'공식 traveling 보행으로 직진: 보폭 {STRIDE_MM:.0f} mm', flush=True)
+	mode = ''  # traveling 상태 (매번 보내면 걸음이 다시 시작된다)
+	walk_since = time.monotonic()
+
+	def send_traveling(gait: int, stride: float) -> None:
+		msg = Traveling()
+		msg.gait, msg.stride, msg.height = gait, stride, 20.0
+		msg.time, msg.steps, msg.interrupt = 1.0, 0, True
+		traveling_pub.publish(msg)
+
 	start = time.monotonic()
 	try:
 		for index, goal in enumerate(points):
 			last_x, last_y = robot_state()[:2]
 			last_progress = time.monotonic()
+			backups = 0
 			while True:
 				x, y, _, _, _, yaw = robot_state()
 				vx, wz, is_reached = command((x, y, yaw), goal)
-				message = Twist()
-				message.linear.x, message.angular.z = vx, wz
-				publisher.publish(message)
+				if traveling_pub is not None and not is_reached:
+					error = wrap(math.atan2(goal[1] - y, goal[0] - x) - yaw)
+					if abs(error) > TRAVELING_TURN_FIRST or mode == 'turn' and \
+							abs(error) > 0.05:
+						# 틀어지면 제자리에서 cmd_vel로 돈다 (traveling은 보폭 0이면 안 돈다)
+						mode = 'turn'
+						message = Twist()
+						message.angular.z = wz
+						publisher.publish(message)
+					elif mode != 'walk':
+						mode = 'walk'
+						walk_since = time.monotonic()
+						send_traveling(2, STRIDE_MM)
+					elif STOP_EVERY_S > 0 and \
+							time.monotonic() - walk_since > STOP_EVERY_S:
+						# 멈춰서 찍기 — 걸음을 끝내고 완전히 선 뒤 다시 걷는다
+						send_traveling(0, 0.0)
+						time.sleep(STOP_WAIT_S)
+						mode = ''
+				else:
+					message = Twist()
+					message.linear.x, message.angular.z = vx, wz
+					publisher.publish(message)
 				if is_reached:
+					if traveling_pub is not None:
+						send_traveling(0, 0.0)
+						mode = ''
 					break
 				if math.hypot(x - last_x, y - last_y) > 0.1:
 					last_x, last_y, last_progress = x, y, time.monotonic()
 				elif time.monotonic() - last_progress > STUCK_SECONDS:
+					if backups < BACKUP_TRIES:
+						backups += 1
+						print(
+							f'  {index}: {goal} 막힘 — {BACKUP_SECONDS:.0f} s 뒤로 '
+							f'({backups}/{BACKUP_TRIES})', flush=True
+						)
+						back = Twist()
+						back.linear.x = -SPEED
+						until = time.monotonic() + BACKUP_SECONDS
+						while time.monotonic() < until:
+							publisher.publish(back)
+							time.sleep(PERIOD)
+						mode = ''
+						last_x, last_y = robot_state()[:2]
+						last_progress = time.monotonic()
+						continue
 					print(f'  {index}: {goal} 못 감 — 다음 점으로', flush=True)
 					break
 				time.sleep(PERIOD)

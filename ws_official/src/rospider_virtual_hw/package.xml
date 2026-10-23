@@ -23,6 +23,7 @@
   <exec_depend>rospider_sim_description</exec_depend>
   <exec_depend>rospider_gazebo</exec_depend>
   <exec_depend>servo_controller</exec_depend>
+  <exec_depend>servo_controller_msgs</exec_depend>
   <exec_depend>kinematics</exec_depend>
   <exec_depend>peripherals</exec_depend>
   <exec_depend>controller</exec_depend>

@@ -24,7 +24,7 @@
 
   <xacro:property name="stance" value="${xacro.load_yaml('$(arg config)')['stance']}"/>
 
-  <xacro:include filename="$(find rospider_description)/urdf/rospider.xacro"/>
+  <xacro:include filename="$(find rospider_sim_description)/urdf/official_fixed/rospider.xacro"/>  <!-- 공식 사본: end_RM 원점만 고침 (official_fixed/README.md, 이슈-0008) -->
 
   <!-- 위치 제어 관절 하나. 버스 서보가 위치 제어만 되므로 position만 쓴다 -->
   <xacro:macro name="pos_joint" params="name initial:=0.0">

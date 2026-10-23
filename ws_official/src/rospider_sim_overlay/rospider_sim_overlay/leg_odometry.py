@@ -6,7 +6,8 @@
 
 여기서는 **공식이 실제로 낸 다리 자세**에서 센다. 공식 servo_controller가 기억하는 서보 펄스
 (``/controller_manager/servo_states``, 50 Hz — 실물도 명령 되울림)를 공식 보행과 같은 부호
-(``kinematics/config.py``)로 각도로 바꾸고, 공식 URDF로 발끝(``end_{LF…RR}``)을 편다.
+(``kinematics/config.py``)로 각도로 바꾸고, 공식 URDF(``end_RM`` 원점만 고친 사본,
+이슈-0008)로 발끝(``end_{LF…RR}``)을 편다.
 
 공식 ``/joint_states``·TF를 쓰지 않는 까닭: 그쪽은 ``servo_controller.yaml`` 부호를
 쓰는데 우가운데 coxa
@@ -97,11 +98,16 @@ class LegChains:
 
 
 def official_urdf() -> str:
-	"""공식 URDF (rospider_description/urdf/rospider.xacro를 편 것)."""
+	"""공식 URDF를 편 것 — `end_RM` 원점만 고친 사본(이슈-0008).
+
+	공식 `rospider_description/urdf/rospider.xacro`의 `end_RM_joint` 원점이 다른
+	다리와 15.7 mm 어긋나 RM 발끝 순기구학이 틀린다. 사본은
+	`rospider_sim_description/urdf/official_fixed/`(README에 바꾼 한 줄).
+	"""
 	from ament_index_python.packages import get_package_share_directory
 	path = os.path.join(
-		get_package_share_directory('rospider_description'), 'urdf',
-		'rospider.xacro'
+		get_package_share_directory('rospider_sim_description'), 'urdf',
+		'official_fixed', 'rospider.xacro'
 	)
 	return subprocess.run(
 		['xacro', path], check=True, capture_output=True, text=True

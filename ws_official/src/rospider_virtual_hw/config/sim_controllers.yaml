@@ -13,6 +13,10 @@ sim_controller_manager:
       type: forward_command_controller/ForwardCommandController
     sim_gripper_position:
       type: forward_command_controller/ForwardCommandController
+    # 예전 보행 노드(rospider_locomotion gait_node)용 — sim_world.launch legs:=trajectory 일 때만
+    # sim_leg_position 대신 띄운다 (실험-0026 10-15 밤: 시뮬용 보행 모드)
+    leg_trajectory:
+      type: joint_trajectory_controller/JointTrajectoryController
 
 sim_joint_state_broadcaster:
   ros__parameters:
@@ -40,3 +44,16 @@ sim_gripper_position:
   ros__parameters:
     interface_name: position
     joints: [r_joint, l_joint, l_in_joint, l_out_joint, r_in_joint, r_out_joint]
+
+# 예전 스택 leg_controller와 같은 설정 (rospider_sim_description/config/ros2_controllers.yaml)
+leg_trajectory:
+  ros__parameters:
+    joints: [coxa_LF_joint, femur_LF_joint, tibla_LF_joint,
+             coxa_LM_joint, femur_LM_joint, tibla_LM_joint,
+             coxa_LR_joint, femur_LR_joint, tibla_LR_joint,
+             coxa_RF_joint, femur_RF_joint, tibla_RF_joint,
+             coxa_RM_joint, femur_RM_joint, tibla_RM_joint,
+             coxa_RR_joint, femur_RR_joint, tibla_RR_joint]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    open_loop_control: true   # 새 궤적을 직전 명령에서 잇는다 (처짐이 쌓이지 않게)

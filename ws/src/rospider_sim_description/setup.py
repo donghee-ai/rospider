@@ -23,6 +23,8 @@ setup(
 		),
 		('share/' + package_name, ['package.xml']),
 		(share('urdf'), glob('urdf/*.xacro')),
+		# 공식 URDF 사본 (end_RM 원점만 고침, urdf/official_fixed/README.md)
+		(share('urdf/official_fixed'), glob('urdf/official_fixed/*.xacro')),
 		(share('config'), glob('config/*.yaml')),
 	],
 	install_requires=['setuptools'],

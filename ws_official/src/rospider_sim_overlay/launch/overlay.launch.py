@@ -18,6 +18,7 @@
 - ``nav:=legged map:=<yaml>``: 표준 Nav2 + 예전 스택 ``nav2_legged.yaml``
   (RPP·AMCL Omni 등,
   실험-0011·0021·0023) + ``/cmd_vel`` → ``/controller/cmd_vel`` 중계
+- ``nav:=legged_slam``: 지도 없이 길찾기만 (탐색용, ``slam:=cartographer``와 함께)
 
 공식 파일은 그대로 읽고 우리 yaml을 그 뒤에 겹친다. 공식 노드는 시스템 시각 (use_sim_time 없음).
 """
@@ -66,6 +67,58 @@ def setup(context: object) -> list:
 			],
 		)
 		actions.append(ekf)
+	if odom == 'gait':
+		# 예전 스택과 같은 EKF (rospider_navigation ekf_legged.yaml:
+		# 다리 오도메트리 /odom_gait + 자이로)
+		navigation_cfg = get_package_share_directory('rospider_navigation')
+		actions.append(Node(
+			package='robot_localization',
+			executable='ekf_node',
+			name='ekf_filter_node',
+			output='screen',
+			parameters=[
+				# 공식 EKF 설정 위에 예전 다리 오도메트리 설정(ekf_legged.yaml은 덧씌우기용 부분 설정)
+				ReplaceString(
+					source_file=os.path.join(controller, 'config/ekf.yaml'),
+					replacements={'namespace/': ''}
+				),
+				os.path.join(navigation_cfg, 'config/ekf_legged.yaml'),
+				# 공식 /imu는 벽시계 시각이라 EKF·보행 노드도 벽시계로 (시뮬 시간이면 IMU를 버린다)
+				{'use_sim_time': False, 'imu0': 'imu'},
+			],
+			remappings=[
+				('odometry/filtered', 'odom'),
+				('cmd_vel', 'controller/cmd_vel'),
+			],
+		))
+	gait = LaunchConfiguration('gait').perform(context)
+	if gait == 'ours':
+		# 시뮬용 보행 모드: 예전 보행 노드(궤적 직접 재생, 명령 0이면 쉼,
+		# /odom_gait).
+		# 월드는 sim_world.launch legs:=trajectory 로 띄워야 한다.
+		# 공식 /controller/cmd_vel을 그대로 받는다
+		locomotion = get_package_share_directory('rospider_locomotion')
+		actions.append(Node(
+			package='rospider_locomotion',
+			executable='gait_node',
+			name='gait_node',
+			output='screen',
+			parameters=[
+				os.path.join(locomotion, 'config/gait.yaml'),
+				# 공식 스택(벽시계)과 같은 시각. 배율 0.83·0.65는 잘린 메시 발로 잰
+				# 값 — 발끝 구(ADR-0011)에선 원시 오도메트리가 참값과 같다
+				# (10-16: 548 vs 555 mm)
+				{
+					'use_sim_time': False, 'odom_scale_x': 1.0,
+					'odom_scale_y': 1.0,
+				},
+			],
+			remappings=[
+				('cmd_vel', '/controller/cmd_vel'),
+				('/leg_controller/joint_trajectory',
+					'/leg_trajectory/joint_trajectory'),
+			],
+		))
 	if odom == 'cmd':
 		actions += [
 			# 공식 odom_publisher가 os.environ으로 읽는다 (실물 값은 미확인)
@@ -122,7 +175,33 @@ def setup(context: object) -> list:
 				output='screen'
 			),
 		]
+	elif nav == 'legged_slam':
+		# 지도 없이 — 길찾기만 (navigation_launch.py: 위치 추정·map_server 없음).
+		# 지도·map→odom은 같이 띄운 slam:=cartographer가 낸다. 탐색(explore_lite)용
+		navigation = get_package_share_directory('rospider_navigation')
+		actions += [
+			IncludeLaunchDescription(
+				PythonLaunchDescriptionSource(os.path.join(
+					get_package_share_directory('nav2_bringup'), 'launch',
+					'navigation_launch.py'
+				)),
+				launch_arguments={
+					'params_file': os.path.join(
+						navigation, 'config', 'nav2_legged.yaml'
+					),
+					'use_sim_time': 'false',
+					'autostart': 'true',
+					'use_composition': 'False',
+				}.items(),
+			),
+			Node(
+				package='rospider_sim_overlay', executable='cmd_vel_relay',
+				output='screen'
+			),
+		]
 	extra = LaunchConfiguration('slam_extra').perform(context)
+	if extra == 'none':  # explore_run.sh 같은 스크립트가 '없음'을 이렇게 넘긴다
+		extra = ''
 	if slam == 'cartographer' and extra:
 		actions += _cartographer_with(overlay, extra)
 	elif slam == 'cartographer':
@@ -172,6 +251,7 @@ def generate_launch_description() -> LaunchDescription:
 	"""인자 선언 + setup."""
 	return LaunchDescription([
 		DeclareLaunchArgument('odom', default_value='official'),
+		DeclareLaunchArgument('gait', default_value='official'),
 		DeclareLaunchArgument('slam', default_value='none'),
 		DeclareLaunchArgument('slam_extra', default_value=''),
 		DeclareLaunchArgument('nav', default_value='none'),

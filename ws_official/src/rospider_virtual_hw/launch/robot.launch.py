@@ -59,6 +59,9 @@ def setup(context: object) -> list:
 	is_init_pose = LaunchConfiguration('init_pose').perform(context) == 'true'
 	# false면 공식 EKF를 띄우지 않는다 (rospider_sim_overlay odom:=cmd가 대신 띄운다)
 	official_ekf = LaunchConfiguration('official_ekf').perform(context)
+	# isaac이면 Isaac 브리지가 /depth_cam/*을 바로 내므로 Aurora 대역만 안 띄운다
+	# (라이다는 두 백엔드 다 /sim/scan → ld19_sim → /scan_raw)
+	sensors = LaunchConfiguration('sensors').perform(context)
 
 	controller = include(
 		'controller', 'launch/controller.launch.py', use_sim_time='false',
@@ -66,7 +69,7 @@ def setup(context: object) -> list:
 		imu_frame='imu_link', enable_odom=official_ekf
 	)
 	lidar = [
-		Node(
+		Node(  # /sim/scan → /scan_raw 변환기 — Isaac 브리지도 /sim/scan을 내므로 두 백엔드 공통
 			package='rospider_virtual_hw', executable='ld19_sim',
 			output='screen'
 		),
@@ -81,10 +84,10 @@ def setup(context: object) -> list:
 		),
 	]
 	camera = [
-		Node(
+		*([Node(
 			package='rospider_virtual_hw', executable='aurora_sim',
 			output='screen'
-		),
+		)] if sensors == 'gazebo' else []),
 		*(
 			Node(
 				package='tf2_ros',
@@ -112,5 +115,6 @@ def generate_launch_description() -> LaunchDescription:
 		DeclareLaunchArgument('action_name', default_value='slam'),
 		DeclareLaunchArgument('init_pose', default_value='true'),
 		DeclareLaunchArgument('official_ekf', default_value='true'),
+		DeclareLaunchArgument('sensors', default_value='gazebo'),
 		OpaqueFunction(function=setup),
 	])

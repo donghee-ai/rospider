@@ -3,7 +3,7 @@ id: pkg-sim-overlay
 title: rospider_sim_overlay
 type: package
 status: active
-updated: 2026-10-13
+updated: 2026-10-15
 tags: [ros2, package, official, overlay, odometry, slam]
 related: [index-official, pkg-virtual-hw, pkg-navigation, exp-0024, exp-0025]
 ---
@@ -17,6 +17,7 @@ related: [index-official, pkg-virtual-hw, pkg-navigation, exp-0024, exp-0025]
 | --- | --- | --- | --- |
 | `odom:=cmd` | 공식 `odom_publisher`(명령 속도 적분)를 켜고 EKF가 rf2o 대신 그것 + IMU 회전 속도만 쓴다 | rf2o + IMU (`controller/config/ekf.yaml`) | 걷는 몸에서 rf2o가 거리를 덜 센다. 예전 스택 다리 EKF와 같은 생각 (실험-0011·0016) |
 | `odom:=leg` | **다리 오도메트리** (`leg_odometry`: 서보 펄스 → 공식 URDF 발끝 → 디딤 발끝 맞춤) + IMU 회전 속도로 EKF | rf2o + IMU | 직진 오차 공식 −35% → +10% (배율 전), 실험-0024. 실물에서도 같은 입력(명령 되울림)으로 돈다 |
+| `odom:=gait` + `gait:=ours` | **시뮬용 보행 모드** — 예전 `rospider_locomotion/gait_node`가 다리를 궤적으로 직접 움직이고(명령 0이면 쉼) `/odom_gait`를 예전 `ekf_legged.yaml`로 EKF. 월드를 `sim_world.launch legs:=trajectory`로 띄워야 한다. 실물에는 못 쓴다 (실험-0026) |
 | `slam:=cartographer` | 예전 스택 Cartographer 2D (`rospider_navigation`) | slam_toolbox | 실험-0022 |
 | `slam_extra:=cartographer_corr` | 위 Cartographer 설정 뒤에 [config/cartographer_corr.lua](config/cartographer_corr.lua)를 덧붙임 — 실시간 상관 매칭 켬 (예전 설정은 걸음 명령 오도메트리를 믿게 꺼 둠) | — | 실험-0025 (시험 중) |
 | `slam_extra:=cartographer_imu` | [config/cartographer_imu.lua](config/cartographer_imu.lua) — **IMU를 Cartographer에 직접** (`use_imu_data`, tracking_frame `imu_link`). 중력 방향으로 스캔을 세운 뒤 높이로 잘라, 몸이 숙여 바닥을 맞은 먼 빔을 지운다. 자이로는 회전 예측에도 쓴다 | — | 실험-0025 (공식 보행은 앞으로 약 1.2° 숙인 채 걷는다 — 기록 재생으로 전·후 비교) |

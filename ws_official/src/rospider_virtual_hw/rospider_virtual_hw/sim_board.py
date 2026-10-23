@@ -423,14 +423,5 @@ def _load_imu_calib() -> tuple[list[list[float]], list[float]]:
 
 
 def _load_servos() -> dict[int, servo_map.Servo]:
-	"""공식 설정 두 개를 읽는다 (설치 공간의 공식 패키지)."""
-	from ament_index_python.packages import get_package_share_directory
-	from kinematics import config
-
-	path = (
-		f'{get_package_share_directory("servo_controller")}/config/'
-		'servo_controller.yaml'
-	)
-	with open(path, encoding='utf-8') as file:
-		params = yaml.safe_load(file)['/**']['ros__parameters']
-	return servo_map.load(config.SERVOS, params)
+	"""공식 설정 두 개를 읽는다 (servo_map.load_official — make_sim_urdf도 같은 것)."""
+	return servo_map.load_official()

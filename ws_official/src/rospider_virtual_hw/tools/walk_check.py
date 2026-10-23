@@ -13,6 +13,7 @@ import time
 
 import rclpy
 from geometry_msgs.msg import Twist
+from kinematics_msgs.msg import Traveling
 from nav_msgs.msg import Odometry
 
 
@@ -79,6 +80,13 @@ def main() -> None:
 	while time.monotonic() < settle:
 		pub.publish(Twist())
 		rclpy.spin_once(node, timeout_sec=0.1)
+	# 공식 멈춤 — cmd_vel 0만으로는 제자리걸음이 이어진다 (실험-0026 멈춤 검증)
+	stand = node.create_publisher(Traveling, '/controller/traveling', 1)
+	stop = Traveling()
+	stop.gait = 0
+	stop.time = 1.0
+	stand.publish(stop)
+	rclpy.spin_once(node, timeout_sec=0.2)
 	end, sim1, wall1 = state['pose'], state['stamp'], time.monotonic()
 	dx, dy = end[0] - start[0], end[1] - start[1]
 	dyaw = end[3] - start[3]

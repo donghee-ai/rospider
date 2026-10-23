@@ -3,7 +3,7 @@ id: pkg-virtual-hw
 title: rospider_virtual_hw
 type: package
 status: active
-updated: 2026-10-13
+updated: 2026-10-23
 tags: [ros2, package, virtual-hardware, official, simulation]
 related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp-0025]
 ---
@@ -30,13 +30,31 @@ related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp
 
 | 실물 | 시뮬 |
 | --- | --- |
-| 버스 서보 위치 명령 (시간, [[ID, 펄스]]) | 서보마다 따로, 지금 자리에서 목표까지 그 시간 동안 고르게 → `sim_*_position` 200 Hz. ID·방향은 공식 `kinematics/config.py`(다리)·`servo_controller.yaml`(팔·그리퍼) — [servo_map.py](rospider_virtual_hw/servo_map.py) |
+| 버스 서보 위치 명령 (시간, [[ID, 펄스]]) | 서보마다 따로, 지금 자리에서 목표까지 그 시간 동안 고르게 → `sim_*_position` 200 Hz. ID·방향은 공식 `kinematics/config.py`(다리)·`servo_controller.yaml`(팔·그리퍼) — [servo_map.py](rospider_virtual_hw/servo_map.py). 공식 팔 자세(`ARM_POSES`: 보행용 앞 보기·지도용 아래 보기)도 그 파일 한 곳 (ADR-0012) |
 | 서보 위치 되읽기 | 시뮬 실측 관절각 → 펄스 |
 | IMU (g, °/s, 칩 축) | 시뮬 IMU 250 Hz 샘플 평균. 가속도는 공식 보정 파일로 보정되는 칩처럼 `SM⁻¹·(참값 + bias)` |
 | 부저·LED·OLED | 로그 |
 | 배터리·버튼·게임패드·SBUS·서보 전압·온도 | 없음 (None) — 값이 미확인이라 지어내지 않는다 |
 
 실험용 `ROSPIDER_SIM_IMU_EXTRA_YAW_DEG`: 칩이 URDF보다 더 돌아 붙었다고 치고 돌려 낸다 (기본 0).
+
+## 공식 11장 음성 SDK 대역 (`speech/`)
+
+공식 `large_models`·`large_models_examples`(위키 11장)는 저장소에 없는 비공개 SDK `speech`를 import해서
+그대로는 하나도 뜨지 않는다 ([리서치-OpenClaw와공식11장코드](../../../docs/3-사실과출처/리서치-OpenClaw와공식11장코드.md) 1절).
+이 패키지의 `speech/`가 같은 이름·호출면의 대역이다 — ws_official을 source하면 import된다
+(실물 Jetson에는 ws_official을 깔지 않으니 진짜와 안 겹친다).
+
+| 공식이 부르는 것 | 대역 |
+| --- | --- |
+| `speech.OpenAIAPI(key, url).llm / .vllm / .llm_tools / .llm_tools_result / .reset_tools` | 넘어온 키·주소는 무시, [config/llm.yaml](config/llm.yaml)의 제공자(`anthropic`·`openai` 호환·`mock`)와 모델. 키는 환경변수 `ANTHROPIC_API_KEY`·`OPENAI_API_KEY` (compose가 넘김). 영상은 JPEG로 줄여 보냄. 도구 호출은 OpenAI tools JSON → 제공자 형식 |
+| `speech.RealTimeOpenAITTS().tts(text)` | 말 대신 글 — `~/rospider_voice/out/tts.log`·`last_reply.txt`, 글자 수만큼 잠깐 기다림 |
+| `awake.CircleMic(...).wakeup()`, `speech.RealTimeOpenAIASR().asr()` | `~/rospider_voice/in/*.txt`가 생기면 깨어나 그 글을 "들은 말"로 (`tools/say.py "..."`) — 공식 깨움·녹음·발행 흐름을 그대로 탄다 |
+| `play_audio`·`set_volume` | 로그만 |
+| 오프라인(sherpa-onnx·Ollama) | 대역 없음 — `ASR_MODE=online` |
+
+띄우기는 `tools/llm_run.sh {voice|move|camera|nav <지도>|stop}` ([COMMANDS 12절](../../COMMANDS.md)).
+공식 `config.py`가 `import dashscope`를 해서 공식 이미지에 `dashscope`·`anthropic`·`openai`를 넣었다 (`docker/Dockerfile.official`).
 
 ## 노드·launch
 
@@ -62,8 +80,9 @@ related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp
 
 | 파일 | 무엇 |
 | --- | --- |
-| `stack.sh {world\|robot\|stop-robot\|stop}` | 띄우기·끄기 |
+| `stack.sh {world\|robot\|overlay\|stop-overlay\|stop-robot\|stop}` | 띄우기·끄기. `world … legs:=trajectory`면 다리 제어기를 궤적 제어기로(시뮬용 보행 모드, 실험-0026) |
 | `walk_check.py --vx --vy --wz --seconds` | `/controller/cmd_vel`로 걷고 참값으로 이동·회전 (누적) |
+| `contact_probe.py [초]` | 바닥 접점 — 발끝 구(`tibla_*_tip`) 최저점의 월드 높이(최소값이 디딤 깊이), 몸 롤·피치, 다리 관절 명령−실제 (실험-0026) |
 | `measure.py -- <명령>` | 공식 예제 하나를 돌리며 몸 이동·높이·롤·피치 |
 | `app_client.py <앱> --mode [--bool]` | 휴대폰 앱 대역 (들어가기·모드·하트비트) |
 | `arm_check.py` | 펄스 명령 → 공식 FK와 시뮬 팔 TF의 변위 비교 |
@@ -78,6 +97,7 @@ related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp
 | `truth_odom.py` | 진단용 — 참값을 `/odom`·TF로 (EKF 대신) |
 | `bag_slam.sh <bag> <lua 변형\|none> <결과> [배속]`, `odom_tf.py` | 기록(bag) 재생으로 Cartographer 설정만 바꿔 지도 채점 (다른 도메인, 돌고 있는 스택과 안 섞임) |
 | `so_server.py` | ARM64 `.so` 서버 (docker compose `official-so`) |
+| `llm_run.sh`, `say.py` | 공식 11장 노드 띄우기, 말 대신 글 넣기·답 보기 (위 "음성 SDK 대역") |
 
 ### 화면 캡처 (보고·강의 자료)
 
