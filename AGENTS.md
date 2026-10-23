@@ -3,7 +3,7 @@ id: index-agents
 title: AI 에이전트 진입점
 type: index
 status: active
-updated: 2026-10-13
+updated: 2026-10-23
 tags: [agent, navigation, knowledge-graph]
 related: [index-root, doc-rules, index-claude, index-packages, log-changelog, index-official]
 ---
@@ -28,7 +28,7 @@ related: [index-root, doc-rules, index-claude, index-packages, log-changelog, in
 | `docs/5-막힌것/` | 한 시간 넘게 막혔던 문제와 해결 | 예 |
 | `결정기록/` | 결정 기록 (저장소에 없음, 로컬 보관) | 로컬에서만 |
 | `docker/` | 개발 컨테이너 (Humble + Fortress) | 예 |
-| `ws/src/` | ROS 2 패키지 12개: 시뮬과 무관한 구조(`_interfaces`·`_locomotion`·`_navigation`·`_perception`·`_manipulation`·`_task`·`_bringup`) + 백엔드(`_gazebo`·`_isaac`, 공통 `_sim_description`·`_sim_client`), 보조 `_sim` ([목록](ws/src/README.md)) | 예 |
+| `ws/src/` | ROS 2 패키지 13개: 시뮬과 무관한 구조(`_interfaces`·`_locomotion`·`_navigation`·`_perception`·`_manipulation`·`_task`·`_bringup`·`_moveit_config`) + 백엔드(`_gazebo`·`_isaac`, 공통 `_sim_description`·`_sim_client`), 보조 `_sim` ([목록](ws/src/README.md)). 예전 스택 — 주 작업은 `ws_official/` | 예 |
 | `ws_official/` | **공식 뼈대 스택** — 공식 패키지 25개를 고치지 않고 시뮬에서 돌린다. 하드웨어 드라이버 셋·aarch64 `.so`만 가상 하드웨어로 ([README](ws_official/README.md)). 공식 사본 `src/hiwonder/`는 커밋 안 함 | 예 |
 | `reports/` | 날짜별 보고 원고 (팀장 보고). 숫자의 근거는 `docs/2-우리가한것/`의 실험 기록 | 예 (실험 기록을 함께 가리킬 것) |
 | `physical_class/` | 수업 과제 (Isaac RGB+Depth 융합 집기). **git 제외** — 별도 저장소 [rospider-sensor-fusion](https://github.com/donghee-ai/rospider-sensor-fusion) | 아니오 (저장소에 없음) |
@@ -61,7 +61,9 @@ AGENTS.md              ← 지금 여기
         ├── docs/5-막힌것/README.md       막혔던 문제와 해결
         ├── 결정기록/README.md            왜 그렇게 정했나 (로컬 전용)
         ├── docker/README.md              컨테이너 구성
-        └── ws/src/README.md              ROS 패키지 목차
+        ├── ws_official/README.md         공식 뼈대 스택 (주 작업 공간)
+        │     └── src/README.md           우리 패키지 5개 목차
+        └── ws/src/README.md              예전 스택 ROS 패키지 목차
 ```
 
 **질문에 답하기 전에 관련 폴더의 README를 먼저 읽는다.**

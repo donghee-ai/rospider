@@ -3,9 +3,9 @@ id: pkg-navigation
 title: rospider_navigation
 type: package
 status: active
-updated: 2026-10-10
+updated: 2026-10-23
 tags: [ros2, package, navigation, slam, nav2]
-related: [index-packages, exp-0011, exp-0016, pkg-bringup, worlds-licenses, exp-0018, exp-0021, exp-0022]
+related: [index-packages, exp-0011, exp-0016, pkg-bringup, worlds-licenses, exp-0018, exp-0021, exp-0022, pkg-navigation-routes]
 ---
 
 # rospider_navigation

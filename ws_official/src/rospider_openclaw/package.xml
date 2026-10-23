@@ -23,8 +23,12 @@
   <exec_depend>large_models_examples</exec_depend>
   <exec_depend>kinematics_msgs</exec_depend>
   <exec_depend>python3-aiohttp</exec_depend>
-  <exec_depend>cv_bridge</exec_depend>
   <exec_depend>tf2_ros_py</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>servo_controller_msgs</exec_depend>
+  <exec_depend>rospider_navigation</exec_depend>  <!-- map_check (콘솔 채점) -->
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
   <export>
     <build_type>ament_python</build_type>
   </export>

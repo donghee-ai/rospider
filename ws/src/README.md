@@ -3,7 +3,7 @@ id: index-packages
 title: ROS 패키지
 type: index
 status: active
-updated: 2026-10-13
+updated: 2026-10-23
 tags: [index, ros2, package]
 related: [index-root, doc-rules, doc-architecture, pkg-interfaces, pkg-sim-description, pkg-gazebo, pkg-isaac, pkg-sim-client, pkg-locomotion, pkg-navigation, pkg-perception, pkg-manipulation, pkg-task, pkg-bringup, pkg-sim, doc-quickstart]
 ---
@@ -29,7 +29,7 @@ ROS2 패키지. **패키지 하나가 기능 모듈 하나**다.
 | [`pkg-gazebo`](rospider_gazebo/README.md) | `rospider_gazebo` | Gazebo 백엔드: 월드, launch, 브리지, `imu_lowpass_node`, `sim_services_node` | sim_description, interfaces, sim_client | **공용** — 공식 뼈대 스택(ws_official)이 빌려 씀 |
 | [`pkg-isaac`](rospider_isaac/README.md) | `rospider_isaac` | Isaac 백엔드: 브리지, USD 변환, topic_based 제어 launch, `isaac_services_node` | sim_description, interfaces, sim_client | 예전 스택 전용 (보류) |
 | [`pkg-sim-client`](rospider_sim_client/README.md) | `rospider_sim_client` | 시뮬 계약 이름·클라이언트 (참값·순간이동·파지 보조) — 시뮬레이터를 모른다 | interfaces | **공용** — 공식 뼈대 스택(ws_official)이 빌려 씀 |
-| [`pkg-locomotion`](rospider_locomotion/README.md) | `rospider_locomotion` | 보행 (`/cmd_vel` → 다리, 공식 궤적·IK), WASD | 없음 (IK 서버) | 예전 스택 전용 (보류) |
+| [`pkg-locomotion`](rospider_locomotion/README.md) | `rospider_locomotion` | 보행 (`/cmd_vel` → 다리, 공식 궤적·IK), WASD | 없음 (IK 서버) | ws_official 시뮬용 보행 모드(`gait:=ours`)가 `gait_node`를 씀 — 시뮬 전용으로 유지 |
 | [`pkg-navigation`](rospider_navigation/README.md) | `rospider_navigation` | EKF·SLAM·Nav2 설정과 launch, 지도, 점검 도구 | (sim_client: 점검 도구만) | **공용** — 공식 뼈대 스택(ws_official)이 빌려 씀 |
 | [`pkg-perception`](rospider_perception/README.md) | `rospider_perception` | 블록·빨간 네모 찾기 (팔 카메라 컬러 영상) | sim_client (참값 비교만) | 예전 스택 전용 (보류) |
 | [`pkg-manipulation`](rospider_manipulation/README.md) | `rospider_manipulation` | 팔 IK, 집기·놓기·밀기 (`arm_pick_node`) | interfaces | 예전 스택 전용 (보류) |

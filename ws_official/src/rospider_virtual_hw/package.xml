@@ -29,6 +29,9 @@
   <exec_depend>peripherals</exec_depend>
   <exec_depend>controller</exec_depend>
   <exec_depend>imu_calib</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <!-- speech 대역의 LLM 클라이언트 anthropic·openai는 rosdep 키가 없어 docker/Dockerfile.official에서 pip로 넣는다 -->
 
   <export>
     <build_type>ament_python</build_type>

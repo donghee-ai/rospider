@@ -3,9 +3,9 @@ id: pkg-interfaces
 title: rospider_interfaces
 type: package
 status: active
-updated: 2026-10-07
+updated: 2026-10-23
 tags: [ros2, package, interfaces]
-related: [index-packages, pkg-sim-client, pkg-gazebo, pkg-isaac, exp-0020]
+related: [index-packages, pkg-sim-client, pkg-gazebo, pkg-isaac, exp-0020, pkg-interfaces-action]
 ---
 
 # rospider_interfaces

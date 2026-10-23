@@ -3,9 +3,9 @@ id: index-official
 title: 공식 뼈대 스택 (ws_official)
 type: index
 status: active
-updated: 2026-10-18
+updated: 2026-10-23
 tags: [official, simulation, virtual-hardware, workspace]
-related: [index-root, ref-repositories, index-packages, doc-tf-check, doc-hardware, exp-0024, pkg-virtual-hw, pkg-imu-calib-port, pkg-sim-overlay, guide-official-commands, pkg-openclaw, pkg-mission]
+related: [index-root, ref-repositories, index-packages, doc-tf-check, doc-hardware, exp-0024, pkg-virtual-hw, pkg-imu-calib-port, pkg-sim-overlay, guide-official-commands, pkg-openclaw, pkg-mission, index-official-src]
 ---
 
 # ws_official — 공식 스택을 뼈대로 시뮬에서 돌린다
