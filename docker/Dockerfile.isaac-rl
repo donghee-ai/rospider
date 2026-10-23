@@ -20,7 +20,7 @@ RUN ${ISAAC_VENV}/bin/pip install --no-cache-dir --no-deps "isaaclab==3.0.0" \
  && ${ISAAC_VENV}/bin/pip install --no-cache-dir -r /tmp/isaaclab-req.txt \
  && ${ISAAC_VENV}/bin/pip install --no-cache-dir "rsl-rl-lib==5.5.1" \
       gymnasium hydra-core omegaconf trimesh prettytable toml tensordict \
-      tensorboard onnx onnxscript \
+      tensorboard onnx onnxscript "moviepy<2" imageio-ffmpeg leapp \
  && chmod -R a+rX ${ISAAC_VENV}
 
 USER dev

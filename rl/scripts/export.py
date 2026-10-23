@@ -2,11 +2,18 @@
 """학습된 정책을 ONNX로 — 배포 노드(ws_official/src/rospider_policy)가 읽는다.
 
     python scripts/export.py --task Rospider-Rough-v0 \\
-        --checkpoint <model_1500.pt> --export_save_path runs/export/rough
+        --checkpoint <model_1500.pt> --out runs/export/rough \\
+        physics=isaacsim_physx
 
-Isaac Lab 3.0의 rsl_rl 내보내기(``export_rsl_rl``)를 그대로 쓴다: policy.onnx(+ 관측
-정규화가 모델 안에 든다). 관측 순서는 env_cfg.RospiderObservationsCfg.PolicyCfg 순서다.
+Isaac Lab 3.0의 통합 내보내기(leapp)는 검증 단계에서 실패하고, Isaac Lab의
+``export_policy_as_onnx``는 rsl_rl 4 모양(``policy.actor``)을 기대한다(실험-0028) →
+rsl_rl 5의 ``MLPModel.as_onnx()``(정규화 + MLP + 결정적 출력)를 torch.onnx로 직접
+쓴다. 결과 폴더에 ``policy.onnx``와 배포 노드용
+``policy_meta.json``(관절 순서·선 자세·행동 배율·사전 보행 상수)을 쓰고, 무작위 관측으로
+torch와 ONNX 출력이 같은지 확인한다. 관측 순서는 env_cfg의 ``PolicyCfg``.
 """
+import argparse
+import json
 import os
 import pathlib
 import sys
@@ -20,9 +27,7 @@ sys.path.insert(0, str(ROOT))
 
 
 def write_meta(save_path: str) -> None:
-	"""배포 노드가 읽는 policy_meta.json — 관절 순서·선 자세·배율·사전 보행 상수."""
-	import json
-
+	"""배포 노드가 읽는 policy_meta.json."""
 	from rospider_rl import gait_params as gp
 	from rospider_rl.robot import OFFICIAL_STANCE, joint_names
 
@@ -45,25 +50,77 @@ def write_meta(save_path: str) -> None:
 			'lift_sign': gp.LIFT_SIGN, 'swing_sign': gp.SWING_SIGN,
 		},
 	}
-	pathlib.Path(save_path).mkdir(parents=True, exist_ok=True)
 	pathlib.Path(save_path, 'policy_meta.json').write_text(
 		json.dumps(meta, indent=1, ensure_ascii=False), encoding='utf-8')
 
 
-def main() -> int:
-	"""태스크를 등록하고 Isaac Lab 내보내기를 부른 뒤 메타를 옆에 쓴다."""
+def main() -> None:
+	"""환경을 하나 만들어 정책을 싣고 ONNX로 쓴 뒤 검증한다."""
+	parser = argparse.ArgumentParser()
+	parser.add_argument('--task', default='Rospider-Rough-v0')
+	parser.add_argument('--checkpoint', required=True)
+	parser.add_argument('--out', required=True)
+	parser.add_argument('--physics', default='isaacsim_physx')
+	from isaaclab.app import add_launcher_args, launch_simulation
+
+	add_launcher_args(parser)
+	args_cli, _ = parser.parse_known_args()
+	import gymnasium as gym
+	import numpy as np
+	import onnxruntime as ort
+	import torch
+
 	import rospider_rl
-	from isaaclab_rl.entrypoints.backends import export_rsl_rl
+	from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
+	from isaaclab_tasks.utils import load_cfg_from_registry
+	from importlib.metadata import version as pkg_version
+
+	from isaaclab_rl.rsl_rl.utils import (
+		create_rsl_rl_runner, handle_deprecated_rsl_rl_cfg)
 
 	rospider_rl.register()
-	argv = sys.argv[1:]
-	code = export_rsl_rl.run(argv)
-	if '--export_save_path' in argv:
-		write_meta(argv[argv.index('--export_save_path') + 1])
-	return code
+	env_cfg = load_cfg_from_registry(args_cli.task, 'env_cfg_entry_point')
+	agent_cfg = load_cfg_from_registry(args_cli.task, 'rsl_rl_cfg_entry_point')
+	agent_cfg = handle_deprecated_rsl_rl_cfg(
+		agent_cfg, pkg_version('rsl-rl-lib'))
+	env_cfg.scene.num_envs = 4
+	env_cfg.play_mode()
+	out = pathlib.Path(args_cli.out)
+	out.mkdir(parents=True, exist_ok=True)
+	with launch_simulation(env_cfg, args_cli) as physics_cfg:
+		env_cfg.sim.physics = physics_cfg if physics_cfg is not None \
+			else getattr(env_cfg.sim.physics, args_cli.physics)
+		env = gym.make(args_cli.task, cfg=env_cfg)
+		wrapped = RslRlVecEnvWrapper(env)
+		agent_cfg.device = str(env.unwrapped.device)
+		runner = create_rsl_rl_runner(wrapped, agent_cfg)
+		runner.load(args_cli.checkpoint)
+		policy = runner.get_inference_policy(device='cpu')
+		module = policy.as_onnx(verbose=False).cpu().eval()
+		torch.onnx.export(
+			module, module.get_dummy_inputs(), str(out / 'policy.onnx'),
+			export_params=True, opset_version=18,
+			input_names=module.input_names,
+			output_names=module.output_names,
+			dynamo=False)
+		write_meta(str(out))
+		# 검증: 같은 관측에 torch와 ONNX 출력이 같은가
+		obs, _ = wrapped.reset()
+		sample = obs['policy'][:1].cpu()
+		with torch.no_grad():
+			ref = module(sample).numpy()
+		session = ort.InferenceSession(
+			str(out / 'policy.onnx'), providers=['CPUExecutionProvider'])
+		name = session.get_inputs()[0].name
+		got = session.run(None, {name: sample.numpy().astype(np.float32)})[0]
+		err = float(np.abs(got - ref).max())
+		print(f'ONNX 저장: {out / "policy.onnx"} 입력 {name} '
+			f'{session.get_inputs()[0].shape} → 출력 {got.shape}, '
+			f'torch와 최대 차 {err:.2e}')
+		env.close()
 
 
 if __name__ == '__main__':
 	(ROOT / 'runs').mkdir(exist_ok=True)
 	os.chdir(ROOT / 'runs')
-	raise SystemExit(main())
+	main()

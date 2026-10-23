@@ -143,6 +143,31 @@ def base_too_low(
 	return height < minimum_height
 
 
+def terrain_levels_small(
+	env: 'ManagerBasedRLEnv', env_ids: torch.Tensor,
+	up_distance: float = 1.5, down_fraction: float = 0.25,
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""작은 로봇용 지형 교육과정 — Isaac Lab ``terrain_levels_vel``의 승급 거리(지형 변
+	8 m의 절반 = 4 m)를 명령 속도(≤0.4 m/s × 20 s)로는 못 채워 1500회 동안 0단계에 머물렀다
+	(rough_r8, 평균 0.036). 승급은 ``up_distance``(1.5 m) 이상, 강등은 명령 거리의
+	``down_fraction`` 미만."""
+	asset = env.scene[asset_cfg.name]
+	terrain = env.scene.terrain
+	command = env.command_manager.get_command('base_velocity')
+	origins = env.scene.env_origins[env_ids, :2]
+	distance = torch.linalg.norm(
+		asset.data.root_pos_w.torch[env_ids, :2] - origins, dim=1)
+	move_up = distance > up_distance
+	required = torch.linalg.norm(command[env_ids, :2], dim=1) \
+		* env.max_episode_length_s
+	move_down = (distance < required * down_fraction) & ~move_up
+	terrain.update_env_origins(env_ids, move_up, move_down)
+	levels = terrain.terrain_levels
+	levels = levels.torch if hasattr(levels, 'torch') else levels
+	return torch.mean(levels.float())
+
+
 def joint_vel_over_servo(
 	env: 'ManagerBasedRLEnv', limit: float,
 	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),

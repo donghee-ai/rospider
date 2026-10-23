@@ -13,6 +13,7 @@ Isaac Lab 속도 태스크(``LocomotionVelocityRoughEnvCfg``) 위에 ROSpider용
 """
 import math
 
+from isaaclab.managers import CurriculumTermCfg as CurrTerm
 from isaaclab.managers import ObservationGroupCfg as ObsGroup
 from isaaclab.managers import ObservationTermCfg as ObsTerm
 from isaaclab.managers import RewardTermCfg as RewTerm
@@ -160,6 +161,7 @@ class RospiderRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 		# 기본값 5는 10단계 중 절반에서 시작한다 — 사전 보행이 평지에서도 3 s를 못 버티는 초기엔
 		# 몸 접촉으로 11스텝 만에 끝났다 (rough_r1). 낮은 단계에서 시작해 교육과정이 올리게 한다
 		self.scene.terrain.max_init_terrain_level = 1
+		self.curriculum.terrain_levels = CurrTerm(func=mdp.terrain_levels_small)
 		self.scene.env_spacing = 2.0
 		# 명령: 공식 보행(0.05 m/s)보다 빠르게, 실물 서보 대역폭 안에서
 		ranges = self.commands.base_velocity.ranges
