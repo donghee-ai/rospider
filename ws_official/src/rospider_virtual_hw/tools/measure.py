@@ -12,6 +12,7 @@ import time
 
 import rclpy
 from nav_msgs.msg import Odometry
+from rospider_virtual_hw import topics
 
 
 def euler(q: object) -> tuple[float, float, float]:
@@ -42,7 +43,7 @@ def main() -> None:
 		p = msg.pose.pose.position
 		samples.append((p.x, p.y, p.z, *euler(msg.pose.pose.orientation)))
 
-	node.create_subscription(Odometry, '/sim/ground_truth', on_truth, 50)
+	node.create_subscription(Odometry, topics.TOPIC_GROUND_TRUTH, on_truth, 50)
 	while not samples:
 		rclpy.spin_once(node, timeout_sec=0.1)
 	process = subprocess.Popen(command)

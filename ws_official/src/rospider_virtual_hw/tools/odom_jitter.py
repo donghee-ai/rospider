@@ -14,6 +14,7 @@ import time
 
 import rclpy
 from nav_msgs.msg import Odometry
+from rospider_virtual_hw import topics
 
 
 def yaw_of(q: object) -> float:
@@ -58,7 +59,7 @@ def main() -> None:
 		lambda m: odom.append((time.monotonic(), pose(m))), 50
 	)
 	node.create_subscription(
-		Odometry, '/sim/ground_truth',
+		Odometry, topics.TOPIC_GROUND_TRUTH,
 		lambda m: true.append((time.monotonic(), pose(m))), 50
 	)
 	end = time.monotonic() + args.seconds

@@ -15,6 +15,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from kinematics_msgs.msg import Traveling
 from nav_msgs.msg import Odometry
+from rospider_virtual_hw import topics
 
 
 def wrap(angle: float) -> float:
@@ -36,7 +37,7 @@ def main() -> None:
 	parser.add_argument('--vy', type=float, default=0.0)
 	parser.add_argument('--wz', type=float, default=0.0)
 	parser.add_argument('--seconds', type=float, default=10.0)
-	parser.add_argument('--topic', default='/controller/cmd_vel')
+	parser.add_argument('--topic', default=topics.TOPIC_CMD_VEL)
 	args = parser.parse_args()
 	rclpy.init()
 	node = rclpy.create_node('walk_check')
@@ -52,7 +53,7 @@ def main() -> None:
 		state['pose'] = (p.x, p.y, p.z, yaw)
 		state['stamp'] = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
 
-	node.create_subscription(Odometry, '/sim/ground_truth', on_truth, 10)
+	node.create_subscription(Odometry, topics.TOPIC_GROUND_TRUTH, on_truth, 10)
 	# 로봇 자체 추정도 같이 (있으면): 공식/덧씌우기 EKF와 다리 오도메트리
 	estimates: dict = {}
 	for topic in ('/odom', '/odom_leg'):
@@ -81,7 +82,7 @@ def main() -> None:
 		pub.publish(Twist())
 		rclpy.spin_once(node, timeout_sec=0.1)
 	# 공식 멈춤 — cmd_vel 0만으로는 제자리걸음이 이어진다 (실험-0026 멈춤 검증)
-	stand = node.create_publisher(Traveling, '/controller/traveling', 1)
+	stand = node.create_publisher(Traveling, topics.TOPIC_TRAVELING, 1)
 	stop = Traveling()
 	stop.gait = 0
 	stop.time = 1.0

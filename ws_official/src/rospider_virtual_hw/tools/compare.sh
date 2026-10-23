@@ -28,7 +28,7 @@ NAVMAP=$(ros2 pkg prefix rospider_navigation)/share/rospider_navigation/maps/tb3
 stop_all() {
 	timeout 5 ros2 topic pub -w 0 -t 3 -r 5 /controller/cmd_vel geometry_msgs/msg/Twist "{}" >/dev/null 2>&1   # -w 0: 받는 쪽이 없어도 기다리지 않음
 	pkill -INT -f "[r]os2 bag record -o $OUT/bags"; sleep 2
-	pkill -f "[c]md_relay.py"; pkill -f "[t]ruth_odom.py"   # 진단용 정답 오도메트리도
+	pkill -f "[c]md_relay_tool"; pkill -f "[t]ruth_odom.py"   # 진단용 정답 오도메트리도
 	pkill -INT -f "[s]lam_base.launch"; pkill -INT -f "[b]ringup.launch.py map"
 	sleep 2
 	# 공식 Nav2는 노드 묶음 하나(component_container_isolated)라 이름으로 안 잡힌다 —
@@ -89,7 +89,7 @@ if [ "$KIND" = slam ]; then
 		nohup ros2 launch slam slam_base.launch.py use_sim_time:=false enable_save:=false \
 			> "$OUT/$NAME.slam.log" 2>&1 &
 	fi
-	nohup python3 $T/cmd_relay.py > /tmp/relay.log 2>&1 &
+	nohup ros2 run rospider_sim_overlay cmd_vel_relay --ros-args -r __node:=cmd_relay_tool > /tmp/relay.log 2>&1 &
 	sleep 10
 	ros2 run rospider_navigation route_drive "$WORLD" --save "$OUT/$NAME" > "$OUT/$NAME.log" 2>&1
 	SCORE=$(ros2 run rospider_navigation map_check "$OUT/$NAME.yaml" --world "$SDF" \

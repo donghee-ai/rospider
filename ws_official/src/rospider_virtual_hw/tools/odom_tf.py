@@ -15,6 +15,7 @@ from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from tf2_ros import TransformBroadcaster
+from rospider_virtual_hw import topics
 
 
 def yaw_of(q: object) -> float:
@@ -37,7 +38,7 @@ class OdomTf(Node):
 		self._start_file = start_file
 		self.create_subscription(Odometry, '/odom', self._on_odom, 50)
 		self.create_subscription(
-			Odometry, '/sim/ground_truth', self._on_truth, 10
+			Odometry, topics.TOPIC_GROUND_TRUTH, self._on_truth, 10
 		)
 
 	def _on_odom(self, msg: Odometry) -> None:

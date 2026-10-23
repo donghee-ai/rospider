@@ -23,6 +23,7 @@ related: [doc-rules, index-root]
 
 ## [Unreleased]
 
+- 공식 토픽 이름을 `rospider_virtual_hw/topics.py` 한 곳으로 (노드·도구·스킬 21개가 문자열 대신 읽음), `/cmd_vel` 중계를 `rospider_sim_overlay cmd_vel_relay` 하나로(배율 파라미터) — `tools/cmd_relay.py`·`compare/cmd_relay_slow.py` 제거. `compare/`의 스크립트 20개를 `rospider_virtual_hw/tools/compare/`로 옮김 (2026-10-23)
 - 보행 중 팔 고정·앞 보기(ADR-0012): `servo_map.ARM_POSES` 한 곳, 콘솔 조종·claw_move_control·claw_navigation_manager가 걷기 시작 때 보냄(`walk_arm_pose`). `make_sim_urdf --arm-fixed`로 팔·집게 고정 18자유도 URDF(RL용) (2026-10-23)
 - 콘솔을 한 화면으로: 가운데 카메라·시뮬 추정/참값/오차 표·작은 SLAM 지도·조종·지도 세션·임무·기억, 오른쪽 사이드바 OpenClaw 대화. 큰 지도(채점용·Vizanti)는 덮개. `/api/state`에 `truth_map`·`error`, `/api/posture`에 `forward`(공식 rtabmap 팔 자세, 카메라 수평) 추가 (2026-10-23)
 

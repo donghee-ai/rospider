@@ -17,8 +17,8 @@ from rclpy.node import Node
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
+from rospider_virtual_hw import topics
 
-TOPIC_COMMAND = '/claw_move_control/chassis_command'
 SERVICE_STATUS = '/claw_move_control/move_status'
 
 
@@ -27,10 +27,12 @@ class Mover(Node):
 
 	def __init__(self) -> None:
 		super().__init__('move_once')
-		self._pub = self.create_publisher(String, TOPIC_COMMAND, 1)
+		self._pub = self.create_publisher(
+			String, topics.TOPIC_CHASSIS_COMMAND, 1)
 		self._status = self.create_client(Trigger, SERVICE_STATUS)
 		self._front: float | None = None
-		self.create_subscription(LaserScan, '/scan', self.scan_callback, 1)
+		self.create_subscription(
+			LaserScan, topics.TOPIC_SCAN, self.scan_callback, 1)
 
 	def scan_callback(self, msg: LaserScan) -> None:
 		"""앞 ±30° 최단."""

@@ -5,7 +5,7 @@ type: package
 status: active
 updated: 2026-10-23
 tags: [ros2, package, virtual-hardware, official, simulation]
-related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp-0025]
+related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp-0025, pkg-virtual-hw-tools-compare]
 ---
 
 # rospider_virtual_hw
@@ -76,18 +76,23 @@ related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp
 최근 0.5 s의 시뮬/벽시계 시간 비로 곱해 벽시계 1초당 값으로 낸다 — 안 하면 EKF 회전이 1/r배 ([실험-0025](../../../docs/2-우리가한것/실험-0025-시간기준과공정비교.md)).
 `tools/timebase_test.sh`로 r을 바꿔 확인한다.
 
+## 공용 토픽 이름 (`topics.py`)
+
+공식 노드가 정한 토픽 이름(`/controller/cmd_vel`·`/controller/traveling`·`/servo_controller`·`/depth_cam/rgb/image_raw`·`/scan`·`/imu`)과 우리 이동 명령 토픽은 [topics.py](rospider_virtual_hw/topics.py) 한 곳이다. 시뮬 토픽(`/sim/*`)은 ws의 `rospider_sim_client.contract`에서 가져온다. 노드·도구·스킬은 `from rospider_virtual_hw import topics`로 읽고 문자열을 다시 적지 않는다 (AGENTS.md 5절, 2026-10-23).
+
 ## 시험 도구 (`tools/`)
 
 | 파일 | 무엇 |
 | --- | --- |
 | `stack.sh {world\|robot\|overlay\|stop-overlay\|stop-robot\|stop}` | 띄우기·끄기. `world … legs:=trajectory`면 다리 제어기를 궤적 제어기로(시뮬용 보행 모드, 실험-0026) |
+| [`compare/`](tools/compare/README.md) | 공정 비교 판 보조 스크립트 20개 (감시기·탐침·묶음·장면·멈춤) — 결과물 폴더 `ws_official/compare/`에서 옮김 |
 | `walk_check.py --vx --vy --wz --seconds` | `/controller/cmd_vel`로 걷고 참값으로 이동·회전 (누적) |
 | `contact_probe.py [초]` | 바닥 접점 — 발끝 구(`tibla_*_tip`) 최저점의 월드 높이(최소값이 디딤 깊이), 몸 롤·피치, 다리 관절 명령−실제 (실험-0026) |
 | `measure.py -- <명령>` | 공식 예제 하나를 돌리며 몸 이동·높이·롤·피치 |
 | `app_client.py <앱> --mode [--bool]` | 휴대폰 앱 대역 (들어가기·모드·하트비트) |
 | `arm_check.py` | 펄스 명령 → 공식 FK와 시뮬 팔 TF의 변위 비교 |
 | `reset_pose.py x y yaw [z]` | 순간이동 |
-| `cmd_relay.py` | `/cmd_vel` → `/controller/cmd_vel` (예전 스택 도구 연결용) |
+| (중계) | `/cmd_vel` → `/controller/cmd_vel`은 `ros2 run rospider_sim_overlay cmd_vel_relay` 하나 (배율 파라미터로 느리게도). 예전 `cmd_relay.py`·`compare/cmd_relay_slow.py`는 2026-10-23 합침 |
 | `slam_run.sh`, `slam_overlay_run.sh`, `nav_run.sh`, `nav_leg_run.sh`, `nav_overlay_run.sh`, `balance_try.sh`, `slope_balance.sh`, `odom_test.sh` | 실험-0024 절차 (공식·덧씌우기 지도·길찾기, 균형, 오도메트리) |
 | `features_test.sh`, `color_test.sh`, `grab_test.sh`, `lab_measure.py` | 공식 예제·앱 점검, 색 시험 월드의 LAB 값 재기 (실험-0024) |
 | `compare.sh <slam\|nav> <official\|overlay[_변형]> <월드> <판>` | 공정 비교 한 판 — 같은 길·같은 채점 (실험-0025). 환경변수 `POSE=`(공식 내장 자세) `ARM=slam`(공식 지도 팔 자세) `SLAM_EXTRA=`(Cartographer 덧붙임) |

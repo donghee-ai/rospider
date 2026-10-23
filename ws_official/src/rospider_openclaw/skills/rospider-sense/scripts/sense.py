@@ -13,9 +13,8 @@ import time
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Imu, LaserScan
+from rospider_virtual_hw import topics
 
-TOPIC_SCAN = '/scan'
-TOPIC_IMU = '/imu'
 SECTOR_HALF_DEG = 30.0
 
 
@@ -55,8 +54,9 @@ class Sense(Node):
 		super().__init__('rospider_sense')
 		self.scan: LaserScan | None = None
 		self.imu: Imu | None = None
-		self.create_subscription(LaserScan, TOPIC_SCAN, self.scan_callback, 1)
-		self.create_subscription(Imu, TOPIC_IMU, self.imu_callback, 1)
+		self.create_subscription(
+			LaserScan, topics.TOPIC_SCAN, self.scan_callback, 1)
+		self.create_subscription(Imu, topics.TOPIC_IMU, self.imu_callback, 1)
 
 	def scan_callback(self, msg: LaserScan) -> None:
 		"""최근 스캔."""

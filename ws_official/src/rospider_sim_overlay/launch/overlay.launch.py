@@ -34,6 +34,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from nav2_common.launch import ReplaceString
+from rospider_virtual_hw import topics
 
 
 def setup(context: object) -> list:
@@ -114,7 +115,7 @@ def setup(context: object) -> list:
 				},
 			],
 			remappings=[
-				('cmd_vel', '/controller/cmd_vel'),
+				('cmd_vel', topics.TOPIC_CMD_VEL),
 				('/leg_controller/joint_trajectory',
 					'/leg_trajectory/joint_trajectory'),
 			],

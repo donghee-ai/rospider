@@ -24,6 +24,7 @@ from rclpy.node import Node
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
+from rospider_virtual_hw import topics
 
 LEGS = ('LF', 'LM', 'LR', 'RF', 'RM', 'RR')
 CONTROLLERS = (
@@ -87,7 +88,7 @@ def main() -> None:
 	joints = leg_joint_names()
 	latest: dict[str, object] = {}
 	node.create_subscription(
-		Odometry, '/sim/ground_truth',
+		Odometry, topics.TOPIC_GROUND_TRUTH,
 		lambda m: latest.__setitem__('truth', m), 10
 	)
 	node.create_subscription(

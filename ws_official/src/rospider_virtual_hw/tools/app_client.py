@@ -20,6 +20,7 @@ from interfaces.srv import SetInt64
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import LaserScan
 from std_srvs.srv import SetBool, Trigger
+from rospider_virtual_hw import topics
 
 
 def call(node: object, client: object, request: object) -> object:
@@ -62,8 +63,8 @@ def main() -> None:
 			state['scan'] = min(valid)
 			state['min_scan'] = min(state['min_scan'], state['scan'])
 
-	node.create_subscription(Odometry, '/sim/ground_truth', on_truth, 10)
-	node.create_subscription(LaserScan, '/scan', on_scan, 10)
+	node.create_subscription(Odometry, topics.TOPIC_GROUND_TRUTH, on_truth, 10)
+	node.create_subscription(LaserScan, topics.TOPIC_SCAN, on_scan, 10)
 	enter = node.create_client(Trigger, f'/{args.app}/enter')
 	running_type = SetBool if args.bool else SetInt64
 	running = node.create_client(running_type, f'/{args.app}/set_running')

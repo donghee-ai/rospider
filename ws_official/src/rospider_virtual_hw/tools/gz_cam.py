@@ -15,6 +15,7 @@ import time
 
 import rclpy
 from nav_msgs.msg import Odometry
+from rospider_virtual_hw import topics
 
 
 def yaw_of(q: object) -> float:
@@ -78,7 +79,8 @@ def main() -> None:
 	node = rclpy.create_node('gz_cam')
 	got: dict = {}
 	node.create_subscription(
-		Odometry, '/sim/ground_truth', lambda m: got.__setitem__('m', m), 10
+		Odometry, topics.TOPIC_GROUND_TRUTH,
+		lambda m: got.__setitem__('m', m), 10
 	)
 	end = time.time() + (args.seconds if args.track else 0.0)
 	while True:

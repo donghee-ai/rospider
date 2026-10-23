@@ -13,6 +13,6 @@ python3 $T/walk_check.py --vx 0.0 --seconds 1 >/dev/null   # 공식 기본 자�
 python3 $T/reset_pose.py -1.0 0.45 0 >/dev/null; sleep 3
 nohup ros2 launch rospider_sim_overlay overlay.launch.py odom:="${ODOM:-leg}" slam:=cartographer \
   > /tmp/overlay.log 2>&1 &
-nohup python3 $T/cmd_relay.py > /tmp/relay.log 2>&1 &
+nohup ros2 run rospider_sim_overlay cmd_vel_relay --ros-args -r __node:=cmd_relay_tool > /tmp/relay.log 2>&1 &
 sleep 10
 ros2 run rospider_navigation route_drive tb3_house --save "$OUT"

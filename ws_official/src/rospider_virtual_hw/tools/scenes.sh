@@ -89,8 +89,8 @@ case "${1:-}" in
 			nohup ros2 launch slam slam_base.launch.py use_sim_time:=false enable_save:=false \
 				> /tmp/slam.log 2>&1 &
 		fi
-		pkill -f "[c]md_relay.py"
-		nohup python3 $T/cmd_relay.py > /tmp/relay.log 2>&1 &
+		pkill -f "[c]md_relay_tool"
+		nohup ros2 run rospider_sim_overlay cmd_vel_relay --ros-args -r __node:=cmd_relay_tool > /tmp/relay.log 2>&1 &
 		sleep 10
 		$T/capture.sh rviz "$CFG/capture_map.rviz"
 		VIEW=rviz $T/capture.sh lapse "$OUT/$1.mp4" &
@@ -100,7 +100,7 @@ case "${1:-}" in
 		sleep 3
 		VIEW=rviz $T/capture.sh still "$OUT/$1.png"
 		kill -INT "$local_rec"; wait "$local_rec"
-		pkill -f "[c]md_relay.py"; stop ;;
+		pkill -f "[c]md_relay_tool"; stop ;;
 	nav)  # 덧씌우기 길찾기 목표 다섯 — RViz 빨리 감기
 		MAP=/home/dev/ws/install/rospider_navigation/share/rospider_navigation/maps/tb3_house.yaml
 		$T/stack.sh stop-overlay >/dev/null 2>&1

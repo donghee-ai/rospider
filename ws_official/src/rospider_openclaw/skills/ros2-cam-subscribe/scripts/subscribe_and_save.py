@@ -15,8 +15,9 @@ import rclpy
 from cv_bridge import CvBridge
 from rclpy.node import Node
 from sensor_msgs.msg import Image
+from rospider_virtual_hw import topics
 
-DEFAULT_TOPIC = '/depth_cam/rgb/image_raw'
+DEFAULT_TOPIC = topics.TOPIC_RGB
 DEFAULT_DIR = '~/.openclaw/workspace/images'
 
 

@@ -21,6 +21,7 @@
   <exec_depend>forward_command_controller</exec_depend>
   <exec_depend>joint_state_broadcaster</exec_depend>
   <exec_depend>rospider_sim_description</exec_depend>
+  <exec_depend>rospider_sim_client</exec_depend>
   <exec_depend>rospider_gazebo</exec_depend>
   <exec_depend>servo_controller</exec_depend>
   <exec_depend>servo_controller_msgs</exec_depend>

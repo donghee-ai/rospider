@@ -23,6 +23,7 @@ from rospider_virtual_hw import servo_map
 from servo_controller_msgs.msg import ServosPosition
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
+from rospider_virtual_hw import topics
 
 TOPIC_COMMAND: Final[str] = '~/chassis_command'
 SERVICE_STATUS: Final[str] = '~/move_status'
@@ -41,8 +42,8 @@ class ClawMoveControl(Node):
 		self.declare_parameter('default_move_seconds', 2.0)
 		self.declare_parameter('default_stop_seconds', 0.5)
 		self.declare_parameter('max_seconds', 20.0)
-		self.declare_parameter('cmd_vel_topic', '/controller/cmd_vel')
-		self.declare_parameter('traveling_topic', '/controller/traveling')
+		self.declare_parameter('cmd_vel_topic', topics.TOPIC_CMD_VEL)
+		self.declare_parameter('traveling_topic', topics.TOPIC_TRAVELING)
 		# 걷기 시작 때 팔 자세 (servo_map.ARM_POSES 이름, '' 이면 안 바꿈)
 		self.declare_parameter('walk_arm_pose', servo_map.WALK_ARM_POSE)
 		self._arm_pose = str(self.get_parameter('walk_arm_pose').value)
@@ -66,7 +67,7 @@ class ClawMoveControl(Node):
 		self._stand_pub = self.create_publisher(
 			Traveling, str(self.get_parameter('traveling_topic').value), 1)
 		self._servo_pub = self.create_publisher(
-			ServosPosition, servo_map.TOPIC_SERVO, 1)
+			ServosPosition, topics.TOPIC_SERVO, 1)
 		self.create_subscription(
 			String, TOPIC_COMMAND, self.command_callback, 10)
 		self.create_service(Trigger, SERVICE_STATUS, self.status_callback)

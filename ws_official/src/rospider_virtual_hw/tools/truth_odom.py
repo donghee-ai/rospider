@@ -14,6 +14,7 @@ import rclpy
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
 from tf2_ros import TransformBroadcaster
+from rospider_virtual_hw import topics
 
 
 def yaw_of(q: object) -> float:
@@ -56,7 +57,7 @@ def main() -> None:
 		t.transform.rotation = out.pose.pose.orientation
 		tf.sendTransform(t)
 
-	node.create_subscription(Odometry, '/sim/ground_truth', on_truth, 50)
+	node.create_subscription(Odometry, topics.TOPIC_GROUND_TRUTH, on_truth, 50)
 	rclpy.spin(node)
 
 

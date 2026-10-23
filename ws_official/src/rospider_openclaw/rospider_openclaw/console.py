@@ -56,15 +56,10 @@ from std_srvs.srv import Trigger
 
 from rospider_navigation import map_check
 from tf2_ros import Buffer, TransformListener
+from rospider_virtual_hw import topics
 
-TOPIC_RGB: Final[str] = '/depth_cam/rgb/image_raw'
 TOPIC_MAP: Final[str] = '/map'
-TOPIC_SCAN: Final[str] = '/scan'
-TOPIC_IMU: Final[str] = '/imu'
-TOPIC_TRUTH: Final[str] = '/sim/ground_truth'
 TOPIC_MISSION: Final[str] = '/rospider/mission/status'
-TOPIC_CMD_VEL: Final[str] = '/controller/cmd_vel'
-TOPIC_TRAVELING: Final[str] = '/controller/traveling'
 SERVICES: Final[dict[str, str]] = {
 	'nav': '/claw_navigation_manager/navigation_status',
 	'move': '/claw_move_control/move_status',
@@ -124,10 +119,11 @@ class Console(Node):
 			durability=DurabilityPolicy.TRANSIENT_LOCAL
 		)
 		for topic, kind, key, qos in (
-			(TOPIC_RGB, Image, 'rgb', 1),
+			(topics.TOPIC_RGB, Image, 'rgb', 1),
 			(TOPIC_MAP, OccupancyGrid, 'map', latched),
-			(TOPIC_SCAN, LaserScan, 'scan', 1), (TOPIC_IMU, Imu, 'imu', 1),
-			(TOPIC_TRUTH, Odometry, 'truth', 1),
+			(topics.TOPIC_SCAN, LaserScan, 'scan', 1),
+			(topics.TOPIC_IMU, Imu, 'imu', 1),
+			(topics.TOPIC_GROUND_TRUTH, Odometry, 'truth', 1),
 			(TOPIC_MISSION, String, 'mission', latched),
 		):
 			self.create_subscription(
@@ -138,10 +134,11 @@ class Console(Node):
 			key: self.create_client(Trigger, name, callback_group=self._group)
 			for key, name in SERVICES.items()
 		}
-		self._cmd_pub = self.create_publisher(Twist, TOPIC_CMD_VEL, 1)
-		self._stand_pub = self.create_publisher(Traveling, TOPIC_TRAVELING, 1)
+		self._cmd_pub = self.create_publisher(Twist, topics.TOPIC_CMD_VEL, 1)
+		self._stand_pub = self.create_publisher(
+			Traveling, topics.TOPIC_TRAVELING, 1)
 		self._servo_pub = self.create_publisher(
-			ServosPosition, servo_map.TOPIC_SERVO, 1)
+			ServosPosition, topics.TOPIC_SERVO, 1)
 		self._pose1 = self.create_client(
 			SetPose1, SERVICE_POSE1, callback_group=self._group)
 		self.declare_parameter(

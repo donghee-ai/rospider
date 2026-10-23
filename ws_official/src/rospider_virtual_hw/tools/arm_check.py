@@ -16,6 +16,7 @@ import tf2_ros
 from arm_kinematics_msgs.srv import GetRobotPose
 from sensor_msgs.msg import JointState
 from servo_controller_msgs.msg import ServoPosition, ServosPosition
+from rospider_virtual_hw import topics
 
 POSES = (  # 펄스 (ID 19~23) — 공식 init_pose.yaml 팔 자세에서 조금씩
 	{19: 500, 20: 650, 21: 40, 22: 215, 23: 500},
@@ -29,7 +30,7 @@ def main() -> None:
 	"""자세마다 공식 FK와 시뮬 TF를 모은 뒤 변위를 비교한다."""
 	rclpy.init()
 	node = rclpy.create_node('arm_check')
-	pub = node.create_publisher(ServosPosition, '/servo_controller', 10)
+	pub = node.create_publisher(ServosPosition, topics.TOPIC_SERVO, 10)
 	fk = node.create_client(GetRobotPose, '/arm_kinematics/get_current_pose')
 	buffer = tf2_ros.Buffer()
 	tf2_ros.TransformListener(buffer, node)

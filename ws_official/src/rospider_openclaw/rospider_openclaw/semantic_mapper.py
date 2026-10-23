@@ -29,6 +29,7 @@ from tf2_ros import Buffer, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
 from speech import _backend
+from rospider_virtual_hw import topics
 
 PATCH_HALF: Final[int] = 4  # 깊이는 중심 ±4 화소 중앙값
 
@@ -38,7 +39,7 @@ class SemanticMapper(Node):
 
 	def __init__(self) -> None:
 		super().__init__('semantic_mapper')
-		self.declare_parameter('rgb_topic', '/depth_cam/rgb/image_raw')
+		self.declare_parameter('rgb_topic', topics.TOPIC_RGB)
 		self.declare_parameter('depth_topic', '/depth_cam/depth/image_raw')
 		self.declare_parameter(
 			'camera_info_topic', '/depth_cam/depth/camera_info')

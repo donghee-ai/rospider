@@ -29,6 +29,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import CameraInfo, Image
+from rospider_virtual_hw import topics
 
 DEPTH_MIN_MM: Final[int] = 150
 DEPTH_MAX_MM: Final[int] = 4000
@@ -62,7 +63,7 @@ class AuroraSim(Node):
 		super().__init__('aurora930_node', namespace='aurora')
 		self._frames: dict = {}
 		qos = qos_profile_sensor_data
-		self._rgb = self.create_publisher(Image, '/depth_cam/rgb/image_raw', 10)
+		self._rgb = self.create_publisher(Image, topics.TOPIC_RGB, 10)
 		self._rgb_info = self.create_publisher(
 			CameraInfo, '/depth_cam/rgb/camera_info', 10
 		)

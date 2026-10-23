@@ -24,6 +24,7 @@ from rospider_virtual_hw import servo_map
 from servo_controller_msgs.msg import ServosPosition
 from std_msgs.msg import Bool
 from std_srvs.srv import Trigger
+from rospider_virtual_hw import topics
 
 TOPIC_REACH_GOAL: Final[str] = 'navigation_controller/reach_goal'
 SERVICE_NAV_SET_POSE: Final[str] = 'navigation_controller/set_pose'
@@ -69,7 +70,7 @@ class ClawNavigationManager(Node):
 		self._nav_client = self.create_client(
 			SetPose2D, SERVICE_NAV_SET_POSE, callback_group=group)
 		self._servo_pub = self.create_publisher(
-			ServosPosition, servo_map.TOPIC_SERVO, 1)
+			ServosPosition, topics.TOPIC_SERVO, 1)
 		self.create_service(SetString, '~/set_pose', self.set_pose_callback)
 		self.create_service(
 			Trigger, '~/navigation_status', self.status_callback)

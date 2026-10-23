@@ -20,8 +20,8 @@ import numpy as np
 import rclpy
 import yaml
 from sensor_msgs.msg import Image
+from rospider_virtual_hw import topics
 
-TOPIC: Final[str] = '/depth_cam/rgb/image_raw'
 CAMERA: Final[str] = 'Stereo'  # 공식 코드가 깊이 카메라(aurora)일 때 쓰는 키
 MIN_PIXELS: Final[int] = 30
 
@@ -48,7 +48,8 @@ def main() -> None:
 	rclpy.init()
 	node = rclpy.create_node('lab_measure')
 	got: dict = {}
-	node.create_subscription(Image, TOPIC, lambda m: got.setdefault('m', m), 1)
+	node.create_subscription(
+		Image, topics.TOPIC_RGB, lambda m: got.setdefault('m', m), 1)
 	while 'm' not in got:
 		rclpy.spin_once(node, timeout_sec=0.1)
 	msg = got['m']

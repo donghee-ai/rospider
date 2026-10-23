@@ -130,7 +130,7 @@ AGENTS.md              ← 지금 여기
 2. 새 문서를 만들면 **해당 폴더 README의 목록 표에 행을 추가한다**
 3. `related`는 **한 방향**만 적는다 — 새 문서·고친 문서에서 근거가 된 문서 쪽으로. 상대 문서는 고치지 않는다
    - 숫자·경로 같은 사실은 한 곳에만 둔다 (코드·yaml, 또는 문서 하나). 다른 문서는 값을 다시 적지 말고 위치를 가리킨다. 실험 기록(`실험-*`)은 그날 잰 값이라 예외
-   - 여러 노드가 쓰는 값은 공용 설정 한 곳에서 읽는다. 노드마다 상수로 다시 적지 않는다
+   - 여러 노드가 쓰는 값은 공용 설정 한 곳에서 읽는다. 노드마다 상수로 다시 적지 않는다 (공식 토픽 이름은 `ws_official/src/rospider_virtual_hw/rospider_virtual_hw/topics.py`, 시뮬 토픽은 `ws/src/rospider_sim_client/rospider_sim_client/contract.py`, 팔 자세는 `servo_map.py`)
 4. **`id`는 절대 바꾸지 않는다.** 파일을 옮겨도 유지
 5. 기능이 추가·제거되면 [CHANGELOG.md](CHANGELOG.md)의 `[Unreleased]`에 한 줄
 6. 설계 판단이면 `결정기록/`에 ADR

@@ -23,12 +23,8 @@ from sensor_msgs.msg import Image, Imu, LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformListener
+from rospider_virtual_hw import topics
 
-TOPIC_SCAN: Final[str] = '/scan'
-TOPIC_IMU: Final[str] = '/imu'
-TOPIC_RGB: Final[str] = '/depth_cam/rgb/image_raw'
-TOPIC_CHASSIS: Final[str] = '/claw_move_control/chassis_command'
-TOPIC_TRAVELING: Final[str] = '/controller/traveling'
 SERVICE_MOVE_STATUS: Final[str] = '/claw_move_control/move_status'
 SERVICE_NAV_SET: Final[str] = '/claw_navigation_manager/set_pose'
 SERVICE_NAV_STATUS: Final[str] = '/claw_navigation_manager/navigation_status'
@@ -53,14 +49,18 @@ class MissionContext:
 		self._imu: Imu | None = None
 		self._rgb: Image | None = None
 		node.create_subscription(
-			LaserScan, TOPIC_SCAN, self._scan_callback, 1,
+			LaserScan, topics.TOPIC_SCAN, self._scan_callback, 1,
 			callback_group=self._group)
 		node.create_subscription(
-			Imu, TOPIC_IMU, self._imu_callback, 1, callback_group=self._group)
+			Imu, topics.TOPIC_IMU, self._imu_callback, 1,
+			callback_group=self._group)
 		node.create_subscription(
-			Image, TOPIC_RGB, self._rgb_callback, 1, callback_group=self._group)
-		self._chassis_pub = node.create_publisher(String, TOPIC_CHASSIS, 1)
-		self._stand_pub = node.create_publisher(Traveling, TOPIC_TRAVELING, 1)
+			Image, topics.TOPIC_RGB, self._rgb_callback, 1,
+			callback_group=self._group)
+		self._chassis_pub = node.create_publisher(
+			String, topics.TOPIC_CHASSIS_COMMAND, 1)
+		self._stand_pub = node.create_publisher(
+			Traveling, topics.TOPIC_TRAVELING, 1)
 		self._tf_buffer = Buffer()
 		self._tf = TransformListener(self._tf_buffer, node)
 		self._clients: dict[str, Any] = {}

@@ -94,8 +94,6 @@ def rad_to_pulse(servo: Servo, angle: float) -> int:
 	return int(round(min(max(pulse, 0), TICKS)))
 
 
-TOPIC_SERVO: Final[str] = '/servo_controller'  # 공식 서보 위치 명령 (ServosPosition)
-
 # 공식 팔 자세 (서보 ID → 펄스). 출처: peripherals/joystick_control.py start_callback.
 # 카메라는 link4(손목)에 있어 팔 자세가 곧 시선 — 피치는 시뮬 TF base_footprint→depth_cam_link
 # 실측 (2026-10-23, 메모 19 5절)

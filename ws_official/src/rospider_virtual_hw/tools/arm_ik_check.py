@@ -17,6 +17,7 @@ import tf2_ros
 from arm_kinematics_msgs.srv import SetRobotPose
 from rclpy.node import Node
 from servo_controller_msgs.msg import ServoPosition, ServosPosition
+from rospider_virtual_hw import topics
 
 # 목표 (x 앞, y 왼쪽, z 위; m) — 공식 예제(kinematics_control.py)의
 # 0.15 앞, 0.18 높이 근처
@@ -36,7 +37,7 @@ class ArmIkCheck(Node):
 		self._ik = self.create_client(
 			SetRobotPose, '/arm_kinematics/set_pose_target')
 		self._servo_pub = self.create_publisher(
-			ServosPosition, '/servo_controller', 1)
+			ServosPosition, topics.TOPIC_SERVO, 1)
 		self._tf_buffer = tf2_ros.Buffer()
 		self._tf = tf2_ros.TransformListener(self._tf_buffer, self)
 

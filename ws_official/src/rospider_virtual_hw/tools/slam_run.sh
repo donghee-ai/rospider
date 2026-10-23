@@ -6,6 +6,6 @@ source /home/dev/ws/install/setup.bash
 source /home/dev/ws_official/install/setup.bash
 OUT="${1:-/tmp/official_tb3}"
 nohup ros2 launch slam slam_base.launch.py use_sim_time:=false enable_save:=false > /tmp/slam.log 2>&1 &
-nohup python3 /home/dev/ws_official/src/rospider_virtual_hw/tools/cmd_relay.py > /tmp/relay.log 2>&1 &
+nohup ros2 run rospider_sim_overlay cmd_vel_relay --ros-args -r __node:=cmd_relay_tool > /tmp/relay.log 2>&1 &
 sleep 8
 ros2 run rospider_navigation route_drive tb3_house --save "$OUT"

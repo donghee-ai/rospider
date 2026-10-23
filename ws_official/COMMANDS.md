@@ -191,7 +191,7 @@ $T/stack.sh robot official_ekf:=false     # (이미 robot을 띄웠으면 stop-r
 $T/stack.sh overlay odom:=leg slam:=cartographer
 
 # 돌아다니기: 키보드(3절) 또는 정해 둔 길 (집 월드, 시뮬 정답으로 운전)
-python3 $T/cmd_relay.py &                 # 예전 도구의 /cmd_vel → /controller/cmd_vel
+ros2 run rospider_sim_overlay cmd_vel_relay &   # 예전 도구의 /cmd_vel → /controller/cmd_vel
 ros2 run rospider_navigation route_drive tb3_house
 
 # 저장

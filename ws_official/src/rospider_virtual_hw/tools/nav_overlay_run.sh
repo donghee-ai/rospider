@@ -8,7 +8,7 @@ MAP=/home/dev/ws/install/rospider_navigation/share/rospider_navigation/maps/tb3_
 PARAMS=/home/dev/ws/install/rospider_navigation/share/rospider_navigation/config/nav2_legged.yaml
 $T/stack.sh stop-overlay >/dev/null 2>&1
 $T/stack.sh stop-robot >/dev/null 2>&1
-pkill -f "[o]verlay.launch"; pkill -f "[c]artographer"; pkill -f "[o]dom_publisher"; pkill -f "[c]md_relay"
+pkill -f "[o]verlay.launch"; pkill -f "[c]artographer"; pkill -f "[o]dom_publisher"; pkill -f "[c]md_vel_relay"
 python3 $T/reset_pose.py -1.0 0.45 0 >/dev/null
 $T/stack.sh robot official_ekf:=false; sleep 40
 nohup ros2 launch rospider_sim_overlay overlay.launch.py odom:=cmd > /tmp/overlay.log 2>&1 &
