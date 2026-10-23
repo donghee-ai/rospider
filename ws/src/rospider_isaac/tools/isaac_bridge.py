@@ -307,6 +307,10 @@ def main(argv: list[str] | None = None) -> int:
 	)
 	parser.add_argument('--selftest', action='store_true')
 	parser.add_argument(
+		'--official', action='store_true',
+		help='공식 뼈대 스택용: 라이다·IMU를 /sim/scan·/sim/imu로 낸다 (가상 보드·LD19 대역이 받는 이름)'
+	)
+	parser.add_argument(
 		'--no-sensors', action='store_true', help='IMU·라이다·카메라를 달지 않는다'
 	)
 	parser.add_argument(
@@ -805,8 +809,12 @@ def main(argv: list[str] | None = None) -> int:
 	node.create_subscription(String, TOPIC_GRASP, grasp_callback, 10)
 	clock_pub = node.create_publisher(Clock, TOPIC_CLOCK, 10)
 	joint_pub = node.create_publisher(JointState, TOPIC_JOINT_STATES, 10)
-	imu_pub = node.create_publisher(Imu, TOPIC_IMU, 10)
-	scan_pub = node.create_publisher(LaserScan, TOPIC_SCAN, 10)
+	imu_pub = node.create_publisher(
+		Imu, '/sim/imu' if args.official else TOPIC_IMU, 10
+	)
+	scan_pub = node.create_publisher(
+		LaserScan, '/sim/scan' if args.official else TOPIC_SCAN, 10
+	)
 	rgb_pub = node.create_publisher(Image, TOPIC_RGB, 10)
 	info_pub = node.create_publisher(CameraInfo, TOPIC_CAMERA_INFO, 10)
 	depth_pub = node.create_publisher(Image, TOPIC_DEPTH, 10)
@@ -940,6 +948,8 @@ def main(argv: list[str] | None = None) -> int:
 			)]
 			for name, (handle, _) in objects.items():
 				transforms.append(transform_of(name, *handle.get_world_pose()))
+			for t in transforms:  # 시뮬 시각을 싣는다 — 참값 stamp의 근거 (10-18)
+				t.header.stamp = stamp
 			poses_pub.publish(TFMessage(transforms=transforms))
 
 	print(f'{TOPIC_JOINT_COMMANDS} 대기 중. isaac_control.launch.py를 띄울 것',

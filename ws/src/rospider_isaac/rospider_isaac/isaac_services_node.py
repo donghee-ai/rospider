@@ -79,7 +79,14 @@ class IsaacServicesNode(Node):
 
 	def pose_info_callback(self, msg: TFMessage) -> None:
 		"""Isaac 모델 자세 묶음 → 계약 토픽 둘."""
+		# 브리지가 실은 시뮬 시각을 쓴다. 노드 시계(/clock 구독)는 수신이 몰려
+		# 참값 stamp가 1 s 단위로 뭉쳤다(실험-0026 10-18). 없으면 예전처럼 노드 시계
 		stamp = self.get_clock().now().to_msg()
+		if msg.transforms and (
+			msg.transforms[0].header.stamp.sec
+			or msg.transforms[0].header.stamp.nanosec
+		):
+			stamp = msg.transforms[0].header.stamp
 		truth, poses = pose_info_to_contract(msg, self._robot, stamp)
 		if truth is not None:
 			self._truth_pub.publish(truth)

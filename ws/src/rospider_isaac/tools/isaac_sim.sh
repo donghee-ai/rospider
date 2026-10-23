@@ -7,7 +7,7 @@
 #   ./ws/src/rospider_isaac/tools/isaac_sim.sh stop
 #
 #   WORLD=room (기본, share/rospider_gazebo/worlds/rospider_<WORLD>.sdf 상자들), HEADLESS=1 (창 없이),
-#   SPAWN="x y yaw" (스폰 자리, 기본 "0 0 0")
+#   SPAWN="x y yaw" (스폰 자리, 기본 "0 0 0"), BRIDGE_ARGS="--official" (공식 뼈대 스택용 토픽 이름), ROS_DOMAIN_ID=17 (공식 컨테이너와 같이)
 #
 # Gazebo 때와 ROS 쪽이 같고 시뮬레이터만 바뀐다:
 #
@@ -69,7 +69,7 @@ case "${1:-start}" in
         -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" -e ROS_DISTRO=humble \
         -e LD_LIBRARY_PATH="$ISAAC_ROS/lib" \
         -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v "$WS:/home/dev/ws" \
-        rospider-isaac:humble -c "/opt/isaac-venv/bin/python $BRIDGE $USD --world $WORLD_SDF --spawn ${SPAWN:-0 0 0} $HEADLESS_ARG" >/dev/null
+        rospider-isaac:humble -c "/opt/isaac-venv/bin/python $BRIDGE $USD --world $WORLD_SDF --spawn ${SPAWN:-0 0 0} $HEADLESS_ARG ${BRIDGE_ARGS:-}" >/dev/null
       echo "Isaac Sim 시작. 뜨는 데 몇 분 걸린다"
     fi
 
