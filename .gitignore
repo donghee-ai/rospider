@@ -86,3 +86,9 @@ dist/
 
 # 공식 뼈대 스택에 소스로 빌드하는 외부 패키지 (m-explore-ros2 등) — 커밋 안 함, 받는 법은 ws_official/README.md
 ws_official/src/external/
+
+# 보고 첨부 영상 — 크기 때문에 올리지 않는다 (원본은 ws_official/compare/scenes/)
+reports/**/*.mp4
+
+# 보고 PDF의 중간 산출물
+reports/**/보고.html
