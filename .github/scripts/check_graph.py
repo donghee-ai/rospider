@@ -26,6 +26,11 @@ SKIP_DIRS: Final[set[str]] = {
 	'dist',  # 팀 공유용 배포판 사본 (tools/make_release.sh) — 같은 id의 복사본이라 그래프 밖
 	'tools/release',  # 배포판에 들어가는 README·스크립트 — 배포판 안에서만 읽힌다
 	'reports',  # 보고 원고 (노션용) — 그래프 밖
+	'ws_official/src/external',  # 소스로 빌드하는 외부 패키지 (gitignore)
+	# OpenClaw SKILL.md — 그 도구의 front matter 형식
+	'ws_official/src/rospider_openclaw/skills',
+	# OpenClaw 에이전트 규칙 (AGENTS.md)
+	'ws_official/src/rospider_openclaw/workspace',
 }
 REQUIRED: Final[list[str]] = ['id', 'title', 'type', 'status', 'updated']
 TYPES: Final[set[str]] = {

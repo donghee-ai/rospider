@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """판 하나의 그림: 정답 벽 윤곽 + 완성 지도 + 참값·오도메트리 궤적 + 길찾기 목표 + 로봇 자리 (실험-0025).
 
-    python3 run_plot.py <판 접두어> --world <SDF> --start x y yaw [--title …] [--out …png]
+    python3 run_plot.py <판 접두어> --world <SDF> --start x y yaw \\
+        [--title …] [--out …png]
 
 읽는 것 (있는 것만): ``<접두어>.odom.csv``(odom_log.py — 첫 자세 기준 상대 좌표),
 ``<접두어>.yaml``(저장한 지도), ``<접두어>.log``(nav_check PASS/FAIL 줄).
-지도는 ``--start``(지도를 시작한 월드 자세)로 월드 틀에 놓는다 (map_check와 같은 규칙). 궤적은 CSV 머리의 ``# origin_true``(기록 시작 때의 절대 자세)로, 없으면 ``--start``로 놓는다.
+지도는 ``--start``(지도를 시작한 월드 자세)로 월드 틀에 놓는다 (map_check와 같은
+규칙). 궤적은 CSV 머리의 ``# origin_true``(기록 시작 때의 절대 자세)로, 없으면
+``--start``로 놓는다.
 로봇은 참값 궤적 위에 60초마다 육각 몸(반지름 0.18 m)과 앞 방향으로 그린다. 컨테이너에 한글 글꼴이 없어 글자는 영문.
 """
 import argparse
@@ -21,7 +24,10 @@ from rospider_navigation import map_check
 
 BODY_RADIUS = 0.18
 MARK_EVERY_S = 60
-ASCII = (('정밀도', 'P'), ('재현율', 'R'), ('통과', 'pass'), ('오차', 'err'), ('분', 'min'))
+ASCII = (
+	('정밀도', 'P'), ('재현율', 'R'), ('통과', 'pass'), ('오차', 'err'),
+	('분', 'min')
+)
 
 
 def ascii_title(text: str) -> str:
@@ -32,7 +38,8 @@ def ascii_title(text: str) -> str:
 
 
 def load_csv(path: Path) -> tuple[np.ndarray, tuple | None] | None:
-	"""odom_log.py CSV → (행렬 (t, ox, oy, oyaw_deg, tx, ty, tyaw_deg, …), 참값 절대 원점 x y yaw 또는 None)."""
+	"""odom_log.py CSV → (행렬 (t, ox, oy, oyaw_deg, tx, ty, tyaw_deg, …),
+	참값 절대 원점 x y yaw 또는 None)."""
 	if not path.exists():
 		return None
 	origin = None
@@ -52,7 +59,8 @@ def load_goals(path: Path) -> list[tuple[bool, float, float, float]]:
 	)
 	return [
 		(m[1] == 'PASS', float(m[2]), float(m[3]), float(m[4]))
-		for m in (pattern.search(line) for line in path.read_text().splitlines())
+		for m in (pattern.search(line)
+			for line in path.read_text().splitlines())
 		if m
 	]
 
@@ -91,7 +99,10 @@ def fit_yaw(
 def _point_segment(px: float, py: float, a: np.ndarray, b: np.ndarray) -> float:
 	"""점과 선분 사이 거리."""
 	ab = b - a
-	t = np.clip(((px - a[0]) * ab[0] + (py - a[1]) * ab[1]) / max(float(ab @ ab), 1e-9), 0.0, 1.0)
+	t = np.clip(
+		((px - a[0]) * ab[0] + (py - a[1]) * ab[1]) / max(float(ab @ ab), 1e-9),
+		0.0, 1.0
+	)
 	return float(math.hypot(px - (a[0] + t * ab[0]), py - (a[1] + t * ab[1])))
 
 
@@ -113,7 +124,8 @@ def main() -> int:
 	parser.add_argument('--start', nargs=3, type=float, required=True)
 	parser.add_argument('--title', default='')
 	parser.add_argument('--out', default='')
-	parser.add_argument('--route', default='', help='옛 CSV(원점 없음)의 방향을 맞출 길 yaml')
+	parser.add_argument(
+		'--route', default='', help='옛 CSV(원점 없음)의 방향을 맞출 길 yaml')
 	args = parser.parse_args()
 	prefix = Path(args.prefix)
 	start = tuple(args.start)
@@ -128,7 +140,8 @@ def main() -> int:
 		mx, my = map_check.occupied(str(map_yaml))
 		if len(mx):
 			w = map_check.to_world(mx, my, start)
-			ax.scatter(w[:, 0], w[:, 1], s=1.5, color='#111', label='map (occupied)')
+			ax.scatter(w[:, 0], w[:, 1], s=1.5, color='#111',
+				label='map (occupied)')
 
 	loaded = load_csv(Path(str(prefix) + '.odom.csv'))
 	if loaded is not None:
@@ -138,17 +151,21 @@ def main() -> int:
 		# 기록 시작 때 로봇이 첫 경유점 쪽으로 이미 돌고 있어 첫 자세 방향이 0°가 아니었다
 		path_start = origin or start
 		if origin is None and args.route:
-			path_start = fit_yaw(data[:, 4], data[:, 5], start, load_route(Path(args.route)))
+			path_start = fit_yaw(
+				data[:, 4], data[:, 5], start, load_route(Path(args.route)))
 		truth = map_check.to_world(data[:, 4], data[:, 5], path_start)
 		odom = map_check.to_world(data[:, 1], data[:, 2], path_start)
-		ax.plot(truth[:, 0], truth[:, 1], color='#1aa876', lw=1.8, label='true path')
-		ax.plot(odom[:, 0], odom[:, 1], color='#e8632a', lw=1.2, ls='--', label='odom path')
+		ax.plot(truth[:, 0], truth[:, 1], color='#1aa876', lw=1.8,
+			label='true path')
+		ax.plot(odom[:, 0], odom[:, 1], color='#e8632a', lw=1.2, ls='--',
+			label='odom path')
 		for i in range(0, len(data), MARK_EVERY_S):
 			yaw = math.radians(data[i, 6]) + path_start[2]
 			draw_robot(ax, truth[i, 0], truth[i, 1], yaw, '#1aa876')
 		yaw = math.radians(data[-1, 6]) + path_start[2]
 		draw_robot(ax, truth[-1, 0], truth[-1, 1], yaw, '#0b5c3f', alpha=0.8)
-		ax.plot(truth[0, 0], truth[0, 1], 'o', color='#1aa876', ms=8, label='start')
+		ax.plot(truth[0, 0], truth[0, 1], 'o', color='#1aa876', ms=8,
+			label='start')
 
 	for ok, gx, gy, err in load_goals(prefix.with_suffix('.log')):
 		ax.plot(gx, gy, '*', ms=16, color='#1aa876' if ok else '#d33',

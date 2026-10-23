@@ -35,7 +35,8 @@ def tracked_python_files() -> list[pathlib.Path]:
 	쉽게 쓰기로 했다 — 탭·80자는 지킨다.
 	"""
 	out = subprocess.run(
-		['git', 'ls-files', '*.py', ':!physical_class'],
+		['git', '-c', 'core.quotepath=off', 'ls-files', '*.py',
+			':!physical_class'],
 		cwd=ROOT,
 		capture_output=True,
 		text=True,
