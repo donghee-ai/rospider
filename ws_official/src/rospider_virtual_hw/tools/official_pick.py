@@ -12,6 +12,8 @@
 	                                         # 카메라(block_finder)로 찾은 자리를 집는다
 	python3 official_pick.py --walk 0.6 0 0.05 20  # 블록을 0.6 m 앞(+비낌)에 두고 멀리서
 	                                         # 찾아 돌고 걸어간(공식 보행·/odom) 뒤 찾아 집기
+	python3 official_pick.py --stack 3       # 블록 3개를 차례로 찾아 걸어가 집고, 탑 자리
+	                                         # (빨간 네모, 참값)로 걸어가 한 기둥으로 쌓기
 
 공식 IK 틀: 원점은 base_link 기준 (+0.067, +0.004, −0.066) — joint1 축 아래, joint2에서
 0.192 m 아래, 서 있을 때 바닥 위 약 5 cm (arm_check.py로 추정, 10-24). 피치 90° = 손끝이
@@ -77,6 +79,18 @@ TURN_SKIP: Final[float] = math.radians(5.0)  # 이보다 작으면 안 돌고 IK
 NEAR_X_TOL: Final[float] = 0.025
 NEAR_Y_TOL: Final[float] = 0.025
 OTHER_BLOCKS_AWAY: Final[tuple[float, float]] = (3.0, 3.0)  # 시험 때 나머지 블록 치울 곳
+# 쌓기 시험: 블록 자리(로봇 시작 자세 기준 앞, 옆, 회전°)와 탑 네모 자리. 한 기둥으로 쌓는다
+# (옆에 붙여 놓으려면 예전처럼 틈을 두고 미는 단계가 필요 — 다음)
+STACK_BLOCKS: Final[tuple[tuple[float, float, float], ...]] = (
+	(0.55, 0.25, 20.0), (0.6, -0.2, -35.0), (0.75, 0.05, 70.0))
+STACK_SQUARE: Final[tuple[float, float, float]] = (0.45, 0.55, 0.0)
+SQUARE_MODEL: Final[str] = 'stack_square'
+# 목표(블록·탑) 앞 이 거리에서 방향·옆을 맞춘 뒤 곧게 들어간다 — 가까이서 돌거나 옆걸음하면
+# 다리가 블록·탑을 찬다 (10-24: 탑 옆 12 cm 옆걸음에 1층 블록이 8 cm 밀려남)
+LEAD_IN: Final[float] = 0.45
+LEAD_Y_TOL: Final[float] = 0.02
+LAYER_MM: Final[float] = 15.0  # 블록 높이
+PLACE_CLEAR_MM: Final[float] = 2.0  # 놓을 때 쥘 때보다 이만큼 위
 RAD_PER_TICK: Final[float] = math.radians(240.0) / 1000  # servo_map과 같다
 # arm_pick_node와 같다: 그리퍼 yaw = joint1 + WRIST_SIGN·joint5
 WRIST_SIGN: Final[float] = -1.0
@@ -108,6 +122,7 @@ class OfficialPick(Node):
 		self.create_subscription(
 			Odometry, '/odom', lambda m: setattr(self, 'odom', m.pose.pose), 10)
 		self.truth: Pose | None = None
+		self.grasp_z = GRASP_MARGIN
 		self.models: dict[str, Pose] = {}
 		self.create_subscription(
 			Odometry, TOPIC_GROUND_TRUTH,
@@ -257,15 +272,15 @@ class OfficialPick(Node):
 			f'{math.degrees(turned):+.1f}°')
 
 	def walk(self, distance: float) -> None:
-		"""앞으로 distance [m] — 보폭 ≤ 40 mm 걸음 수로."""
-		if distance <= WALK_TOL:
+		"""앞(+)·뒤(−)로 distance [m] — 보폭 ≤ 40 mm 걸음 수로 (뒤는 direction 180°)."""
+		if abs(distance) <= WALK_TOL:
 			return
 		x0, y0, _ = self.odom_xy_yaw()
 		per_step = STRIDE_MAX_MM / 1000 * STEP_FORWARD_GAIN
-		count = max(1, math.ceil(distance / per_step))
+		count = max(1, math.ceil(abs(distance) / per_step))
 		stride = max(
-			STRIDE_MIN_MM, distance * 1000 / (STEP_FORWARD_GAIN * count))
-		self.steps(count, stride)
+			STRIDE_MIN_MM, abs(distance) * 1000 / (STEP_FORWARD_GAIN * count))
+		self.steps(count, stride, 0.0, 0.0 if distance > 0 else math.pi)
 		x, y, _ = self.odom_xy_yaw()
 		print(f'  걷기 {distance:.3f} m ({count}걸음 × {stride:.0f} mm) → odom '
 			f'{math.hypot(x - x0, y - y0):.3f} m')
@@ -345,6 +360,128 @@ class OfficialPick(Node):
 				return False
 		return True
 
+	def model_xy_yaw(self, name: str) -> tuple[float, float, float]:
+		"""시뮬 모델 참값 (x, y, yaw)."""
+		p = self.models[name]
+		yaw = euler_from_quaternion([
+			p.orientation.x, p.orientation.y, p.orientation.z,
+			p.orientation.w])[2]
+		return p.position.x, p.position.y, yaw
+
+	def relative(self, wx: float, wy: float, wyaw: float = 0.0) -> tuple:
+		"""월드 점 → base_link (x, y, 상대 yaw) — 로봇 참값으로."""
+		rx, ry, ryaw = self.robot_yaw()
+		c, sn = math.cos(ryaw), math.sin(ryaw)
+		dx, dy = wx - rx, wy - ry
+		rel = (wyaw - ryaw + math.pi / 2) % math.pi - math.pi / 2
+		return c * dx + sn * dy, -sn * dx + c * dy, rel
+
+	def set_model(
+		self, name: str, x: float, y: float, z: float, yaw: float
+	) -> None:
+		"""모델을 월드 자세로 (시뮬 지름길)."""
+		req = SetModelPose.Request()
+		req.name = name
+		req.pose.position.x, req.pose.position.y, req.pose.position.z = x, y, z
+		q = quaternion_from_euler(0.0, 0.0, yaw)
+		(req.pose.orientation.x, req.pose.orientation.y,
+			req.pose.orientation.z, req.pose.orientation.w) = q
+		self.call(self._set_pose, req)
+
+	def approach_point(self, wx: float, wy: float) -> tuple[float, float]:
+		"""월드 점(참값)이 앞 REACH에 오도록: 앞 LEAD_IN 지점까지 가서 방향을 맞추고
+		곧게 들어간다. 도착 뒤 상대 위치를 돌려준다."""
+		for attempt in range(3):
+			bx, by, _ = self.relative(wx, wy)
+			print(f'  목표 점: 앞 {bx:.3f} 옆 {by:.3f}')
+			if abs(by) < LEAD_Y_TOL and abs(bx - LEAD_IN) < 0.06:
+				break
+			self.turn(math.atan2(by, bx))
+			bx, by, _ = self.relative(wx, wy)
+			self.walk(math.hypot(bx, by) - LEAD_IN)
+		bx, by, _ = self.relative(wx, wy)
+		if abs(by) >= LEAD_Y_TOL:
+			self.turn(math.atan2(by, bx))
+			bx, by, _ = self.relative(wx, wy)
+		print(f'  곧게 들어가기: 앞 {bx:.3f} 옆 {by:.3f}')
+		self.walk(bx - REACH)
+		bx, by, _ = self.relative(wx, wy)
+		if abs(bx - REACH) > NEAR_X_TOL:
+			self.walk(bx - REACH)
+			bx, by, _ = self.relative(wx, wy)
+		print(f'  도착: 앞 {bx:.3f} 옆 {by:.3f}')
+		return bx, by
+
+	def pick_found(self, x: float, y: float, yaw: float) -> bool:
+		"""base_link (x, y, yaw)의 바닥 블록을 집어 들고 든 채로 끝난다."""
+		self.servos(((24, OPEN),), 1.0)
+		self.spin(1.2)
+		low = self.lowest(math.hypot(x, y))
+		grasp_z = (low if low is not None else 0.0) + GRASP_MARGIN
+		self.grasp_z = grasp_z
+		self.move(x, y, HOVER_Z, grip_yaw=yaw)
+		self.move(x, y, grasp_z, grip_yaw=yaw)
+		self.servos(((24, CLOSE),), 0.8)
+		self.spin(1.5)
+		return self.move(x, y, HOVER_Z + 0.02, grip_yaw=yaw)
+
+	def place_held(self, x: float, y: float, yaw: float, layer: int) -> bool:
+		"""든 블록을 base_link (x, y, yaw)의 layer층(0부터)에 놓는다."""
+		z = self.grasp_z + (LAYER_MM * layer + PLACE_CLEAR_MM) / 1000
+		self.move(x, y, HOVER_Z + LAYER_MM * layer / 1000, grip_yaw=yaw)
+		self.move(x, y, z, grip_yaw=yaw)
+		self.servos(((24, RELEASE),), 0.8)
+		self.spin(1.2)
+		self.move(x, y, HOVER_Z + LAYER_MM * layer / 1000, grip_yaw=yaw)
+		self.servos(REST, 2.0)
+		self.spin(2.5)
+		return True
+
+	def stack(self, count: int) -> bool:
+		"""블록 count개를 찾아 걸어가 집고, 탑 네모로 걸어가 한 기둥으로 쌓는다."""
+		self.spin(2.0)
+		self.clear_others()
+		rx, ry, ryaw = self.robot_yaw()
+		c, sn = math.cos(ryaw), math.sin(ryaw)
+
+		def world(ahead: float, side: float) -> tuple[float, float]:
+			return rx + ahead * c - side * sn, ry + ahead * sn + side * c
+
+		sx, sy = world(*STACK_SQUARE[:2])
+		self.set_model(
+			SQUARE_MODEL, sx, sy, 0.0, ryaw + math.radians(STACK_SQUARE[2]))
+		names = [f'jenga_{i}' for i in range(count)]
+		for name, (ahead, side, deg) in zip(names, STACK_BLOCKS):
+			bx, by = world(ahead, side)
+			self.set_model(
+				name, bx, by, BLOCK_HALF_HEIGHT, ryaw + math.radians(deg))
+		self.spin(1.5)
+		results = []
+		for layer, name in enumerate(names):
+			print(f'=== {name} → {layer + 1}층')
+			wx, wy, _ = self.model_xy_yaw(name)
+			self.approach_point(wx, wy)  # 참값으로 블록 가까이 (멀리 보기 대신)
+			found = self.find_block()
+			if found is None:
+				print('블록을 못 찾았다')
+				return False
+			if not self.pick_found(*found):
+				return False
+			tx, ty, tyaw = self.model_xy_yaw(SQUARE_MODEL)
+			bx, by = self.approach_point(tx, ty)
+			_, _, rel = self.relative(tx, ty, tyaw)
+			self.place_held(bx, by, rel, layer)
+			px, py, pyaw = self.model_xy_yaw(name)
+			err = math.hypot(px - tx, py - ty)
+			z = self.models[name].position.z
+			dyaw = (math.degrees(pyaw - tyaw) + 45) % 90 - 45
+			results.append((name, err, z, dyaw))
+			print(f'  놓인 자리: 중심에서 {err * 1000:.1f} mm, z {z * 1000:.1f} mm, '
+				f'yaw {dyaw:+.1f}°')
+		print('결과:', [(n, round(e * 1000, 1), round(z * 1000, 1), round(d, 1))
+			for n, e, z, d in results])
+		return True
+
 	def run(
 		self, dx: float, dy: float, dyaw: float, is_assisted: bool,
 		is_found: bool = False, walk_from: float = 0.0,
@@ -406,12 +543,18 @@ def main() -> None:
 	parser.add_argument(
 		'--walk', type=float, default=0.0, metavar='M',
 		help='블록을 M m 앞에 두고 멀리서 찾아 걸어간 뒤 집는다 (--find 포함)')
+	parser.add_argument(
+		'--stack', type=int, default=0, metavar='N',
+		help='블록 N개를 찾아 집어 탑 네모에 한 기둥으로 쌓는다')
 	args = parser.parse_args()
 	dx, dy, dyaw = (args.offset + [0.0, 0.0, 0.0])[:3]
 	rclpy.init()
 	node = OfficialPick()
 	try:
-		node.run(dx, dy, dyaw, args.assist, args.find, args.walk)
+		if args.stack:
+			node.stack(args.stack)
+		else:
+			node.run(dx, dy, dyaw, args.assist, args.find, args.walk)
 	finally:
 		node.destroy_node()
 		rclpy.try_shutdown()
