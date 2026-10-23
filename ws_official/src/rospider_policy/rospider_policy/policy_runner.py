@@ -5,13 +5,15 @@
 (rl/rospider_rl/env_cfg.py ``PolicyCfg``)과 같아야 한다 — 내보낼 때 쓴 ``policy_meta.json``
 (관절 순서·선 자세·배율)을 함께 읽는다.
 
-실물이 재는 것만 관측한다 (ADR-0014): IMU 각속도·중력 방향(``/imu``), 명령(``/cmd_vel``),
+실물이 재는 것만 관측한다 (ADR-0014): IMU 각속도·중력 방향(``/imu`` — imu_link 틀이라
+TF로 base_link 틀로 돌린다, ADR-0009: 공식 IMU는 몸통에 요 −90°로 붙어 있다), 명령(``/cmd_vel``),
 관절 위치(되읽기 또는 마지막 명령 — 버스 서보 되읽기 주기는 미확인), 관절 속도(차분),
 직전 행동, 보행 위상. 50 Hz. 실기체 전 시뮬(공식 스택 가상 보드)에서 같은 노드로 검증한다.
 """
 import json
 import math
 import pathlib
+import time
 from typing import Final
 
 import numpy as np
@@ -111,6 +113,13 @@ class PolicyRunner(Node):
 		self.ang_vel = np.zeros(3)
 		self.gravity_b = GRAVITY.copy()
 		self.cmd = np.zeros(3)
+		# IMU 틀: 'base'면 /imu 값을 몸통 틀로 보고 그대로 쓴다(가상 보드 시뮬에서 평지 정책이
+		# 그렇게 걸었다 — 실험-0028), 'imu'면 TF(base_link←imu_link)로 돌린다. 실기체 /imu 축은
+		# 돌아 보면서 확인할 것 (ADR-0009: 드라이버는 안 돌리고 imu_link로 낸다)
+		self.declare_parameter('imu_frame', 'base')
+		self.imu_in_base = np.eye(3) \
+			if self.get_parameter('imu_frame').value == 'base' \
+			else self._imu_mount_rotation()
 		self.create_subscription(Imu, topics.TOPIC_IMU, self._on_imu, 10)
 		self.create_subscription(
 			Twist, topics.TOPIC_CMD_VEL_STD, self._on_cmd, 10)
@@ -124,13 +133,41 @@ class PolicyRunner(Node):
 			f'{1 / self.dt:.0f} Hz, 관절 공급원 '
 			f'{self.get_parameter("joint_source").value}')
 
+	def _imu_mount_rotation(self) -> np.ndarray:
+		"""imu_link 벡터를 base_link로 돌리는 행렬 — TF(base_link ← imu_link)에서.
+
+		TF가 없으면 파라미터 ``imu_yaw_rad``(기본 −90°, 공식 URDF imu_joint)로.
+		"""
+		import tf2_ros
+
+		self.declare_parameter('imu_yaw_rad', -math.pi / 2)
+		buffer = tf2_ros.Buffer()
+		tf2_ros.TransformListener(buffer, self)
+		deadline = time.monotonic() + 2.0
+		while time.monotonic() < deadline:
+			rclpy.spin_once(self, timeout_sec=0.1)
+			try:
+				t = buffer.lookup_transform(
+					'base_link', 'imu_link', rclpy.time.Time())
+			except Exception:  # noqa: BLE001 — 아직 없음
+				continue
+			q = t.transform.rotation
+			self.get_logger().info('IMU 틀 회전: TF base_link←imu_link')
+			return quaternion_matrix((q.x, q.y, q.z, q.w))
+		yaw = float(self.get_parameter('imu_yaw_rad').value)
+		self.get_logger().warning(
+			f'TF base_link←imu_link 없음 — 파라미터 imu_yaw_rad {yaw:.3f}')
+		return quaternion_matrix(
+			(0.0, 0.0, math.sin(yaw / 2), math.cos(yaw / 2)))
+
 	def _on_imu(self, msg: Imu) -> None:
-		self.ang_vel = np.array([
+		omega_imu = np.array([
 			msg.angular_velocity.x, msg.angular_velocity.y,
 			msg.angular_velocity.z])
+		self.ang_vel = self.imu_in_base @ omega_imu
 		q = msg.orientation
-		self.gravity_b = rotate_inverse(
-			(q.x, q.y, q.z, q.w), GRAVITY)
+		gravity_imu = rotate_inverse((q.x, q.y, q.z, q.w), GRAVITY)
+		self.gravity_b = self.imu_in_base @ gravity_imu
 
 	def _on_cmd(self, msg: Twist) -> None:
 		self.cmd = np.array([msg.linear.x, msg.linear.y, msg.angular.z])
@@ -182,6 +219,16 @@ class PolicyRunner(Node):
 				id=servo.id,
 				position=float(servo_map.rad_to_pulse(servo, float(angle)))))
 		self._servo_pub.publish(msg)
+
+
+def quaternion_matrix(q: tuple) -> np.ndarray:
+	"""쿼터니언 (x, y, z, w) → 3×3 회전 행렬."""
+	x, y, z, w = q
+	return np.array([
+		[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+		[2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+		[2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+	])
 
 
 def rotate_inverse(q: tuple, v: np.ndarray) -> np.ndarray:
