@@ -53,7 +53,7 @@ OpenClaw 본체는 컨테이너에 npm으로 설치돼 있다 (2026.10.3, Node 2
 | 파일 | 무엇 |
 | --- | --- |
 | `semantic_mapper` (노드, [config/semantic_mapper.yaml](config/semantic_mapper.yaml)) | 주기마다(또는 `~/look`) 팔 카메라 RGB를 VLM(`llm.yaml` 뒷단)에 보여 `{room, objects:[{name,cx,cy}]}`를 받고, 그 화소의 깊이(16UC1 mm 중앙값) → 카메라 틀 3D → TF로 지도 틀. 같은 이름이 0.6 m 안이면 합침. 기억 `~/rospider_voice/semantic_map.yaml`, 마커 `/rospider/semantic_markers`, `~/find`(SetString) `~/list` |
-| `console` | ROSpider 콘솔 — 브라우저 세 탭. **대화**(OpenClaw `main` 에이전트, `openclaw agent --json`으로 답과 도구 활동 요약), **지도·조종**(외부 Vizanti를 iframe으로, `?layout=rospider` 미리 배치 + 우리 키보드 조종·지도 세션 단추), **로봇**(팔 카메라·상태·임무 단계·기억). 사용자 경험은 OpenClaw Control UI 문서·REA 모듈 목록에서 옮김: 답마다 도구 활동 줄(아이콘·횟수·상태 칩·펼치기), 막힌 이유를 보여 주는 입력창, 초안 보존, 오류 띠+자세히, 아래를 볼 때만 따라 내려가기, 상태 칩 하나. 포트 18800(+Vizanti 5000, rosbridge 5001). 설계 메모 [19](../../../docs/4-메모/19-콘솔UI설계.md) |
+| `console` | ROSpider 콘솔 — 한 화면: 가운데 팔 카메라·시뮬 추정/참값/오차 표·작은 SLAM 지도(누르면 크게, Vizanti 지도·조종으로 전환)·조종·지도 세션·임무·기억, 오른쪽 사이드바 OpenClaw `main` 대화(`openclaw agent --json`으로 답과 도구 활동 요약). 사용자 경험은 OpenClaw Control UI 문서·REA 모듈 목록에서 옮김(도구 활동 줄·막힌 이유·초안 보존·오류 띠·따라 내려가기·상태 칩 하나). 파일은 넷: `console.py`(ROS 노드) · `console_web.py`(aiohttp 경로) · `console_ops.py`(지도 세션·에이전트 subprocess) · `console_map.py`(지도 그림, 시뮬 전용 채점 `MapScorer` — `world_sdf` 파라미터가 비면 안 만듦). 경로는 파라미터 `tools_dir`·`maps_dir`(기본은 설치 공간에서 찾음). 포트 18800(+Vizanti 5000, rosbridge 5001). 설계 메모 [19](../../../docs/4-메모/19-콘솔UI설계.md) |
 | [launch/explore.launch.py](launch/explore.launch.py), [config/explore.yaml](config/explore.yaml) | 외부 `explore_lite`(프런티어 탐색 → Nav2) + 의미 지도. 먼저 `overlay odom:=leg slam:=cartographer nav:=legged_slam` |
 
 에이전트 규칙은 [workspace/AGENTS.md](workspace/AGENTS.md) (상태 먼저, 0.3 m 안이면 전진 금지, 한 번만 발행, 비상 정지).
