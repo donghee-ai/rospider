@@ -496,12 +496,32 @@ def main() -> int:
 	parser.add_argument(
 		'--far', action='store_true',
 		help='멀리 보기 (coarse_blocks): 작은 덩어리도 블록으로, 크기 검사 없이')
+	parser.add_argument(
+		'--square', type=float, metavar='YAW_DEG',
+		help='블록 대신 빨간 네모(탑 자리)를 찾는다. 예상 방향(월드, °) ±45° 안에서')
 	args = parser.parse_args()
 	rgb, intrinsics, camera = capture(
 		camera_frame=args.camera_frame, base_frame=args.base_frame)
 	if args.save:
 		from PIL import Image as PImage
 		PImage.fromarray(rgb).save(args.save)
+	if args.square is not None:
+		square = square_pose(
+			rgb, intrinsics, camera, math.radians(args.square))
+		if square is None:
+			print('네모를 못 찾았다')
+			return 1
+		line = (f'네모 ({square[0]:.4f}, {square[1]:.4f}) yaw '
+			f'{math.degrees(square[2]):+.1f}°')
+		if args.truth:
+			from rospider_sim_client.sim_client import model_poses
+			tx, ty, _, tyaw = model_poses()['stack_square']
+			dyaw = (math.degrees(square[2] - tyaw) + 45) % 90 - 45
+			line += (f'  | 참값 오차 '
+				f'{math.hypot(tx - square[0], ty - square[1]) * 1000:.1f} mm, '
+				f'{dyaw:+.1f}°')
+		print(line)
+		return 0
 	layers = (args.layer, ) if args.layer else tuple(range(1, MAX_LAYER + 1))
 	if args.far:
 		found = [

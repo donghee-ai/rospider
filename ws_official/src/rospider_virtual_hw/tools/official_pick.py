@@ -96,6 +96,8 @@ RAD_PER_TICK: Final[float] = math.radians(240.0) / 1000  # servo_map과 같다
 WRIST_SIGN: Final[float] = -1.0
 FOUND_LINE: Final[re.Pattern] = re.compile(
 	r'블록 \(([-\d.]+), ([-\d.]+)\) yaw ([-+\d.]+)°')
+SQUARE_LINE: Final[re.Pattern] = re.compile(
+	r'네모 \(([-\d.]+), ([-\d.]+)\) yaw ([-+\d.]+)°')
 BLOCK: Final[str] = 'jenga_0'
 BLOCK_HALF_HEIGHT: Final[float] = 0.0075
 LIFT_OK_M: Final[float] = 0.03
@@ -388,9 +390,27 @@ class OfficialPick(Node):
 			req.pose.orientation.z, req.pose.orientation.w) = q
 		self.call(self._set_pose, req)
 
-	def approach_point(self, wx: float, wy: float) -> tuple[float, float]:
-		"""월드 점(참값)이 앞 REACH에 오도록: 앞 LEAD_IN 지점까지 가서 방향을 맞추고
-		곧게 들어간다. 도착 뒤 상대 위치를 돌려준다."""
+	def find_square(self) -> tuple[float, float, float] | None:
+		"""쉬는 자세에서 block_finder --square로 탑 네모 → base_link (x, y, 상대 yaw)."""
+		self.servos(REST[:5], 1.5)
+		self.spin(3.0)
+		_, _, ryaw = self.robot_yaw()
+		run = subprocess.run(
+			['ros2', 'run', 'rospider_perception', 'block_finder',
+				'--camera-frame', CAMERA_FRAME, '--square',
+				f'{math.degrees(ryaw):.1f}'],
+			capture_output=True, text=True, timeout=60)
+		m = SQUARE_LINE.search(run.stdout)
+		if m is None:
+			print('  카메라로 네모를 못 찾았다')
+			return None
+		found = self.relative(
+			float(m[1]), float(m[2]), math.radians(float(m[3])))
+		print('  카메라로 본 네모 (base_link):', tuple(round(v, 3) for v in found))
+		return found
+
+	def lead_in(self, wx: float, wy: float) -> tuple[float, float]:
+		"""월드 점(참값)이 앞 LEAD_IN에 똑바로 오도록 돌고 걸어간다."""
 		for attempt in range(3):
 			bx, by, _ = self.relative(wx, wy)
 			print(f'  목표 점: 앞 {bx:.3f} 옆 {by:.3f}')
@@ -403,8 +423,17 @@ class OfficialPick(Node):
 		if abs(by) >= LEAD_Y_TOL:
 			self.turn(math.atan2(by, bx))
 			bx, by, _ = self.relative(wx, wy)
-		print(f'  곧게 들어가기: 앞 {bx:.3f} 옆 {by:.3f}')
+		return bx, by
+
+	def straight_in(self, bx: float) -> None:
+		"""앞 bx에 있는 목표가 REACH에 오도록 곧게 걷는다 (한 번 더 보정)."""
+		print(f'  곧게 들어가기: 앞 {bx:.3f}')
 		self.walk(bx - REACH)
+
+	def approach_point(self, wx: float, wy: float) -> tuple[float, float]:
+		"""월드 점(참값)이 앞 REACH에 오도록 (lead_in → straight_in). 도착 뒤 상대 위치."""
+		bx, _ = self.lead_in(wx, wy)
+		self.straight_in(bx)
 		bx, by, _ = self.relative(wx, wy)
 		if abs(bx - REACH) > NEAR_X_TOL:
 			self.walk(bx - REACH)
@@ -468,8 +497,26 @@ class OfficialPick(Node):
 			if not self.pick_found(*found):
 				return False
 			tx, ty, tyaw = self.model_xy_yaw(SQUARE_MODEL)
-			bx, by = self.approach_point(tx, ty)
-			_, _, rel = self.relative(tx, ty, tyaw)
+			self.lead_in(tx, ty)  # 여기까지는 참값
+			# 여기부터 카메라: 0.45 m 앞에서 본 네모로 방향을 맞추고, 곧게 걸은 거리(odom)를
+			# 빼서 놓을 자리를 정한다. 0.19 m까지 다가가면 다리·집게에 가려 네모 중심이 10 cm
+			# 틀린다 (3판) — 가까이서는 다시 보지 않는다
+			square = self.find_square()
+			if square and abs(math.atan2(square[1], square[0])) > TURN_SKIP:
+				self.turn(math.atan2(square[1], square[0]))
+				square = self.find_square() or square
+			if square is None:
+				bx, by, rel = self.relative(tx, ty, tyaw)
+			else:
+				bx, by, rel = square
+			ox, oy, _ = self.odom_xy_yaw()
+			self.straight_in(bx)
+			x, y, _ = self.odom_xy_yaw()
+			bx -= math.hypot(x - ox, y - oy)
+			print(f'  놓을 자리 (base_link): 앞 {bx:.3f} 옆 {by:.3f} yaw {rel:+.2f}')
+			if abs(bx - REACH) > 0.06:
+				print('  집는 점에서 너무 멀다 — 놓기 중단')
+				return False
 			self.place_held(bx, by, rel, layer)
 			px, py, pyaw = self.model_xy_yaw(name)
 			err = math.hypot(px - tx, py - ty)
