@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ROSpider 콘솔</title>
+<!--
+  한 화면: 가운데 = 로봇(카메라 · 시뮬 추정/참값/오차 표 · 작은 SLAM 지도 · 조종 · 지도 세션 · 임무 · 기억),
+  오른쪽 사이드바 = OpenClaw 대화. 작은 지도를 누르면 크게(채점용 지도 또는 Vizanti 지도·조종) 띄운다. (10-23 사용자 지시)
+  대화 쪽 사용자 경험은 OpenClaw Control UI 문서(docs/web/control-ui/chat.md, feature-reference.md)와
+  REA로 뽑은 모듈 목록(chat-session-rail, tool activity rows, question card, capacity meter …)을 보고 옮겼다:
+  - 답마다 '도구 활동 줄': 도구 아이콘·이름·횟수, 상태 칩(완료/실패/알 수 없음), 펼치면 자세히
+  - 입력창은 막힌 이유를 먼저 보여 준다(연결 없음·답 기다리는 중), 초안은 남긴다, Enter 보냄·Shift+Enter 줄바꿈
+  - 오류 띠는 한 줄 설명 + '자세히' 접기
+  - 아래쪽을 보고 있을 때만 새 글을 따라 내려간다(위로 올려 읽는 중이면 안 끌려간다)
+  - 상태 칩은 한 번에 하나, 닫을 수 있다
+-->
+<style>
+:root { --bg:#f6f6f3; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6b66; --line:#dcdcd6;
+	--accent:#1a7f5a; --accent-ink:#ffffff; --warn:#c0392b; --warn-bg:#fdecea; --ok-bg:#e6f4ec; --unk-bg:#f1efe6;
+	--bubble-me:#e3f1ea; --bubble-bot:#f1f1ee; --chip:#ecebe5; --truth:#2a7bd6; --est:#3ca05a; --side:400px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161715; --panel:#1f201d; --ink:#ecece6;
+	--muted:#9a9a93; --line:#33342f; --accent:#3cb37f; --accent-ink:#0f1a14; --warn:#e06b5e; --warn-bg:#3a2320; --ok-bg:#1f3328; --unk-bg:#2f2e28;
+	--bubble-me:#243b30; --bubble-bot:#2a2b27; --chip:#2b2c28; --truth:#6ea8ea; --est:#5fc27a; } }
+:root[data-theme="dark"] { --bg:#161715; --panel:#1f201d; --ink:#ecece6; --muted:#9a9a93; --line:#33342f; --accent:#3cb37f; --accent-ink:#0f1a14;
+	--warn:#e06b5e; --warn-bg:#3a2320; --ok-bg:#1f3328; --unk-bg:#2f2e28; --bubble-me:#243b30; --bubble-bot:#2a2b27; --chip:#2b2c28; --truth:#6ea8ea; --est:#5fc27a; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, "Noto Sans KR", sans-serif; display:flex; flex-direction:column; }
+header { display:flex; align-items:center; gap:10px; padding:8px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+header h1 { font-size:17px; margin:0 8px 0 0; }
+header .sp { flex:1; }
+header a { font:inherit; color:var(--accent); }
+.chip { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; background:var(--chip); font-size:12px; color:var(--muted); }
+.chip .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+.chip.on .dot { background:var(--accent); }
+.chip.bad { background:var(--warn-bg); color:var(--warn); }
+.chip .x { cursor:pointer; margin-left:2px; opacity:.7; }
+button { font:inherit; padding:7px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+button.warn { background:var(--warn); color:#fff; border-color:var(--warn); }
+button.small { padding:3px 9px; font-size:12px; border-radius:999px; }
+button:disabled { opacity:.5; cursor:default; }
+.meta { font-size:12px; color:var(--muted); margin:2px 4px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
+.panel h2 { font-size:13px; margin:0 0 8px; color:var(--muted); font-weight:600; letter-spacing:.02em; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.panel h2 .sp { flex:1; }
+/* ---- 틀: 가운데 로봇 · 오른쪽 대화 ---- */
+#body { flex:1; min-height:0; display:grid; grid-template-columns: minmax(0,1fr) var(--side); }
+main { min-height:0; overflow:auto; padding:12px 16px; display:flex; flex-direction:column; gap:12px; }
+aside { min-height:0; border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; }
+@media (max-width: 1100px) { :root { --side:340px; } }
+@media (max-width: 860px) { #body { grid-template-columns:1fr; grid-template-rows: minmax(0,1fr) 46vh; } aside { border-left:0; border-top:1px solid var(--line); } }
+/* 위 줄: 카메라 | 상태·작은 지도 */
+.top { display:grid; grid-template-columns: minmax(0,1fr) 330px; gap:12px; }
+@media (max-width: 1300px) { .top { grid-template-columns: minmax(0,1fr) 290px; } }
+@media (max-width: 1000px) { .top { grid-template-columns: 1fr; } }
+.col { display:flex; flex-direction:column; gap:12px; min-width:0; }
+img.live { width:100%; height:auto; border-radius:6px; background:#000; display:block; }
+#cam { aspect-ratio: 16 / 10; object-fit:contain; }
+#mapSmall { cursor:zoom-in; background:#e9e9e4; aspect-ratio: 4 / 3; object-fit:contain; }
+.legend { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; color:var(--muted); margin-top:6px; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+td, th { padding:3px 4px; border-bottom:1px solid var(--line); vertical-align:top; text-align:left; }
+th { font-weight:600; font-size:12px; color:var(--muted); }
+td:first-child { color:var(--muted); white-space:nowrap; }
+td.num { font-variant-numeric: tabular-nums; }
+tr.est td:first-child::before { content:''; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--est); margin-right:6px; }
+tr.truth td:first-child::before { content:''; display:inline-block; width:9px; height:9px; border-radius:50%; border:2px solid var(--truth); margin-right:6px; }
+tr.err td { font-weight:600; }
+/* 아래 줄: 조종 | 지도 세션 | 임무 | 기억 */
+.bottom { display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:12px; }
+.pad { text-align:center; }
+.pad button { width:46px; height:40px; margin:2px; font-size:16px; }
+.pad button.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.opts { display:flex; flex-direction:column; gap:6px; }
+.btns { display:flex; flex-wrap:wrap; gap:6px; }
+select { font:inherit; padding:4px 6px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--ink); max-width:100%; min-width:0; flex:1; }
+label.row { display:flex; align-items:center; gap:6px; }
+label.row.meta { white-space:nowrap; flex:0 0 auto; }
+.steps { display:flex; flex-direction:column; gap:4px; }
+.step { display:flex; align-items:center; gap:8px; font-size:13px; padding:4px 6px; border-radius:6px; background:var(--chip); }
+.step .n { color:var(--muted); min-width:22px; }
+.step .t { flex:1; } .step .s { font-size:12px; color:var(--muted); }
+.st { padding:1px 8px; border-radius:999px; font-weight:600; font-size:12px; }
+.st.ok { background:var(--ok-bg); color:var(--accent); } .st.fail { background:var(--warn-bg); color:var(--warn); } .st.unk { background:var(--unk-bg); }
+.st.run { background:var(--ok-bg); color:var(--accent); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity:.45; } }
+/* ---- 큰 지도 덮개 ---- */
+#big { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:20; padding:24px; }
+#big.on { display:flex; }
+#big .box { flex:1; background:var(--panel); border-radius:12px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+#big .bar { display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); }
+#big .bar .sp { flex:1; }
+#big .bar button.on { background:var(--chip); font-weight:600; }
+#big .body { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; background:var(--bg); }
+#mapBig { max-width:100%; max-height:100%; object-fit:contain; display:none; }
+#viz { width:100%; height:100%; border:0; background:#1f2733; display:none; }
+/* ---- 대화 (사이드바) ---- */
+#chat { display:flex; flex-direction:column; height:100%; min-height:0; padding:10px 12px; }
+#chat h2 { font-size:13px; margin:0 0 6px; color:var(--muted); font-weight:600; display:flex; gap:8px; align-items:center; }
+#chat h2 .sp { flex:1; }
+#log { flex:1; overflow:auto; padding:4px 2px; }
+.msg { max-width:92%; margin:8px 0 2px; padding:8px 11px; border-radius:12px; white-space:pre-wrap; word-break:break-word; font-size:14px; }
+.me { background:var(--bubble-me); margin-left:auto; }
+.bot { background:var(--bubble-bot); }
+.activity { max-width:92%; margin:0 0 6px; font-size:12px; color:var(--muted); }
+.activity details { border:1px solid var(--line); border-radius:8px; padding:4px 8px; background:var(--panel); }
+.activity summary { cursor:pointer; display:flex; align-items:center; gap:8px; flex-wrap:wrap; list-style:none; }
+.activity summary::-webkit-details-marker { display:none; }
+.tool { display:inline-flex; align-items:center; gap:4px; padding:1px 8px; border-radius:999px; background:var(--chip); }
+.banner { display:none; margin:6px 0; padding:8px 12px; border-radius:8px; background:var(--warn-bg); color:var(--warn); font-size:13px; }
+.banner.on { display:block; }
+.banner details { margin-top:4px; } .banner pre { white-space:pre-wrap; font-size:12px; margin:4px 0 0; color:var(--ink); }
+#quick { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 6px; }
+#quick button { padding:3px 9px; border-radius:999px; font-size:12px; }
+#composer { display:flex; gap:8px; align-items:flex-end; }
+#composer button { flex:0 0 auto; white-space:nowrap; }
+#text { flex:1 1 0; min-width:0; width:100%; font:inherit; padding:9px 11px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); resize:none; min-height:42px; max-height:140px; }
+#text:disabled { opacity:.6; }
+#why { min-height:16px; }
+#jump { display:none; position:sticky; bottom:6px; margin-left:auto; width:max-content; font-size:12px; padding:4px 10px; border-radius:999px; }
+#jump.on { display:block; }
+</style>
+</head>
+<body>
+<header>
+	<h1>ROSpider 콘솔</h1>
+	<span class="chip" id="conn"><span class="dot"></span><span id="connText">연결 확인 중</span></span>
+	<span class="chip bad" id="event" style="display:none"><span id="eventText"></span><span class="x" title="닫기">✕</span></span>
+	<span class="sp"></span>
+	<button id="openViz">지도·조종 크게</button>
+	<a href="/openclaw" target="_blank" rel="noopener">OpenClaw Control UI</a>
+	<button class="warn" id="stop">멈춤</button>
+</header>
+<div id="body">
+<main>
+	<div class="top">
+		<div class="panel">
+			<h2>팔 카메라 (깊이 카메라 RGB) <span class="sp"></span><span class="meta" id="camMeta">—</span></h2>
+			<img class="live" id="cam" alt="카메라">
+		</div>
+		<div class="col">
+			<div class="panel">
+				<h2>시뮬 추정 · 참값 · 오차</h2>
+				<table id="state"></table>
+				<div class="meta">추정은 SLAM/AMCL(map 틀), 참값은 시뮬 정답을 지도 시작 자세 기준으로 돌린 것. 오차 = 둘의 차이</div>
+			</div>
+			<div class="panel">
+				<h2>SLAM 지도 <span class="sp"></span><button class="small" id="mapZoom">크게</button></h2>
+				<img class="live" id="mapSmall" alt="지도" title="누르면 크게">
+				<div class="legend"><span><i style="background:#1e1e1e"></i>지도</span><span><i style="background:#969696"></i>정답 벽</span><span><i style="background:var(--est)"></i>추정</span><span><i style="border:2px solid var(--truth);width:7px;height:7px"></i>참값</span><span><i style="background:#e6782a"></i>기억한 물건</span></div>
+				<div class="meta" id="score">점수 —</div>
+			</div>
+		</div>
+	</div>
+	<div class="bottom">
+		<div class="panel">
+			<h2>조종 — W A S D / 화살표 (놓으면 공식 멈춤) <span class="sp"></span><label class="row meta"><input type="checkbox" id="keysOn" checked> 키보드</label></h2>
+			<div class="pad">
+				<button data-k="w">▲</button><br>
+				<button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+			</div>
+			<div class="opts">
+				<label class="row">속도
+					<select id="speed">
+						<option value="slow">느림 — traveling 15 mm (≈30 mm/s, 지도용)</option>
+						<option value="0.05">보통 — cmd_vel 0.05 (≈60 mm/s)</option>
+						<option value="0.075" selected>공식 조이스틱 — cmd_vel 0.075 (≈100 mm/s)</option>
+						<option value="0.12">빠름 — cmd_vel 0.12 (공식 상한)</option>
+					</select>
+				</label>
+				<label class="row">회전
+					<select id="turn">
+						<option value="0.218">공식 조이스틱 0.22 rad/s</option>
+						<option value="0.4" selected>0.4 rad/s</option>
+						<option value="0.6">0.6 rad/s (공식 상한)</option>
+					</select>
+				</label>
+				<div class="btns">
+					<button id="postureSlam" title="몸 SLAM_POSE(높이 100 mm) + 팔 접기 — 카메라가 29° 아래(바닥)를 본다">지도 자세 (아래 보기)</button>
+					<button id="postureForward" title="공식 rtabmap 팔 자세 — 카메라가 거의 수평(−4°)으로 앞을 본다">앞 보기 자세</button>
+				</div>
+				<div class="meta" id="driveMsg">—</div>
+				<div class="meta">느릴수록 지도가 좋아진다(실험-0026). 지도 위 조이스틱은 Vizanti 것, 키보드는 우리 것 — 둘 다 /controller/cmd_vel</div>
+			</div>
+		</div>
+		<div class="panel">
+			<h2>지도 세션</h2>
+			<div class="btns">
+				<button id="slamStart" class="primary">지도 시작</button>
+				<button id="slamSave">지도 저장</button>
+				<button id="slamStop">지도 끝</button>
+			</div>
+			<div class="meta" id="slamMsg">덧씌우기 SLAM(다리 오도메트리 + 기본 Cartographer). 시작하면 로봇을 출발점으로 되돌린다</div>
+		</div>
+		<div class="panel"><h2>임무 단계</h2><div id="mission" class="meta">임무 감독이 없다</div></div>
+		<div class="panel"><h2>기억 (의미 지도) <span class="sp"></span><span class="meta">지도의 주황 점</span></h2><div id="memory" class="meta">—</div></div>
+	</div>
+</main>
+<aside>
+	<div id="chat">
+		<h2>OpenClaw 대화 <span class="sp"></span><span class="meta" id="agentMeta">main 에이전트</span></h2>
+		<div id="log"></div>
+		<button id="jump">↓ 최신 글로</button>
+		<div class="banner" id="banner"><span id="bannerText"></span><details><summary>자세히</summary><pre id="bannerDetail"></pre></details></div>
+		<div id="quick">
+			<button data-say="집 둘러보기 시나리오(house_tour)를 시작해. 단계 목록을 짧게 알려 줘.">시나리오 시작</button>
+			<button data-say="다음 단계 진행해. 끝나면 무엇을 했는지 한두 문장으로.">다음 단계</button>
+			<button data-say="지금까지 어디까지 했고 결과가 어땠는지 요약해 줘.">요약</button>
+			<button data-say="앞에 뭐 있어? 한 문장으로.">앞에 뭐 있어?</button>
+			<button data-say="사진 찍어서 뭐가 보이는지 한 문장으로 말해 줘.">사진</button>
+		</div>
+		<div id="composer">
+			<textarea id="text" rows="1" placeholder="한국어로 지시하거나 물어본다 — Enter 보냄, Shift+Enter 줄바꿈"></textarea>
+			<button class="primary" id="send">보내기</button>
+		</div>
+		<div class="meta" id="why"></div>
+	</div>
+</aside>
+</div>
+<div id="big">
+	<div class="box">
+		<div class="bar">
+			<button id="bigMap" class="on">채점용 지도 (추정·참값 1:1)</button>
+			<button id="bigViz">Vizanti 지도·조종 (라이다·조이스틱·목표)</button>
+			<span class="sp"></span>
+			<button id="vizReset" class="small">Vizanti 기본 배치</button>
+			<a id="vizOpen" href="#" target="_blank" rel="noopener"><button class="small">새 창으로</button></a>
+			<button id="bigClose">닫기 ✕</button>
+		</div>
+		<div class="body">
+			<img id="mapBig" alt="지도 크게">
+			<iframe id="viz" title="Vizanti — 지도·라이다·목표 찍기" allow="fullscreen"></iframe>
+		</div>
+	</div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+// ---- 큰 지도 덮개 (채점용 지도 / Vizanti)
+const vizUrl = (reset) => `${location.protocol}//${location.hostname}:5000/?layout=rospider${reset ? '&reset=1' : ''}`;
+$('#vizOpen').href = vizUrl();
+let bigMode = '';
+function openBig(mode) {
+	bigMode = mode; $('#big').classList.add('on');
+	$('#bigMap').classList.toggle('on', mode === 'map'); $('#bigViz').classList.toggle('on', mode === 'viz');
+	$('#mapBig').style.display = mode === 'map' ? '' : 'none'; $('#viz').style.display = mode === 'viz' ? '' : 'none';
+	if (mode === 'viz' && !$('#viz').src) $('#viz').src = vizUrl();
+	if (mode === 'map') $('#mapBig').src = '/api/map.png?t=' + Date.now();
+}
+function closeBig() { bigMode = ''; $('#big').classList.remove('on'); }
+$('#mapSmall').addEventListener('click', () => openBig('map'));
+$('#mapZoom').addEventListener('click', () => openBig('map'));
+$('#openViz').addEventListener('click', () => openBig('viz'));
+$('#bigMap').addEventListener('click', () => openBig('map'));
+$('#bigViz').addEventListener('click', () => openBig('viz'));
+$('#bigClose').addEventListener('click', closeBig);
+$('#big').addEventListener('click', (e) => { if (e.target === $('#big')) closeBig(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bigMode) closeBig(); });
+$('#vizReset').addEventListener('click', () => { $('#viz').src = vizUrl(true); openBig('viz'); });
+
+// ---- 대화
+const log = $('#log');
+const TOOL_ICON = { 'claw-move-control':'🦿', 'claw-navigation-manager':'🧭', 'ros2-cam-subscribe':'📷', 'rospider-sense':'📡', 'rospider-semantic-map':'🗺', 'rospider-mission':'📋', exec:'⌨', bash:'⌨', shell:'⌨', read:'📄', write:'✏', edit:'✏', web_search:'🔎', fetch:'🌐', browser:'🌐' };
+function iconFor(name) { const k = Object.keys(TOOL_ICON).find(k => String(name).toLowerCase().includes(k)); return k ? TOOL_ICON[k] : '🔧'; }
+function nearBottom() { return log.scrollHeight - log.scrollTop - log.clientHeight < 80; }
+function follow(force) { if (force || nearBottom()) { log.scrollTop = log.scrollHeight; $('#jump').classList.remove('on'); } else $('#jump').classList.add('on'); }
+log.addEventListener('scroll', () => { if (nearBottom()) $('#jump').classList.remove('on'); });
+$('#jump').addEventListener('click', () => follow(true));
+function bubble(kind, text) { const d = document.createElement('div'); d.className = 'msg ' + kind; d.textContent = text; log.appendChild(d); return d; }
+function activity(entry) {
+	// Control UI의 '도구 활동 줄': 호출 수·도구 이름(아이콘)·상태 칩, 펼치면 모델·시간·끝난 이유
+	const calls = entry.tool_calls || 0, fails = entry.tool_failures || 0;
+	const status = entry.status === 'ok' && !fails ? ['ok', '완료'] : (fails || entry.status === 'error' || entry.status === 'timeout') ? ['fail', fails ? `실패 ${fails}` : '실패'] : entry.status ? ['unk', '결과 알 수 없음'] : ['unk', '기록 없음'];
+	const tools = (entry.tools || []).map(t => { const name = typeof t === 'string' ? t : (t.name || t.tool || JSON.stringify(t)); const n = (t && t.count) ? ` ×${t.count}` : ''; return `<span class="tool" title="${name}">${iconFor(name)} ${name}${n}</span>`; }).join(' ');
+	const secs = entry.duration_ms ? (entry.duration_ms / 1000).toFixed(1) : (entry.seconds || '—');
+	const d = document.createElement('div'); d.className = 'activity';
+	d.innerHTML = `<details><summary><span class="st ${status[0]}">${status[1]}</span><span>${calls ? `도구 ${calls}회` : '도구 호출 없음'}</span>${tools}<span>· ${secs} s</span></summary>` +
+		`<div class="meta">모델 ${entry.model || '—'} · 끝난 이유 ${entry.finish || '—'}${entry.refusal ? ' · 거절' : ''}${entry.summary ? ' · ' + entry.summary : ''}</div></details>`;
+	log.appendChild(d); return d;
+}
+let busy = false, runRow = null, runTimer = null;
+function setComposer() {
+	const t = $('#text'), reason = !connected ? '연결이 없어 보낼 수 없다 — 콘솔 서버를 확인' : busy ? '답을 기다리는 중 — 초안은 남아 있다' : '';
+	t.disabled = !!reason; $('#send').disabled = !!reason; $('#why').textContent = reason;
+	document.querySelectorAll('#quick button').forEach(b => b.disabled = !!reason);
+}
+function banner(text, detail) { const b = $('#banner'); if (!text) { b.classList.remove('on'); return; } $('#bannerText').textContent = text; $('#bannerDetail').textContent = detail || ''; b.classList.add('on'); }
+async function say(text) {
+	if (busy || !text) return; busy = true; setComposer(); banner('');
+	bubble('me', text); const t0 = Date.now();
+	runRow = document.createElement('div'); runRow.className = 'activity';
+	runRow.innerHTML = `<details open><summary><span class="st run">진행 중</span><span id="elapsed">0 s</span></summary></details>`;
+	log.appendChild(runRow); follow();
+	runTimer = setInterval(() => { const e = runRow.querySelector('#elapsed'); if (e) e.textContent = ((Date.now() - t0) / 1000).toFixed(0) + ' s'; }, 1000);
+	try {
+		const r = await fetch('/api/chat', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({text})});
+		const j = await r.json(); const entry = j.log || {reply: j.reply};
+		runRow.remove(); bubble('bot', entry.reply || '(빈 답)'); activity(entry);
+		if (entry.status && entry.status !== 'ok') banner('에이전트 턴이 정상으로 끝나지 않았다 (' + entry.status + ')', JSON.stringify(entry, null, 1));
+	} catch (e) { runRow.remove(); bubble('bot', '(실패)'); banner('콘솔 서버가 답하지 않았다 — 다시 보내 보고, 계속되면 console_run.sh를 확인', String(e)); }
+	clearInterval(runTimer); busy = false; setComposer(); follow();
+}
+const textEl = $('#text');
+try { textEl.value = localStorage.getItem('console_draft') || ''; } catch (e) {}
+textEl.addEventListener('input', () => { textEl.style.height = 'auto'; textEl.style.height = Math.min(textEl.scrollHeight, 140) + 'px'; try { localStorage.setItem('console_draft', textEl.value); } catch (e) {} });
+function submit() { const t = textEl.value.trim(); if (!t) return; textEl.value = ''; textEl.style.height = 'auto'; try { localStorage.removeItem('console_draft'); } catch (e) {} say(t); }
+textEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
+$('#send').addEventListener('click', submit);
+document.querySelectorAll('#quick button').forEach(b => b.addEventListener('click', () => say(b.dataset.say)));
+$('#stop').addEventListener('click', async () => { try { await fetch('/api/stop', {method:'POST'}); bubble('bot', '(멈춤 명령을 보냈다)'); } catch (e) { banner('멈춤 명령을 못 보냈다', String(e)); } follow(); });
+fetch('/api/chat/log').then(r => r.json()).then(rows => { rows.forEach(x => { bubble('me', x.user); bubble('bot', x.reply); activity(x); }); follow(true); }).catch(() => {});
+
+// ---- 상태(연결 칩·이벤트 칩·표·임무·기억)
+let connected = false, eventClosed = '';
+function event(text) { const el = $('#event'); if (!text || text === eventClosed) { el.style.display = 'none'; return; } $('#eventText').textContent = text; el.style.display = ''; }
+$('#event .x').addEventListener('click', () => { eventClosed = $('#eventText').textContent; event(''); });
+const fmt = (v, d=2) => (v === null || v === undefined) ? '—' : (typeof v === 'number' ? v.toFixed(d) : String(v));
+const deg = (rad) => (rad === null || rad === undefined) ? '—' : (rad * 180 / Math.PI).toFixed(0) + '°';
+function row(k, v, cls) { return `<tr class="${cls || ''}"><td>${k}</td><td class="num">${v}</td></tr>`; }
+function poseRow(label, p, cls) {
+	return `<tr class="${cls}"><td>${label}</td><td class="num">${p ? fmt(p.x) : '—'}</td><td class="num">${p ? fmt(p.y) : '—'}</td><td class="num">${p ? deg(p.yaw) : '—'}</td></tr>`;
+}
+async function refreshState() {
+	try {
+		const s = await (await fetch('/api/state')).json();
+		if (!connected) { connected = true; setComposer(); }
+		$('#conn').classList.add('on'); $('#connText').textContent = '연결됨';
+		event(!s.map && !s.camera ? '로봇 스택이 안 떠 있다 — stack.sh world/robot' : (s.mission && s.mission.state === 'failed') ? '임무 단계가 실패했다' : '');
+		const p = s.pose, t = s.truth_map, e = s.error;
+		$('#state').innerHTML =
+			`<tr><th></th><th>x [m]</th><th>y [m]</th><th>yaw</th></tr>` +
+			poseRow('시뮬 추정 (' + (p ? p.frame : '—') + ')', p, 'est') +
+			poseRow('참값 (지도 틀)', t, 'truth') +
+			(e ? `<tr class="err"><td>오차</td><td class="num" colspan="2">위치 ${fmt(e.dist)} m</td><td class="num">${fmt(e.yaw_deg, 0)}°</td></tr>` : row('오차', s.truth ? '추정이 map 틀이 아니다' : '참값 없음 (시뮬 아님)', 'err')) +
+			row('앞 거리 (라이다 ±15°)', s.front_m === null || s.front_m === undefined ? '—' : fmt(s.front_m) + ' m') +
+			row('몸 기울기', `롤 ${fmt(s.roll_deg,1)}° 피치 ${fmt(s.pitch_deg,1)}°`) +
+			row('길찾기 / 이동', fmt(s.nav) + ' / ' + fmt(s.move)) +
+			row('카메라 / 지도', (s.camera ? '있음' : '없음') + ' / ' + (s.map ? (s.map_age_s > 60 ? `있음 (${Math.round(s.map_age_s / 60)}분 전 것)` : '있음') : '없음'));
+		$('#camMeta').textContent = s.camera ? '/depth_cam/rgb/image_raw' : '영상 없음';
+		const m = s.mission;
+		if (m && m.results) {
+			const head = `${m.title || m.scenario || ''} — ${m.state || ''} (${Math.min(m.step || 0, m.total || 0)}/${m.total || 0})`;
+			const rows = m.results.map(r => `<div class="step"><span class="n">${r.step}</span><span class="t">${r.kind} ${r.name}</span><span class="s">${(r.summary || '').slice(0, 60)}${r.seconds ? ' · ' + Math.round(r.seconds) + ' s' : ''}</span><span class="st ${r.ok ? 'ok' : 'fail'}">${r.ok ? '완료' : '실패'}</span></div>`).join('') +
+				(m.current && (m.current.kind || m.current.name) ? `<div class="step"><span class="n">${m.current.step || ''}</span><span class="t">${m.current.kind || ''} ${m.current.name || ''}</span><span class="st run">진행 중</span></div>`
+					: (m.state === 'paused' ? `<div class="step"><span class="n">${(m.step || 0) + 1}</span><span class="t">다음 단계 앞에서 대기 — 대화의 '다음 단계'로 진행</span><span class="st unk">대기</span></div>` : ''));
+			$('#mission').innerHTML = `<div class="meta">${head}</div><div class="steps">${rows}</div>`;
+		} else if (m) { $('#mission').textContent = JSON.stringify(m).slice(0, 300); }
+		$('#score').textContent = (s.score && s.score.precision !== undefined) ? `정밀도 ${(s.score.precision*100).toFixed(1)} % · 재현율 ${(s.score.recall*100).toFixed(1)} % (10 cm 안, 10 s마다)` : '점수 — (지도 세션 중에만)';
+		const mem = s.memory;
+		$('#memory').textContent = mem && mem.objects && mem.objects.length
+			? mem.objects.map(o => `${o.name} (${fmt(o.x,1)}, ${fmt(o.y,1)}) ×${o.seen || 1}`).join(' · ') : '기억한 물건이 없다';
+	} catch (e) { if (connected) { connected = false; setComposer(); } $('#conn').classList.remove('on'); $('#connText').textContent = '연결 안 됨'; }
+}
+function refreshImages() {
+	if (document.hidden) return;
+	$('#cam').src = '/api/camera.jpg?t=' + Date.now();
+	$('#mapSmall').src = '/api/map.png?t=' + Date.now();
+	if (bigMode === 'map') $('#mapBig').src = '/api/map.png?t=' + Date.now();
+}
+// ---- 조종: 눌린 키 집합 → /api/drive (놓으면 0,0 → 공식 멈춤)
+const keys = new Set();
+const KEYMAP = { w:'w', a:'a', s:'s', d:'d', ArrowUp:'w', ArrowLeft:'a', ArrowDown:'s', ArrowRight:'d' };
+try { $('#keysOn').checked = localStorage.getItem('console_keys') !== 'off'; } catch (e) {}
+$('#keysOn').addEventListener('change', () => { try { localStorage.setItem('console_keys', $('#keysOn').checked ? 'on' : 'off'); } catch (e) {} if (!$('#keysOn').checked && keys.size) { keys.clear(); sendDrive(true); } });
+function vector() {
+	const sel = $('#speed').value, slow = sel === 'slow';
+	const SPEED = slow ? 0.05 : parseFloat(sel), TURN = parseFloat($('#turn').value);
+	let vx = 0, wz = 0;
+	if (keys.has('w')) vx += SPEED; if (keys.has('s')) vx -= SPEED;
+	if (keys.has('a')) wz += TURN; if (keys.has('d')) wz -= TURN;
+	return {vx, wz, slow};
+}
+let lastSent = '';
+async function sendDrive(force) {
+	const v = vector(); const key = JSON.stringify(v);
+	if (!force && key === lastSent && v.vx === 0 && v.wz === 0) return;
+	lastSent = key;
+	try { const r = await fetch('/api/drive', {method:'POST', headers:{'content-type':'application/json'}, body: key}); const j = await r.json(); $('#driveMsg').textContent = '조종: ' + j.mode; } catch (e) {}
+}
+function setKey(k, on) { if (on) keys.add(k); else keys.delete(k); document.querySelectorAll('.pad button').forEach(b => b.classList.toggle('on', keys.has(b.dataset.k))); sendDrive(true); }
+document.addEventListener('keydown', (e) => { if (!$('#keysOn').checked || bigMode === 'viz' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return; const k = KEYMAP[e.key]; if (k && !e.repeat) { setKey(k, true); e.preventDefault(); } });
+document.addEventListener('keyup', (e) => { const k = KEYMAP[e.key]; if (k && keys.has(k)) { setKey(k, false); e.preventDefault(); } });
+document.querySelectorAll('.pad button').forEach(b => {
+	const k = b.dataset.k;
+	b.addEventListener('mousedown', () => setKey(k, true)); b.addEventListener('mouseup', () => setKey(k, false)); b.addEventListener('mouseleave', () => keys.has(k) && setKey(k, false));
+	b.addEventListener('touchstart', (e) => { e.preventDefault(); setKey(k, true); }); b.addEventListener('touchend', (e) => { e.preventDefault(); setKey(k, false); });
+});
+setInterval(() => { if (keys.size) sendDrive(true); }, 200);
+window.addEventListener('blur', () => { if (keys.size) { keys.clear(); sendDrive(true); } });
+async function post(url, body) { const r = await fetch(url, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body || {})}); return r.json(); }
+$('#postureSlam').addEventListener('click', async () => { const j = await post('/api/posture', {pose:'slam'}); $('#driveMsg').textContent = j.message; });
+$('#postureForward').addEventListener('click', async () => { const j = await post('/api/posture', {pose:'forward'}); $('#driveMsg').textContent = j.message; });
+$('#slamStart').addEventListener('click', async () => { if (!confirm('덧씌우기 SLAM을 새로 올리고 로봇을 출발점으로 되돌립니다. 지금 돌고 있는 판이 있으면 망가집니다. 계속할까요?')) return; const j = await post('/api/slam', {action:'start'}); $('#slamMsg').textContent = j.message; });
+$('#slamSave').addEventListener('click', async () => { const j = await post('/api/slam', {action:'save'}); $('#slamMsg').textContent = j.message; });
+$('#slamStop').addEventListener('click', async () => { const j = await post('/api/slam', {action:'stop'}); $('#slamMsg').textContent = j.message; });
+
+setComposer(); refreshState(); refreshImages();
+setInterval(refreshState, 1500); setInterval(refreshImages, 1000);
+</script>
+</body>
+</html>

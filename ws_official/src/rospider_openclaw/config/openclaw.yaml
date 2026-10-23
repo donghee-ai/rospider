@@ -1,0 +1,14 @@
+# OpenClaw 이동 노드(claw_move_control)의 속도 — 한 곳. 스킬 문서(SKILL.md)는 값을 다시 적지 않는다.
+# Hiwonder 원본(ROSOrin Pro, 바퀴)은 0.15 m/s·0.45 rad/s 원호 회전. ROSpider는 느린 다리 로봇이라
+# 공식 한계(앞뒤 0.12 m/s, 회전 0.6 rad/s) 안에서 길찾기 설정(nav2_legged 0.04 m/s)과 비슷하게 둔다.
+# 회전은 제자리(직진 0). 선택값 — 실물에서 걸음 속도를 재면 다시 본다.
+claw_move_control:
+  ros__parameters:
+    linear_speed: 0.08        # m/s, forward/backward — 10-15 시험: 명령 0.05→58 mm/s, 0.08→98 mm/s, 0.11→98 mm/s(포화)
+    turn_speed: 0.3           # rad/s, left/right (제자리)
+    turn_linear_speed: 0.0    # m/s, 회전 중 직진 (원본은 0.15 원호)
+    default_move_seconds: 2.0
+    default_stop_seconds: 0.5
+    max_seconds: 20.0         # 한 동작의 상한 — 모델이 큰 값을 줘도 여기서 자른다 (안전)
+    cmd_vel_topic: /controller/cmd_vel
+    walk_arm_pose: forward    # 걷기 시작 때 팔 자세 — rospider_virtual_hw/servo_map.py ARM_POSES 이름 ('' 이면 안 바꿈). ADR-0012

@@ -87,6 +87,11 @@ services:
       # 대역 켜기 (rospider_virtual_hw/so_hook.py)
       - ROSPIDER_SO_SERVER=127.0.0.1:5601
       - ROSPIDER_SIM_BOARD=1
+      # 공식 11장(large_models) speech 대역의 LLM 키·제공자 — 호스트 환경변수를 그대로 넘긴다
+      # (없으면 빈 값 → mock). 모델은 rospider_virtual_hw/config/llm.yaml
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ROSPIDER_LLM_PROVIDER=${ROSPIDER_LLM_PROVIDER:-auto}
       # 공식 launch가 os.environ[...]으로 바로 읽는 값 (없으면 KeyError).
       # 실기체 이미지의 값은 미확인 — 공식 코드의 분기에서 고른 값.
       # need_compile=False: 설정을 소스 폴더 /home/ubuntu/ros2_ws/src에서 읽는다 (실물 이미지 배치).

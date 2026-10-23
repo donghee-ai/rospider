@@ -1,0 +1,17 @@
+# 집 둘러보고 상자 찾기 — 중간 보고(10/16) 기본 시나리오.
+# 조건: 집 월드(tb3_house, 출발 −1.0 0.45), 덧씌우기 Nav2(지도 maps/tb3_house + AMCL), OpenClaw 연결 노드,
+# semantic_mapper(기억은 지도 틀). 장소 이름은 rospider_sim_overlay/config/places_tb3_house.yaml.
+name: house_tour
+title: 집 둘러보고 상자 찾기
+steps:
+  - {kind: sense, name: 출발전, min_front_m: 0.3}
+  - {kind: look, name: 출발점, question: "지금 앞에 무엇이 보이나?"}
+  - {kind: goto, name: 북동쪽방, place: northeast room}
+  - {kind: look, name: 북동쪽방, question: "이 방에 무엇이 있나? 상자가 있으면 색을 말해 줘."}
+  - {kind: goto, name: 북서쪽방, place: northwest room}
+  - {kind: look, name: 북서쪽방, question: "이 방에 무엇이 있나? 상자가 있으면 색을 말해 줘."}
+  - {kind: goto, name: 복귀, place: origin}
+  - {kind: report, name: 둘러본결과}
+  - {kind: find, name: 상자찾기, object: box, stand_off_m: 0.9}   # 0.6이면 벽에 붙은 물건 앞 목표가 팽창 영역(0.22+0.45) 안이라 Nav2가 못 간다 (1판)
+  - {kind: look, name: 상자앞, question: "바로 앞에 무엇이 있나?", remember: false}
+  - {kind: report, name: 최종}

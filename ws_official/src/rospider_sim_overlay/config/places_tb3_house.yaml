@@ -1,0 +1,18 @@
+# TB3 House 월드의 이름 붙인 장소 — 지도 틀(map) x, y [m], roll·pitch·yaw [도].
+# 지도 원점은 지도를 그린 시작 자세(월드 -1.0, 0.45, 0°)다 (nav_check --map-origin과 같은 약속) →
+# 지도 좌표 = 월드 좌표 − (−1.0, 0.45). 월드 좌표의 원본은 rospider_navigation/routes/tb3_house_goals.yaml.
+# 형식은 Hiwonder OpenClaw `claw_navigation_manager`의 navigation_position.yaml과 같게 두어
+# 공식 11.3.5 vllm_navigation(tools/vllm_navigation_sim.py)과 OpenClaw 스킬이 한 파일을 읽는다.
+navigation_positions:
+  northeast room: {x: 4.5, y: 2.55, roll: 0.0, pitch: 0.0, yaw: 90.0}
+  northwest room: {x: -1.5, y: 3.05, roll: 0.0, pitch: 0.0, yaw: 180.0}
+  southwest room: {x: -5.3, y: -2.95, roll: 0.0, pitch: 0.0, yaw: -90.0}
+  southeast room: {x: 6.5, y: -3.95, roll: 0.0, pitch: 0.0, yaw: -90.0}
+  origin: {x: 0.0, y: 0.0, roll: 0.0, pitch: 0.0, yaw: 0.0}
+# 말로 부를 때 다른 이름 (LLM 프롬프트에 함께 적힌다)
+aliases:
+  northeast room: [북동쪽 방, 동북쪽 방]
+  northwest room: [북서쪽 방, 서북쪽 방]
+  southwest room: [남서쪽 방, 서남쪽 방]
+  southeast room: [남동쪽 방, 동남쪽 방]
+  origin: [시작점, 출발점, home]

@@ -13,12 +13,16 @@ FROM rospider-dev:humble
 USER root
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       ros-humble-cartographer-ros python3-scipy xvfb xauth \
+      ros-humble-rosbridge-suite ros-humble-web-video-server python3-flask \
       x11vnc novnc websockify fluxbox xdotool imagemagick ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 # numpy는 1.24 미만으로 묶는다 — 공식 예제가 1.24에서 없어진 np.float 등을 쓴다 (apriltag_recognition,
 # finger_trajectory). 22.04 기본(1.21)에 가깝게
 RUN pip3 install --no-cache-dir mediapipe==0.10.14 onnxruntime==1.18.1 "numpy<1.24" \
  && pip3 uninstall -y opencv-contrib-python
+# 공식 11장(large_models) 대역 `speech`가 쓰는 LLM 클라이언트. dashscope는 공식 config.py가 import만 한다
+# (판은 2026-10-13 pip 기본). 키는 환경변수 — docker-compose.yml official 서비스
+RUN pip3 install --no-cache-dir anthropic==1.13.0 openai==3.29.0 dashscope==1.27.7
 # mediapipe가 끌어오는 pip OpenCV(Qt)는 공식 예제의 스레드 안 cv2.imshow에서 죽는다
 # ("Timers cannot be stopped from another thread" → Segmentation fault, track_and_grab).
 # apt OpenCV(4.5.4, GTK)를 쓴다 — 22.04 기본, KCF 추적기도 들어 있다

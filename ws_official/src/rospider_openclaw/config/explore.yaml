@@ -1,0 +1,18 @@
+# explore_lite(m-explore-ros2, 프런티어 탐색) — 다리 로봇·덧씌우기 Nav2(nav2_legged.yaml) 기준.
+# 원본 기본값과 다른 것: robot_base_frame(base_footprint, nav2_legged와 같게), 지도는 Cartographer /map,
+# planner_frequency를 낮춰(0.1 Hz) 느린 보행(4~5 cm/s)에서 목표를 자주 바꾸지 않게, progress_timeout 60 s,
+# min_frontier_size 0.5 m (방 문이 0.8~0.9 m).
+explore_node:
+  ros__parameters:
+    robot_base_frame: base_footprint
+    return_to_init: true
+    costmap_topic: /map_trinary          # map_trinary 노드가 Cartographer /map을 0·100·-1로 (확률값이면 빈 칸을 못 찾는다)
+    costmap_updates_topic: /map_trinary_updates
+    visualize: true
+    planner_frequency: 0.1
+    progress_timeout: 60.0
+    potential_scale: 3.0
+    orientation_scale: 0.0
+    gain_scale: 1.0
+    transform_tolerance: 0.5
+    min_frontier_size: 0.5

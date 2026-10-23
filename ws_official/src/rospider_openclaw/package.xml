@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rospider_openclaw</name>
+  <version>0.1.0</version>
+  <description>OpenClaw 에이전트 연결 — Hiwonder/OpenClaw(ROSOrin Pro)의 이동·장소 노드와 스킬을 ROSpider 공식 스택(가상 로봇) 토픽에 맞춰 옮긴 것</description>
+  <maintainer email="danny20049090@gmail.com">RobosEasy</maintainer>
+  <license>Proprietary</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>interfaces</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>tf2_geometry_msgs</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
+  <exec_depend>rospider_virtual_hw</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rospider_sim_overlay</exec_depend>
+  <exec_depend>large_models_examples</exec_depend>
+  <exec_depend>kinematics_msgs</exec_depend>
+  <exec_depend>python3-aiohttp</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>tf2_ros_py</exec_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

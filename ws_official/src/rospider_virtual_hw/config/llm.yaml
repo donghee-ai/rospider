@@ -1,0 +1,45 @@
+# 공식 11장(large_models) 대역 `speech`가 읽는 설정 — 한 곳.
+# 키는 여기 적지 않는다. 환경변수 ANTHROPIC_API_KEY / OPENAI_API_KEY (docker-compose.yml official 서비스).
+# 다른 파일로 바꾸려면 환경변수 ROSPIDER_LLM_CONFIG=<경로>.
+llm:
+  # anthropic | openai | openclaw | mock | auto
+  # (auto: ANTHROPIC_API_KEY → OPENAI_API_KEY → OpenClaw 게이트웨이 토큰(~/.openclaw/openclaw.json) → mock 순).
+  # 환경변수 ROSPIDER_LLM_PROVIDER가 있으면 그것이 우선
+  provider: auto
+  timeout_seconds: 60
+  max_tokens: 1024
+  anthropic:
+    # 공식 config.py의 모델 이름(gpt-4o-mini, qwen/qwen2.5-vl-72b-instruct)은 무시하고 이 둘을 쓴다
+    llm_model: claude-opus-5-5   # 사용자 결정 2026-10-14: OpenClaw·대역 모두 Opus 5.5 (생각 medium)
+    vlm_model: claude-opus-5-5
+  openai:
+    # OpenAI 호환 엔드포인트 (OpenAI·OpenRouter·vLLM·Ollama /v1). 공식 config.py의 base_url은 무시한다
+    base_url: https://api.openai.com/v1
+    llm_model: gpt-4o-mini
+    vlm_model: gpt-4o
+  openclaw:
+    # OpenClaw 게이트웨이(구독 setup-token으로 로그인)의 OpenAI 호환 API. 같은 호스트 loopback.
+    # llm_model·vlm_model은 에이전트 이름(게이트웨이가 모델로 바꿈): 'llm'은 스킬 없는 답만 하는 에이전트
+    # (openclaw_run.sh setup이 만듦), 'openclaw/default'면 스킬 있는 기본 에이전트
+    base_url: http://127.0.0.1:18789/v1
+    llm_model: openclaw/llm
+    vlm_model: openclaw/llm
+    backend_model: anthropic/claude-opus-5-5   # x-openclaw-model 헤더로 넘기는 실제 모델
+  mock:
+    # 키 없이 배관만 볼 때. 시스템 프롬프트에 contains가 들어 있는 첫 규칙의 답을 돌려준다. 없으면 default
+    rules:
+      - {contains: "move('", reply: '{"action": ["move(''northeast room'')", "vision(''What do you see?'')", "play_audio()"], "response": "mock: going to the northeast room"}'}
+      - {contains: "eyes of a small indoor robot", reply: '{"room": "living room", "objects": [{"name": "red box", "cx": 0.5, "cy": 0.6}]}'}
+      - {contains: direction, reply: '{"action": [[0.0, 0.0, 2]], "response": "mock: two steps forward"}'}
+    default: 'mock: I see a simulated room with a red block.'
+  # 이미지는 JPEG로 줄여 보낸다 (긴 변, 픽셀). 공식 카메라는 640×400
+  image_max_side: 640
+  jpeg_quality: 85
+
+voice:
+  # 말 대신 글. 마이크 대역은 in/ 폴더의 텍스트 파일을 "들은 말"로 삼고(오래된 것부터),
+  # TTS 대역은 답을 out/tts.log·out/last_reply.txt에 남긴다. ~ 는 홈
+  dir: ~/rospider_voice
+  # TTS 대역이 말하는 시늉으로 기다리는 시간 (글자당, 최대). 0이면 바로 돌아온다
+  speak_seconds_per_char: 0.04
+  speak_max_seconds: 5.0
