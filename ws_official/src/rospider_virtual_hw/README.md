@@ -3,7 +3,7 @@ id: pkg-virtual-hw
 title: rospider_virtual_hw
 type: package
 status: active
-updated: 2026-10-23
+updated: 2026-10-24
 tags: [ros2, package, virtual-hardware, official, simulation]
 related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp-0025, pkg-virtual-hw-tools-compare]
 ---
@@ -90,7 +90,8 @@ related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp
 | `contact_probe.py [초]` | 바닥 접점 — 발끝 구(`tibla_*_tip`) 최저점의 월드 높이(최소값이 디딤 깊이), 몸 롤·피치, 다리 관절 명령−실제 (실험-0026) |
 | `measure.py -- <명령>` | 공식 예제 하나를 돌리며 몸 이동·높이·롤·피치 |
 | `app_client.py <앱> --mode [--bool]` | 휴대폰 앱 대역 (들어가기·모드·하트비트) |
-| `arm_check.py` | 펄스 명령 → 공식 FK와 시뮬 팔 TF의 변위 비교 |
+| `arm_check.py` | 펄스 명령 → 공식 FK와 **생성 URDF**(손끝 공식 값) 손끝의 변위 비교 + 공식 IK 틀 원점 추정 (공식 `/tf`는 공식 URDF라 안 씀) |
+| `official_pick.py [dx dy yaw°] [--assist]` | 공식 IK + 공식 서보 명령으로 바닥 블록 집기 (블록은 참값으로 놓음, 실험-0027). 비껴 놓아 허용 오차를 본다 |
 | `reset_pose.py x y yaw [z]` | 순간이동 |
 | (중계) | `/cmd_vel` → `/controller/cmd_vel`은 `ros2 run rospider_sim_overlay cmd_vel_relay` 하나 (배율 파라미터로 느리게도). 예전 `cmd_relay.py`·`compare/cmd_relay_slow.py`는 2026-10-23 합침 |
 | `slam_run.sh`, `slam_overlay_run.sh`, `nav_run.sh`, `nav_leg_run.sh`, `nav_overlay_run.sh`, `balance_try.sh`, `slope_balance.sh`, `odom_test.sh` | 실험-0024 절차 (공식·덧씌우기 지도·길찾기, 균형, 오도메트리) |

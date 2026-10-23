@@ -49,6 +49,18 @@ SERVOS: Final = {
 }
 # 명령 0~1000 = 0~240° → 중립 500에서 ±120°
 SERVO_HALF_RANGE: Final[float] = math.radians(120.0)
+# 팔 관절 한계 — 공식 IK(arm_kinematics/transform.py)의 관절 범위를 URDF 각(펄스 500 = 0)으로
+# 옮긴 값. 공식은 joint2 [-180°, 0°](500 = -90°), joint4 [-200°, 20°](500 = -90°),
+# 나머지 ±120°. 서보가 도는 240°보다 좁은 건 충돌을 피하려는 공식 선택이다 (ADR-0013)
+ARM_LIMITS_DEG: Final[dict[str, tuple[float, float]]] = {
+	'joint1': (-120.0, 120.0), 'joint2': (-90.0, 90.0),
+	'joint3': (-120.0, 120.0), 'joint4': (-110.0, 110.0),
+	'joint5': (-120.0, 120.0),
+}
+# 손끝: 공식 IK는 joint4 축에서 손끝까지 link3 0.05186 + tool_link 0.115 = 0.16686 m.
+# 공식 URDF의 end_effector_link는 joint5 위 0.080(그리퍼 뿌리쯤)이라 3 cm 짧다 —
+# 실물로 맞춘 IK 값을 따르고(ADR-0013), joint5 원점은 URDF 값을 빼 맞춘다
+OFFICIAL_JOINT4_TO_TIP: Final[float] = 0.05186 + 0.115
 LEGS: Final = ('LF', 'LM', 'LR', 'RF', 'RM', 'RR')
 GRIPPER_JOINTS: Final = (
 	'r_joint', 'l_joint', 'l_in_joint', 'l_out_joint', 'r_in_joint',
@@ -236,8 +248,30 @@ def apply(root: ET.Element) -> None:
 		limit.set('velocity', f'{servo.velocity:.4g}')
 		lower = max(float(limit.get('lower')), -SERVO_HALF_RANGE)
 		upper = min(float(limit.get('upper')), SERVO_HALF_RANGE)
+		if joint.get('name') in ARM_LIMITS_DEG:  # 공식 IK 범위로 더 좁힌다
+			lo_deg, hi_deg = ARM_LIMITS_DEG[joint.get('name')]
+			lower = max(lower, math.radians(lo_deg))
+			upper = min(upper, math.radians(hi_deg))
 		limit.set('lower', f'{lower:.6g}')
 		limit.set('upper', f'{upper:.6g}')
+	set_end_effector(root)
+
+
+def set_end_effector(root: ET.Element) -> float | None:
+	"""end_effector_link를 공식 IK의 손끝 자리(joint4 축에서 0.16686 m)로 옮긴다.
+
+	Returns:
+	    joint5 원점에서 손끝까지 z (m). 관절이 없으면 None.
+	"""
+	joints = joints_of(root)
+	if 'joint5' not in joints or 'end_effector_joint' not in joints:
+		return None
+	joint5_z = float(joints['joint5'].find('origin').get('xyz').split()[2])
+	tip_z = OFFICIAL_JOINT4_TO_TIP - joint5_z
+	origin = joints['end_effector_joint'].find('origin')
+	x, y, _ = origin.get('xyz').split()
+	origin.set('xyz', f'{x} {y} {tip_z:.5f}')
+	return tip_z
 
 
 def apply_text(urdf: str) -> str:
@@ -245,6 +279,11 @@ def apply_text(urdf: str) -> str:
 	root = ET.fromstring(urdf)
 	apply(root)
 	return ET.tostring(root, encoding='unicode')
+
+
+def joints_of(root: ET.Element) -> dict[str, ET.Element]:
+	"""이름 → 로봇 관절 요소 (ros2_control 안의 같은 이름 항목은 뺀다)."""
+	return {j.get('name'): j for j in root.findall('joint')}
 
 
 def selftest() -> None:
@@ -273,7 +312,13 @@ def selftest() -> None:
 		'<joint name="joint1" type="revolute"><limit effort="1000" '
 		'velocity="10" lower="-3.14" upper="3.14"/></joint>'
 		'<joint name="r_joint" type="revolute"><limit effort="1000" '
-		'velocity="10" lower="-0.66" upper="0.75"/></joint></robot>'
+		'velocity="10" lower="-0.66" upper="0.75"/></joint>'
+		'<joint name="joint2" type="revolute"><limit effort="1000" '
+		'velocity="10" lower="-2.09" upper="2.09"/></joint>'
+		'<joint name="joint5" type="revolute">'
+		'<origin xyz="0 0 0.0495" rpy="0 0 0"/></joint>'
+		'<joint name="end_effector_joint" type="fixed">'
+		'<origin xyz="0 0 0.08" rpy="0 0 0"/></joint></robot>'
 	)
 	root = ET.fromstring(xml)
 	apply(root)
@@ -283,6 +328,9 @@ def selftest() -> None:
 	assert abs(float(limits['joint1'].get('upper')) - SERVO_HALF_RANGE) < 1e-5
 	assert float(limits['r_joint'].get('effort')) == 0.59
 	assert limits['r_joint'].get('upper') == '0.75'
+	assert abs(float(limits['joint2'].get('upper')) - math.radians(90)) < 1e-5
+	tip = joints_of(root)['end_effector_joint'].find('origin').get('xyz')
+	assert tip.split()[2] == '0.11736', tip  # 0.16686 − 0.0495
 	assert 'effort="1.96"' in apply_text(xml)
 	print('selftest OK')
 
