@@ -23,6 +23,7 @@ related: [doc-rules, index-root]
 
 ## [Unreleased]
 
+- Isaac 길찾기 5곳 판 `isaac_nav_r1`(4/5 도착, 10 cm 안 2/5) — Gazebo 공식 스택과 동시 운용(두 번째 공식 컨테이너, 도메인 18). 공식 EKF(rf2o)가 제자리 회전에서 발산(odom 90 m 점프) → 참값 없는 집기는 덧씌우기 다리 오도메트리로 (2026-10-24)
 - 팔 기하를 공식 IK 값으로(ADR-0013): `hardware.apply`가 손끝을 joint4 축에서 0.167 m로, 팔 한계를 공식 범위로. 공식 IK 틀 원점 추정(+0.067, +0.004, −0.066). `arm_check.py`가 생성 URDF로 비교, 새 도구 `official_pick.py`(공식 IK·서보로 집기, `--find`는 block_finder로 찾아서). `--walk D`는 멀리서 찾아(`block_finder --far`) 공식 traveling 걸음 수로 걸어가 집기(걸음당 보폭×1.9·rotation×1.9 보정). `--stack N`은 블록 N개를 찾아 집어 탑 네모에 기둥으로 쌓기(3층, 참값 탑 2.6~10 mm·카메라 탑 7~22 mm; 접근은 앞 0.45 m에서 방향 맞춘 뒤 곧게). `block_finder --square`(빨간 네모 탑 자리). `block_finder`에 `--camera-frame`(공식 `depth_cam_link`)·`--far` — 실험-0027 (2026-10-24)
 - 콘솔을 넷으로 나눔: console.py(ROS 노드)·console_web.py(HTTP)·console_ops.py(지도 세션·에이전트 subprocess)·console_map.py(지도 그림·시뮬 전용 채점). `/home/dev` 절대 경로를 파라미터 `tools_dir`·`maps_dir`·`world_sdf`(설치 공간 기본값)로. package.xml 빠진 의존 보충(openclaw·mission·virtual_hw), README 없던 폴더 6개에 README, 규칙.md 폴더 그림·노드 이름 예외, AGENTS.md 탐색 순서에 ws_official (2026-10-23)
 - 공식 토픽 이름을 `rospider_virtual_hw/topics.py` 한 곳으로 (노드·도구·스킬 21개가 문자열 대신 읽음), `/cmd_vel` 중계를 `rospider_sim_overlay cmd_vel_relay` 하나로(배율 파라미터) — `tools/cmd_relay.py`·`compare/cmd_relay_slow.py` 제거. `compare/`의 스크립트 20개를 `rospider_virtual_hw/tools/compare/`로 옮김 (2026-10-23)
