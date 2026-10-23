@@ -3,7 +3,7 @@ id: guide-official-commands
 title: ws_official 명령어 모음 (띄우기·화면·센서·TF·지도·길찾기·앱)
 type: guide
 status: active
-updated: 2026-10-13
+updated: 2026-10-16
 tags: [official, commands, rviz, tf, odom, lidar, imu, camera, slam, nav2]
 related: [index-official, pkg-virtual-hw, pkg-sim-overlay, exp-0024, doc-tf-check]
 ---
@@ -40,6 +40,8 @@ cd ~/ws_official && colcon build --symlink-install --packages-skip xf_mic_asr_of
 
 ## 1. 띄우기·끄기
 
+(`$P` = `/home/dev/ws_official/src/rospider_openclaw/tools`)
+
 | 명령 [컨테이너] | 무엇 |
 | --- | --- |
 | `$T/stack.sh world` | 가상 세계 (기본 방 월드). 로그 `/tmp/sim_world.log` |
@@ -51,6 +53,9 @@ cd ~/ws_official && colcon build --symlink-install --packages-skip xf_mic_asr_of
 | `$T/stack.sh overlay odom:=leg` | 덧씌우기: 다리 오도메트리 + EKF |
 | `$T/stack.sh overlay odom:=leg slam:=cartographer` | + 지도 그리기 (Cartographer) |
 | `$T/stack.sh overlay odom:=leg nav:=legged map:=<지도.yaml>` | + 길찾기 (표준 Nav2 + 다리 로봇 설정) |
+| `$T/stack.sh world … legs:=trajectory` → `$T/stack.sh overlay odom:=gait gait:=ours` | **시뮬용 보행 모드** — 다리를 예전 보행 노드(관절 궤적 직접, 명령 0이면 쉼, `/odom_gait`)로. 지도는 99 %가 나오지만 실물엔 못 쓴다 (실험-0026). 순간이동 전에 보행 노드를 먼저 띄울 것 |
+| `$P/console_run.sh start` | ROSpider 콘솔 — 브라우저 http://127.0.0.1:18800/ (한 화면: 카메라·추정/참값/오차·작은 지도·조종·임무, 오른쪽 OpenClaw 대화; 큰 지도·Vizanti(5000)는 덮개). Vizanti만: http://127.0.0.1:5000/?layout=rospider |
+| `ssh -L 18800:127.0.0.1:18800 -L 5000:127.0.0.1:5000 -L 5001:127.0.0.1:5001 danny@100.93.33.92` | SSH 터널로 콘솔 보기 — 접속한 PC에서 http://127.0.0.1:18800/ (콘솔 18800 + Vizanti 5000 + rosbridge 5001 세 포트가 모두 필요. 페이지가 접속 hostname으로 나머지 둘을 찾는다). Tailscale 안이면 터널 없이 http://100.93.33.92:18800/ 도 된다 |
 | `$T/stack.sh stop-overlay` / `stop-robot` / `stop` | 덧씌우기만 / 로봇까지 / 전부 끄기 |
 
 띄운 직후 로봇은 시작 자세(동작 그룹 파일이 없어서)로 서 있다. **한 번 걸으면 공식 기본 자세로 선다**:
@@ -199,6 +204,8 @@ ros2 run rospider_navigation map_check ~/ws_official/maps_내지도.yaml \
 
 한 번에: `$T/slam_run.sh`(공식), `ODOM=leg $T/slam_overlay_run.sh`(덧씌우기).
 
+공정 비교 한 판: `$T/compare.sh slam overlay tb3_house <판>`(공식 보행 + 발끝 구, 60~75 %), `ROUTE_GAIT=traveling ROUTE_STRIDE_MM=15`(느리게, 74.6 %), `… slam overlay_ours …`(시뮬용 보행 모드, 99 % — 월드를 `legs:=trajectory`로). 실험-0026.
+
 ---
 
 ## 7. 길찾기 (Nav2)
@@ -289,6 +296,39 @@ $T/scenes.sh walk                                      # 장면 묶음 (결과 /
 | `pkill -f 이름`이 자기 셸을 죽인다 | 패턴 첫 글자를 `[r]viz2`처럼 괄호로, 명령을 따로 실행 |
 | VNC 페이지가 안 열린다 (`ERR_CONNECTION_RESET`) | `view.sh stop` 뒤 `view.sh start` (Tailscale 연결 확인) |
 | 예전 스택과 섞인다 | 공식 컨테이너는 도메인 17 (`ROS_DOMAIN_ID`), 예전은 0 |
+
+## 12. 말로 시키기 (공식 11장, speech 대역)
+
+공식 대형 모델 노드를 그대로 띄운다. 마이크·스피커 대신 글 (`say.py`). 제공자·모델은 `rospider_virtual_hw/config/llm.yaml`,
+키는 호스트 환경변수 `ANTHROPIC_API_KEY`(또는 `OPENAI_API_KEY`)를 compose가 넘긴다 — 없으면 `mock`(배관만).
+
+| 명령 [컨테이너] | 무엇 |
+| --- | --- |
+| `$T/llm_run.sh move` | 11.2.3 말로 걷기 — `python3 $T/say.py "walk forward two steps then turn left"` |
+| `$T/llm_run.sh camera` | 11.3.3 카메라 설명 — `say.py "what do you see"` (창은 VNC `:99`) |
+| `$T/llm_run.sh nav` | 11.3.5 말로 장소 가서 확인 — 덧씌우기 Nav2(`overlay ... nav:=legged map:=…`)가 먼저 떠 있어야. 장소 이름·좌표는 `rospider_sim_overlay/config/places_tb3_house.yaml` (OpenClaw 스킬과 같은 형식) |
+| `python3 $T/say.py --wait "..."` / `--log` | 답을 기다려 찍기 / 답 기록 |
+| `$T/llm_run.sh stop` | 끄기 (정지 명령 포함) |
+
+## 13. Isaac 백엔드로 같은 판 (10-16, 실험-0026)
+
+Gazebo 대신 Isaac Sim(PhysX)에 공식 뼈대를 올려 같은 길·같은 채점으로 돈다. 보행 코드는 같고 물리만 다르다.
+
+```bash
+# 호스트 — Isaac 앱 + 브리지 (창 없이, 도메인 17, 집 월드, 공식 토픽 이름)
+HEADLESS=1 WORLD=tb3_house SPAWN="-1.0 0.45 0" ROS_DOMAIN_ID=17 BRIDGE_ARGS="--official" \
+  ws/src/rospider_isaac/tools/isaac_sim.sh start        # 약 3분, "준비됐다"까지
+# 컨테이너 rospider-official
+tools/stack.sh isaac                                     # sim_controller_manager + sim_* 제어기 + 순간이동 서비스
+ros2 control list_controllers -c /sim_controller_manager # 넷 다 active여야 한다
+ROBOT_EXTRA="sensors:=isaac" tools/compare.sh slam overlay tb3_house isaac_r3   # 결과 compare/results.tsv
+# 끝: pkill -INT -f isaac_world.launch.py; 호스트 docker rm -f rospider-isaac-gui
+```
+
+- `sensors:=isaac`은 Aurora 대역만 끈다. 라이다 변환기(`ld19_sim`, /sim/scan → /scan_raw)는 공통이라 끄면 `/scan`이 0건이 된다.
+- 제어기가 unconfigured로 남으면 `ros2 node list`에 같은 이름이 여럿 있는지 본다 — launch의 `name=`(전역 `__node` remap)이 원인이었다.
+- 실시간 비율 열은 비어 있다(Gazebo 통계 토픽이 없다). Isaac 컨테이너 로그의 `실시간계수` 평균으로 본다: `docker logs rospider-isaac-gui | grep -o "실시간계수 [0-9.]*"`.
+- 결과: `isaac_r1`·`r2` 97.9/83.4 %, 98.7/86.3 % (Gazebo 같은 보행 64.1/53.4 %).
 
 ## 상위
 

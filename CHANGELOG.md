@@ -3,7 +3,7 @@ id: log-changelog
 title: 원장
 type: log
 status: active
-updated: 2026-10-13
+updated: 2026-10-23
 tags: [changelog, ledger]
 related: [doc-rules, index-root]
 ---
@@ -23,7 +23,33 @@ related: [doc-rules, index-root]
 
 ## [Unreleased]
 
+- 보행 중 팔 고정·앞 보기(ADR-0012): `servo_map.ARM_POSES` 한 곳, 콘솔 조종·claw_move_control·claw_navigation_manager가 걷기 시작 때 보냄(`walk_arm_pose`). `make_sim_urdf --arm-fixed`로 팔·집게 고정 18자유도 URDF(RL용) (2026-10-23)
+- 콘솔을 한 화면으로: 가운데 카메라·시뮬 추정/참값/오차 표·작은 SLAM 지도·조종·지도 세션·임무·기억, 오른쪽 사이드바 OpenClaw 대화. 큰 지도(채점용·Vizanti)는 덮개. `/api/state`에 `truth_map`·`error`, `/api/posture`에 `forward`(공식 rtabmap 팔 자세, 카메라 수평) 추가 (2026-10-23)
+
 ### Added
+- 콘솔 새 판(10-18, 사용자 지시 "좋은 UI 찾아 소스는 가져오고 사용자 경험은 REA로 베껴라"): ① 외부 [Vizanti](https://github.com/SeaosRobotics/vizanti)(BSD-3, ROS 2 가지)를 `ws_official/src/external/vizanti`로 가져와 rosbridge와 함께 띄우고 콘솔 지도·조종 탭에 iframe으로 — 지도·라이다·로봇·조이스틱·목표 찍기를 `presets/rospider.json`으로 미리 배치(`?layout=rospider`, 우리 손질 두 곳: 지연 매개변수 실수형, index.html 미리 배치 로더). ② OpenClaw Control UI는 frame-ancestors로 못 넣어, 그 사용자 경험(도구 활동 줄·막힌 이유 보이는 입력창·초안 보존·오류 띠·따라 내려가기 규칙·상태 칩)을 REA 정적 분석(`analyze-javascript-application`, 모듈 1,027개)과 공식 문서로 뽑아 우리 대화 탭에 옮김. 콘솔이 `openclaw agent --json`을 읽어 도구 호출 수·이름·모델·시간을 답마다 보여 준다. ③ `console_run.sh`가 Vizanti도 같이 띄움. 컨테이너에 `ros-humble-rosbridge-suite`·`web-video-server`·`python3-flask` 설치(Dockerfile.official 반영). REA는 `~/.claude/skills/reverse-engineer-anything` + MCP 등록(`~/.claude.json`)
+- 시뮬 발끝 구 충돌(10-15, ADR-0011, 실험-0026): `make_sim_urdf`가 정강이 원본 메시의 끝 캡(반지름 9 mm, 공식 `end_*` 원점)에 구를 맞춰 충돌을 더한다(줄인 메시는 닫힌 채 그대로) — 2 % 간략화로 다섯 발이 8~10 mm 잘려 선 자세가 0.7° 숙여지던 것을 없앤다(롤 −0.07°, 피치 +0.01°). 비교용 `ROSPIDER_KEEP_RATIO`·`ROSPIDER_KEEP_ALL`. 측정 `rospider_virtual_hw/tools/contact_probe.py`
+- Isaac 백엔드에 공식 뼈대(10-16, 사용자 지시): `isaac_bridge.py --official`(라이다·IMU를 /sim/scan·/sim/imu로), `isaac_world.launch.py`(sim_controller_manager + sim_* 제어기 topic_based, isaac_services_node), `robot.launch.py sensors:=isaac`(Aurora 대역만 생략 — `ld19_sim`은 /sim/scan→/scan_raw 변환기라 공통), `stack.sh isaac`, `compare.sh ROBOT_EXTRA=`, `isaac_sim.sh BRIDGE_ARGS=`. USD는 발끝 구·`end_RM` 사본 URDF로 다시 생성
+- 멈춰서 찍기(10-16): `route_drive ROUTE_STOP_EVERY_S/ROUTE_STOP_WAIT_S`(걷다 공식 멈춤으로 쉬고 다시), `cartographer_stopscan.lua`(이동 필터 0.8 m — 멈춘 동안 스캔만 지도에)
+- `explore_run.sh`에 `GAIT=ours`(10-16): 시뮬용 보행 모드로 자동 탐색. `compare.sh`·`explore_run.sh`는 이 모드면 보행 노드를 순간이동 전에 먼저 띄운다(궤적 제어기는 명령 없이는 다리를 안 잡아 로봇이 주저앉음). `overlay.launch slam_extra:=none` 허용
+- 시뮬용 보행 모드(10-15 밤, 사용자 지시 "예전 보행에 99 % 장점을 가져와"): `sim_world.launch legs:=trajectory`(다리를 `leg_trajectory` 궤적 제어기로), `overlay.launch gait:=ours odom:=gait`(예전 `rospider_locomotion/gait_node` — 궤적 직접 재생·명령 0이면 쉼·`/odom_gait` + 예전 `ekf_legged.yaml`), `compare.sh slam overlay_ours`. 공식 뼈대의 센서·Cartographer·Nav2·OpenClaw는 그대로. 시뮬 전용 — 실물에는 공식 보행
+- ROSpider 콘솔 `rospider_openclaw/console.py` + `web/index.html`(10-15, 사용자 제안): aiohttp 웹 화면 하나에 OpenClaw 대화(`openclaw agent --agent main`)와 카메라·지도(로봇·기억)·상태·임무 단계·멈춤. `tools/console_run.sh`, http://127.0.0.1:18800/
+- `route_drive`에 `ROUTE_GAIT=traveling`·`ROUTE_STRIDE_MM`(10-15, 사용자 결정 "지도 그릴 때만 느리게"): 직진을 공식 traveling 보행(보폭 15 mm ≈ 30 mm/s)으로, 방향 수정은 제자리 cmd_vel 회전. 공식 cmd_vel 보행은 속도·주기를 줄여도 60 mm/s 아래로 안 내려간다(실험-0026). `compare.sh`에 `PERIOD=` 전달
+- `terrain_scene.sh`에 줄 시간 `STAIRS_SECONDS`·`SLOPE_SECONDS`(10-15): 실시간 비율이 0.9로 오르자 50 s 경사 줄이 판 끝을 넘어 떨어졌다(실험-0026 험지 A/B)
+- 공식 멈춤(`/controller/traveling` gait 0)을 `claw_move_control`(이동 끝)·임무 `go_to_place`(도착)·`walk_check`(정지)에 넣음(10-15, 실험-0026 멈춤 검증): 공식 보행은 `cmd_vel` 0만으로는 제자리걸음을 영영 이어 간다
+- `semantic_mapper`에 높이 범위(`min_z_m`·`max_z_m`) — 바닥 아래·천장 위 점은 깊이 오류로 버린다(10-15, 대화 2판 9단계: 상자 z −0.39 m를 기억해 갈 수 없는 목표)
+- 공식 URDF 사본 `rospider_sim_description/urdf/official_fixed/`(10-15, 이슈-0008): `end_RM` 발끝 원점 한 줄만 고침(다른 다리와 같은 메시 캡 중심). 시뮬 xacro와 `leg_odometry`가 사본을 읽는다. 공식 파일은 그대로
+- `route_drive`(지도 비교 길 따라가기)가 걸리면 4 s 뒤로 물러나 다시 겨눈다(최대 2번, 10-15) — 발끝 구 SLAM 1·2판이 문기둥·벽에 걸린 채 다리가 걸어 오도메트리가 16 m 흘러 지도가 무너졌다(실험-0026)
+- 다리 오도메트리 시뮬 배율 `leg_odometry_sim.yaml` scale 0.91 → 1.0(10-15): 발끝 구 뒤 참/오도메트리 0.999(실험-0026) — 잘린 메시 발의 9 % 미끄러짐이 없어졌다
+- `stack.sh stop-overlay`가 launch가 끝나길 기다리고 Nav2 노드를 이름으로 지운다(10-15) — 2초 뒤 돌아오던 전 판에서 Nav2가 두 벌 떠 `bt_navigator`가 "unknown goal response"로 목표를 실패시켰다(실험-0026 대화 진행 판)
+- OpenClaw 속도(10-15, 실험-0026): 스킬을 한 번 부르면 끝까지 기다리는 스크립트로(`claw-move-control/scripts/move.py`, `navigate.py --go --wait`, `mission.py --next`) — 도구 왕복이 응답 시간을 지배(한 왕복 4~6 s). 에이전트 생각 수준 low. 시간 기반 걷기 0.05 → 0.08 m/s(58 → 98 mm/s, 0.11은 포화). Nav2 속도 한계는 올려도 구간 시간이 안 줄어 기본값 유지 — `rospider_virtual_hw/tools/nav_speed.py`(돌고 있는 Nav2에 바로), `tools/speed_test.sh`, `tools/agent_timing.sh`
+- 임무 패키지 `ws_official/src/rospider_mission/`(10-15): 시나리오 yaml → 단계 객체(`Step` 상속: sense·walk·goto·look·find·wait·report) → `mission_director` 노드(서비스 start/next/status/abort, 상태 토픽, 보고서). 자동 또는 OpenClaw 스킬 `rospider-mission`으로 대화 진행. `scenarios/house_tour.yaml`, `launch/mission.launch.py`, `tools/mission_run.sh`
+- `rospider_virtual_hw/tools/foot_lift.py`: 공식 cmd_vel 보행의 발 들기·주기를 공식 API(`traveling` gait+10, `step_controller.py` 436행)로 바꾼다 — 기본 20 mm로는 30 mm 계단·15° 경사를 못 넘고 45 mm면 넘는다(실험-0026). `compare.sh`·`terrain_scene.sh`에 `FOOT=<mm>`
+- 탐색·장면 도구(`rospider_openclaw/tools/`, 실험-0026): `explore_run.sh`(탐색 한 판 — 기동 순서·`/map` 퍼블리셔 검사·KEEP), `explore_probe.py`, `map_trinary` 노드(Cartographer 확률 지도 → explore_lite용 삼값), `scene5_run.sh`·`openclaw_scene.sh`(에이전트 한국어 지시 기록), `scene124_run.sh`(공식 11장 장면 녹화), `semantic_query_scene.sh`(기억 → 그 앞으로 → 사진 → 에이전트), `terrain_scene.sh`(험지 + IMU CSV + 녹화, `GAIT=traveling`), 밤샘 묶음 `night_chain*.sh`. 울타리 집 월드 `rospider_gazebo/worlds/rospider_tb3_house_fenced.sdf`(원본은 남쪽 가운데가 트여 프런티어가 안 닫힘). 공식 컨테이너에 Claude Code CLI(구독 로그인, OpenClaw claude-cli 백엔드)
+- 의미 탐색: `rospider_openclaw semantic_mapper`(팔 카메라 RGB-D + VLM → 물건·방 이름을 지도 좌표로 기억, `~/find`·`~/list`·`~/look`, RViz 마커, `config/semantic_mapper.yaml`), `launch/explore.launch.py`(외부 `explore_lite`(m-explore-ros2, `ws_official/src/external/`, git 제외) + 의미 지도, `config/explore.yaml`), 덧씌우기 `nav:=legged_slam`(지도 없이 Nav2 길찾기만 — Cartographer와 탐색용), 스킬 `rospider-semantic-map`(`where.py`: 찾기·목록·보기·그 앞으로 가기). 실험-0026
+- OpenClaw 에이전트 연결 `ws_official/src/rospider_openclaw/`: Hiwonder/OpenClaw(ROSOrin Pro)의 이동·장소 노드(`claw_move_control`·`claw_navigation_manager`, 토픽·서비스 이름 그대로, 속도는 `config/openclaw.yaml`)와 스킬 셋 이식 + 새 스킬 `rospider-sense`(라이다 구역 최단 거리·IMU 기울기), 에이전트 규칙 `workspace/AGENTS.md`, 띄우기 `tools/openclaw_run.sh`(설정·노드·게이트웨이·TUI). 장소 yaml `rospider_sim_overlay/config/places_tb3_house.yaml`(OpenClaw 형식, 한국어 별칭)을 공식 11.3.5 래퍼 `tools/vllm_navigation_sim.py`와 공유. OpenClaw 2026.10.3을 공식 컨테이너에 npm(Node 24)으로 설치 (이미지 반영은 미정)
+- 공식 11장(대형 모델) 노드를 가상 로봇에서: 비공개 음성 SDK `speech`의 대역 `rospider_virtual_hw/speech/`(LLM·VLM·도구 호출은 `config/llm.yaml` 한 곳의 제공자 anthropic·openai 호환·mock, 키는 환경변수; 마이크·스피커 대신 글 `tools/say.py` → `~/rospider_voice/`), 띄우기 `tools/llm_run.sh`. 공식 이미지에 anthropic·openai·dashscope. 메모 18(중간 발표 1주 계획·시연 장면 8개), 리서치 둘(VLA·RL·시연 조사, OpenClaw·공식 11장 코드 분석)
+- 팀 저장소를 GitHub 조직 `rospider`로 (https://github.com/rospider/rospider, 비공개): `physical_class`를 이력에서까지 뺀 사본을 올리고 `feature/sim-bringup` → `develop` → `main`을 통합(모두 같은 커밋), 작업 브랜치 삭제. 문서의 `git clone <this-repo>` 자리를 이 주소로
 - 메모 17 `docs/4-메모/17-실물없이-제어테스트와-시연시나리오.md`: 실물 없이 조종·테스트 방법 선택(제조사가 공식 통합한 OpenClaw 스킬을 가상 로봇 위에 — `Hiwonder/OpenClaw` 저장소 확인; 강화학습·VLA는 보류, SpiderPi CPG+RL·NaVILA 근거)과 시연 시나리오 6개. 출처 표에 Hiwonder/OpenClaw 추가
 - 팀 공유용 배포판 `tools/make_release.sh` → `dist/rospider-share/` (git 제외): ws_official 기준 스택(가상 하드웨어·imu_calib·덧씌우기)과 그것이 빌려 쓰는 예전 스택 패키지 다섯(interfaces·sim_client·sim_description·gazebo·navigation), docker 일체, 근거 문서, 배포판 README(`tools/release/README.md`: 구조·설치·센서·TF·RViz·이동·SLAM·Nav2·알려진 문제), 외부 소스 받기 `fetch_sources.sh`(공식 `490080f`·rf2o·AWS). 공유 범위는 센서·이동·SLAM·Nav2까지 — 팔·IK·집기·선 추종·비전·MoveIt·Isaac 제외. 발표 원고 `reports/2026-10-13-배포판/발표.md`. 공유 저장소(비공개) https://github.com/donghee-ai/rospider-share — `make_release.sh`는 그 폴더의 `.git`을 남기고 다시 쓴다
 - 덧씌우기 SLAM 변형 `slam_extra:=cartographer_imu` (`rospider_sim_overlay/config/cartographer_imu.lua`): IMU를 Cartographer에 직접 넣어 중력 방향으로 스캔을 세우고 높이(z)로 바닥 빔을 자른다 — 공식 보행이 앞으로 약 1.2° 숙인 채 걸어 3.5~5 m 앞 바닥이 벽처럼 찍히는 것(실험-0025 참값 측정)의 대책. 기록 재생 도구 `tools/bag_slam.sh`·`odom_tf.py`(다른 도메인에서 같은 bag으로 설정만 바꿔 채점). 판마다 남기는 것을 늘림: `compare.sh`가 기록(bag: 레이저·IMU·오도메트리·참값·TF·Nav2 경로, `BAG=0`이면 끔)을 녹음하고 끝에 `tools/run_plot.py`로 그림 한 장(정답 벽 + 지도 + 참값·오도메트리 궤적 + 목표·오차 + 60초마다 로봇 자리·방향)을 만든다. `odom_log.py`가 CSV 머리에 절대 원점을 적는다. `compare.sh`에 `POSE=`(공식 내장 자세, 예: 조이스틱의 `SLAM_POSE` 100 mm)·`ARM=slam`(공식 지도 팔 자세)·`SLAM_EXTRA=` 환경변수. 공식 기본 자세는 수평으로 정의돼 있음을 확인 (`build_in_pose.py`) — ws_official/COMMANDS.md 6절
@@ -177,6 +203,8 @@ related: [doc-rules, index-root]
 - 젠가 블록 3개(75×25×15 mm, 16 g)를 방 월드 작업대에 배치
 
 ### Changed
+- Isaac 참값 stamp(10-18, 미검증 — GPU 사용 중): 브리지가 `/sim/pose_info`에 시뮬 시각을 싣고 `isaac_services_node`가 그 시각으로 `/sim/ground_truth`를 찍는다. 전엔 노드 시계라 stamp가 1 s 단위로 뭉쳐 가방 분석이 안 됐다
+- 시뮬 배터리·보드 위치(10-16, 사용자 요청): 공식 설명서 사진으로 배터리는 바닥판 안쪽 칸, 보드는 팔 반대쪽 2층임을 확인 → `hardware.py` 배터리 상자 중심 (0, 0, 0.030) → (0.011, 0, 0.014), 새 `JETSON` 덩어리 176 g(Orin Nano 가정)을 (−0.040, 0, 0.065)에. 나머지 질량은 0.75 → 0.57 kg. 근거는 `docs/3-사실과출처/하드웨어.md` 설명서 절
 - Isaac 백엔드를 **Isaac Sim 6.1**로 (ADR-0008): 드라이버 595에서 5.1·4.5가 `librtx.scenedb`로 죽는다. `Dockerfile.isaac` Python 3.12 + `isaacsim 6.1.0.0`(22.04·Humble 유지), ROS 라이브러리 `isaacsim.ros2.core/humble`, deprecated 센서 확장을 시작 때 `--enable`. 6.1 USD(중첩 링크·강체 아닌 `base_footprint`)에 맞춰 충돌 추리기를 강체 조상 이름으로, 참값을 articulation 루트에서 계산. 계약 20/20, 실시간 계수 0.71, 20초 0.855 m 전진. 2026-10-10 다시 확인: 계약 20/20(0.69), vx 0.04 시뮬 10 s 59.3 mm/s (실험-0017 "6.1 재확인"). 5.1 이미지는 PC 재설치 뒤 남아 있지 않다. 문서의 Isaac 판 표기를 6.1로 (실행환경·확인한사실·SETUP·COMMANDS·SIMULATION·규칙) 순간이동·파지 보조 동작, `odom_check` 회전 99%·직진 100%·옆 101% (5.1과 같음)
 - 걷기 기본 속도(직진·회전)를 `rospider_locomotion/config/walk.yaml` 한 곳으로 — route_drive·scatter_task·odom_check·terrain_test·teleop_wasd_node가 읽는다. 문서의 숫자는 위치로 바꿈
 - 문서 규칙: `related`는 한 방향만, 사실·공용 값은 한 곳에만 둔다 (CLAUDE.md, AGENTS.md 5절)

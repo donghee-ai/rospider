@@ -3,7 +3,7 @@ id: guide-simulation-en
 title: Bringing Up the Simulation (English)
 type: guide
 status: draft
-updated: 2026-10-12
+updated: 2026-10-13
 tags: [simulation, docker, mujoco, gazebo, isaac-sim, teleop, urdf]
 related: [guide-setup-en, guide-simulation-ko, guide-remote-en, doc-simulation, pkg-sim, exp-0013, exp-0015, doc-environment, doc-urdf-changes, issue-0006, exp-0022, exp-0023]
 ---
@@ -43,7 +43,7 @@ This document is written as the work happens. `status: draft` means it is not ve
 ## 1. Get the sources
 
 ```bash
-git clone <this-repo> ~/rospider
+git clone https://github.com/rospider/rospider.git ~/rospider
 cd ~/rospider/ws
 git clone -b Jetson_Nano_ROS2 https://github.com/Hiwonder/ROSpider.git hiwonder_rospider
 ```

@@ -3,7 +3,7 @@ id: index-onboarding
 title: 팀원 온보딩
 type: guide
 status: active
-updated: 2026-09-18
+updated: 2026-10-13
 tags: [onboarding, ros, docker]
 related: [index-root, guide-setup-ko, doc-contributing]
 ---
@@ -120,7 +120,7 @@ docker run hello-world
 ### 4-2. 저장소 받기
 
 ```bash
-git clone <저장소 주소> ~/rospider
+git clone https://github.com/rospider/rospider.git ~/rospider   # 팀 저장소 (비공개, 조직 rospider)
 cd ~/rospider
 ```
 

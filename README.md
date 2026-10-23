@@ -10,6 +10,8 @@ related: [doc-quickstart, index-packages, index-agents, index-follow, index-ours
 
 # rospider
 
+팀 저장소: https://github.com/rospider/rospider (비공개, 조직 `rospider`). 브랜치 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md). 공유판(센서·이동·SLAM·Nav2만)은 `tools/make_release.sh` → https://github.com/donghee-ai/rospider-share.
+
 Hiwonder ROSpider(6족 보행 로봇 + 6축 팔)의 **공식 자료를 따라하고, 한국어로 옮기고,
 강의 영상으로 만드는** 프로젝트.
 

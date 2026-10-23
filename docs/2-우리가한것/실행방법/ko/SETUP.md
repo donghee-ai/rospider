@@ -3,7 +3,7 @@ id: guide-setup-ko
 title: 환경 구축 가이드 (한국어)
 type: guide
 status: active
-updated: 2026-10-10
+updated: 2026-10-13
 tags: [setup, docker, ros]
 related: [guide-setup-en, guide-simulation-ko, doc-simulation, index-onboarding, doc-environment, ref-repositories]
 ---
@@ -62,7 +62,7 @@ GPU가 없으면 `docker-compose.yml`의 `deploy:` 블록을 지운다.
 ## 1. 저장소 준비
 
 ```bash
-git clone <this-repo> ~/rospider
+git clone https://github.com/rospider/rospider.git ~/rospider
 cd ~/rospider
 mkdir -p ws/src
 ```

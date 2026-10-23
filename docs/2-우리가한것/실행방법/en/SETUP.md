@@ -3,7 +3,7 @@ id: guide-setup-en
 title: Development Setup Guide (English)
 type: guide
 status: active
-updated: 2026-10-10
+updated: 2026-10-13
 tags: [setup, docker, ros]
 related: [guide-setup-ko, guide-simulation-en, doc-simulation, ref-repositories]
 ---
@@ -61,7 +61,7 @@ Without a GPU, delete the `deploy:` block from `docker-compose.yml`.
 ## 1. Get the sources
 
 ```bash
-git clone <this-repo> ~/rospider
+git clone https://github.com/rospider/rospider.git ~/rospider
 cd ~/rospider
 mkdir -p ws/src
 ```

@@ -3,9 +3,9 @@ id: index-official
 title: 공식 뼈대 스택 (ws_official)
 type: index
 status: active
-updated: 2026-10-13
+updated: 2026-10-18
 tags: [official, simulation, virtual-hardware, workspace]
-related: [index-root, ref-repositories, index-packages, doc-tf-check, doc-hardware, exp-0024, pkg-virtual-hw, pkg-imu-calib-port, pkg-sim-overlay, guide-official-commands]
+related: [index-root, ref-repositories, index-packages, doc-tf-check, doc-hardware, exp-0024, pkg-virtual-hw, pkg-imu-calib-port, pkg-sim-overlay, guide-official-commands, pkg-openclaw, pkg-mission]
 ---
 
 # ws_official — 공식 스택을 뼈대로 시뮬에서 돌린다
@@ -46,7 +46,10 @@ Hiwonder 공식 ROSpider 패키지(공식 저장소 `src/` 25개)를 **고치지
 | `src/rospider_virtual_hw/` | 가상 하드웨어·launch·시험 도구 (`tools/` 목록은 그 README) | 넣음 |
 | `src/imu_calib/` | `apply_calib` 대역 | 넣음 |
 | `src/rospider_sim_overlay/` | 공식 위에 얹는 우리 설정 (시뮬에서 더 나은 것만, launch 인자로) — [README](src/rospider_sim_overlay/README.md) | 넣음 |
+| `src/rospider_mission/` | 시나리오(임무)를 단계 객체로 정의하고 `mission_director` 노드가 자동 또는 대화(OpenClaw)로 실행 — [README](src/rospider_mission/README.md) | 넣음 |
+| `src/rospider_openclaw/` | OpenClaw 에이전트 연결 — Hiwonder/OpenClaw 노드·스킬을 ROSpider 토픽으로 옮긴 것 (말로 시키기 2층) — [README](src/rospider_openclaw/README.md) | 넣음 |
 | `build/` `install/` `log/`, `maps_*` | 빌드 산출물, 시험 지도 | 안 넣음 |
+| `src/external/` | 소스로 빌드하는 외부 패키지 — `m-explore-ros2`(프런티어 탐색 `explore_lite`, BSD, `git clone --depth 1 https://github.com/robo-friends/m-explore-ros2.git`), `vizanti`(브라우저 지도·조이스틱·목표 찍기, BSD-3, `ros2` 가지 2023-08, 우리 손질: rosbridge 지연 매개변수를 실수로·`?layout=` 미리 배치 `presets/rospider.json` — 콘솔 지도 탭이 iframe으로 씀) | 안 넣음 |
 | `compare/` | 공정 비교 판 결과 — 지도·로그·오도메트리 CSV·기록(bag) (실험-0025, `tools/compare.sh`) | 안 넣음 |
 
 ## 띄우기

@@ -3,9 +3,9 @@ id: index-notes
 title: 확정 전 문서
 type: index
 status: active
-updated: 2026-10-13
+updated: 2026-10-18
 tags: [draft, staging]
-related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-rl-judgement, doc-arrival-check, doc-control-plan-no-robot]
+related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-rl-judgement, doc-arrival-check, doc-control-plan-no-robot, doc-midterm-plan]
 ---
 
 # 4. 메모 (확정 전)
@@ -36,6 +36,8 @@ related: [index-docs, index-root, index-facts, index-follow, index-ours, doc-rl-
 | [15-강화학습판단](15-강화학습판단.md) | 강화학습 보행을 해 볼 것인가 | 한 사람의 판단 |
 | [16-실기체도착점검](16-실기체도착점검.md) | 도착한 날 점검 순서, 남은 미확인, Hiwonder 문의 초안 | 해 보지 않은 계획 |
 | [17-실물없이-제어테스트와-시연시나리오](17-실물없이-제어테스트와-시연시나리오.md) | 실물 없이 조종·테스트 방법 선택(제조사 OpenClaw 통합을 가상 로봇 위에, RL·VLA 보류)과 시연 시나리오 6개 — 2026-10-13 공개 정보 조사 | 확정 전 초안 |
+| [18-중간발표-1주계획](18-중간발표-1주계획.md) | 중간 발표 1주 계획: 공식 11장 대역 → OpenClaw → 의미 탐색, 시연 장면 8개, 일정, 사용자 결정 항목 (2026-10-13) | 확정 전 초안 |
+| [19-콘솔UI설계](19-콘솔UI설계.md) | 콘솔 UI 설계: Vizanti(BSD)는 그대로 가져와 지도·조종 탭에, OpenClaw Control UI는 못 넣어 REA·문서로 사용자 경험만 옮김 (2026-10-18) |
 
 ## 상위
 
