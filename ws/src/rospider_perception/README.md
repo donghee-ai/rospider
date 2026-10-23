@@ -26,6 +26,8 @@ ros2 run rospider_perception block_finder --selftest
 # 공식 스택(ws_official)에서는 카메라 틀을 공식 이름으로 (x 앞 틀, 실험-0027)
 ros2 run rospider_perception block_finder --truth --camera-frame depth_cam_link
 ros2 run rospider_perception block_finder --far   # 멀리 보기 (coarse_blocks, 둘러보기용)
+ros2 run rospider_perception block_finder --square 0 --truth   # 빨간 네모(탑 자리), 예상 방향 0°
+ros2 run rospider_perception block_finder --pose odom           # 로봇 자세를 /odom으로 (결과도 odom 틀)
 ```
 
 시뮬 참값은 비교에만 쓴다 (`rospider_sim_client.sim_client`). 지금은 작업 패키지가 이 모듈을 **라이브러리로 직접 부른다** —

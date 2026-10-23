@@ -344,6 +344,30 @@ def rpy_matrix(roll: float, pitch: float, yaw: float) -> np.ndarray:
 	])
 
 
+def odom_state() -> tuple[float, float, float, float, float, float]:
+	"""로봇 자체 추정 자세 (x, y, 0, 0, 0, yaw) — ``/odom`` 한 번 (odom 틀).
+
+	높이·롤·피치는 0으로 둔다: 카메라 변환이 base_footprint(바닥 위 점) 기준이라
+	평지에선 맞는다. 결과 좌표도 odom 틀이다.
+	"""
+	import rclpy
+	from nav_msgs.msg import Odometry
+	from rclpy.node import Node
+
+	node = Node('block_finder_odom')
+	got: dict = {}
+	node.create_subscription(
+		Odometry, '/odom', lambda m: got.setdefault('p', m.pose.pose), 10)
+	while 'p' not in got:
+		rclpy.spin_once(node, timeout_sec=0.1)
+	node.destroy_node()
+	p = got['p']
+	q = p.orientation
+	yaw = math.atan2(
+		2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+	return p.position.x, p.position.y, 0.0, 0.0, 0.0, yaw
+
+
 def capture(
 	pose: 'Callable[[], tuple[float, ...]] | None' = None,
 	camera_frame: str = CAMERA_FRAME, base_frame: str = BASE_FRAME,
@@ -499,8 +523,12 @@ def main() -> int:
 	parser.add_argument(
 		'--square', type=float, metavar='YAW_DEG',
 		help='블록 대신 빨간 네모(탑 자리)를 찾는다. 예상 방향(월드, °) ±45° 안에서')
+	parser.add_argument(
+		'--pose', choices=('truth', 'odom'), default='truth',
+		help='로봇 자세 공급원: 시뮬 참값(월드 틀) 또는 /odom(odom 틀, 실기체 방식)')
 	args = parser.parse_args()
 	rgb, intrinsics, camera = capture(
+		odom_state if args.pose == 'odom' else None,
 		camera_frame=args.camera_frame, base_frame=args.base_frame)
 	if args.save:
 		from PIL import Image as PImage

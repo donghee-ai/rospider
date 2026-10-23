@@ -13,7 +13,9 @@
 	python3 official_pick.py --walk 0.6 0 0.05 20  # 블록을 0.6 m 앞(+비낌)에 두고 멀리서
 	                                         # 찾아 돌고 걸어간(공식 보행·/odom) 뒤 찾아 집기
 	python3 official_pick.py --stack 3       # 블록 3개를 차례로 찾아 걸어가 집고, 탑 자리
-	                                         # (빨간 네모, 참값)로 걸어가 한 기둥으로 쌓기
+	                                         # (빨간 네모)로 걸어가 한 기둥으로 쌓기
+	python3 official_pick.py --stack 3 --odom  # 로봇 자세도 참값 대신 /odom: 제자리에서
+	                                         # 둘러보며 블록·네모를 odom 틀로 모은 뒤 진행
 
 공식 IK 틀: 원점은 base_link 기준 (+0.067, +0.004, −0.066) — joint1 축 아래, joint2에서
 0.192 m 아래, 서 있을 때 바닥 위 약 5 cm (arm_check.py로 추정, 10-24). 피치 90° = 손끝이
@@ -98,6 +100,9 @@ FOUND_LINE: Final[re.Pattern] = re.compile(
 	r'블록 \(([-\d.]+), ([-\d.]+)\) yaw ([-+\d.]+)°')
 SQUARE_LINE: Final[re.Pattern] = re.compile(
 	r'네모 \(([-\d.]+), ([-\d.]+)\) yaw ([-+\d.]+)°')
+SURVEY_TURNS: Final[int] = 8  # 둘러보기: 45°씩 8번
+SURVEY_MERGE_M: Final[float] = 0.10  # 이보다 가까운 두 관측은 같은 블록
+SURVEY_MAX_M: Final[float] = 1.1  # 이보다 먼 관측은 버린다 (멀리 보기는 1 m까지)
 BLOCK: Final[str] = 'jenga_0'
 BLOCK_HALF_HEIGHT: Final[float] = 0.0075
 LIFT_OK_M: Final[float] = 0.03
@@ -125,6 +130,7 @@ class OfficialPick(Node):
 			Odometry, '/odom', lambda m: setattr(self, 'odom', m.pose.pose), 10)
 		self.truth: Pose | None = None
 		self.grasp_z = GRASP_MARGIN
+		self.is_odom = False  # 로봇 자세를 /odom으로 (참값 없이)
 		self.models: dict[str, Pose] = {}
 		self.create_subscription(
 			Odometry, TOPIC_GROUND_TRUTH,
@@ -194,7 +200,9 @@ class OfficialPick(Node):
 		return None
 
 	def robot_yaw(self) -> tuple[float, float, float]:
-		"""참값 (x, y, yaw)."""
+		"""로봇 자세 (x, y, yaw) — 참값, 또는 --odom이면 /odom (odom 틀)."""
+		if self.is_odom:
+			return self.odom_xy_yaw()
 		p = self.truth
 		yaw = euler_from_quaternion([
 			p.orientation.x, p.orientation.y, p.orientation.z,
@@ -202,7 +210,8 @@ class OfficialPick(Node):
 		return p.position.x, p.position.y, yaw
 
 	def find_block(
-		self, pose: tuple[tuple[int, int], ...] = OBSERVE, is_far: bool = False
+		self, pose: tuple[tuple[int, int], ...] = OBSERVE, is_far: bool = False,
+		layer: int = 1,
 	) -> tuple[float, float, float] | None:
 		"""팔 자세 pose에서 block_finder로 가장 가까운 블록 → base_link (x, y, 상대 yaw).
 
@@ -214,9 +223,13 @@ class OfficialPick(Node):
 		self.spin(3.0)
 		run = subprocess.run(
 			['ros2', 'run', 'rospider_perception', 'block_finder',
-				'--camera-frame', CAMERA_FRAME, '--layer', '1']
+				'--camera-frame', CAMERA_FRAME, '--layer', str(layer),
+				'--pose', 'odom' if self.is_odom else 'truth']
 			+ (['--far'] if is_far else []),
 			capture_output=True, text=True, timeout=60)
+		self.last_found = [
+			(float(m[1]), float(m[2]), math.radians(float(m[3])))
+			for m in FOUND_LINE.finditer(run.stdout)]
 		rx, ry, ryaw = self.robot_yaw()
 		c, sn = math.cos(ryaw), math.sin(ryaw)
 		best = None
@@ -398,16 +411,44 @@ class OfficialPick(Node):
 		run = subprocess.run(
 			['ros2', 'run', 'rospider_perception', 'block_finder',
 				'--camera-frame', CAMERA_FRAME, '--square',
-				f'{math.degrees(ryaw):.1f}'],
+				f'{math.degrees(ryaw):.1f}',
+				'--pose', 'odom' if self.is_odom else 'truth'],
 			capture_output=True, text=True, timeout=60)
 		m = SQUARE_LINE.search(run.stdout)
 		if m is None:
 			print('  카메라로 네모를 못 찾았다')
 			return None
+		self.last_square = (
+			float(m[1]), float(m[2]), math.radians(float(m[3])))
 		found = self.relative(
 			float(m[1]), float(m[2]), math.radians(float(m[3])))
 		print('  카메라로 본 네모 (base_link):', tuple(round(v, 3) for v in found))
 		return found
+
+	def survey(self) -> tuple[list, tuple | None]:
+		"""제자리에서 45°씩 돌며 멀리 보기 — 블록들과 네모를 (odom/월드) 틀 좌표로 모은다."""
+		blocks: list = []
+		square = None
+		for look in range(SURVEY_TURNS):
+			self.find_block(REST[:5], is_far=True)
+			rx, ry, ryaw = self.robot_yaw()
+			seen = getattr(self, 'last_found', [])
+			print(f'  보기 {look + 1} (로봇 {rx:.2f}, {ry:.2f}, '
+				f'{math.degrees(ryaw):.0f}°): ' + ', '.join(
+					f'({wx:.2f}, {wy:.2f}) {math.hypot(wx - rx, wy - ry):.2f} m'
+					for wx, wy, _ in seen))
+			for wx, wy, wyaw in seen:
+				if math.hypot(wx - rx, wy - ry) > SURVEY_MAX_M:
+					continue
+				if all(math.hypot(wx - bx, wy - by) > SURVEY_MERGE_M
+						for bx, by, _ in blocks):
+					blocks.append((wx, wy, wyaw))
+			if square is None and self.find_square() is not None:
+				square = self.last_square
+			self.turn(2 * math.pi / SURVEY_TURNS)
+		print(f'  둘러보기: 블록 {len(blocks)}개, 네모 '
+			f'{"있음" if square else "없음"}')
+		return blocks, square
 
 	def lead_in(self, wx: float, wy: float) -> tuple[float, float]:
 		"""월드 점(참값)이 앞 LEAD_IN에 똑바로 오도록 돌고 걸어간다."""
@@ -466,11 +507,49 @@ class OfficialPick(Node):
 		self.spin(2.5)
 		return True
 
+	def survey_only(self) -> None:
+		"""장면(블록 3개·네모)을 놓고 둘러보기 결과를 참값(odom 틀로 변환)과 견준다."""
+		self.spin(2.0)
+		self.clear_others()
+		p = self.truth
+		tyaw = euler_from_quaternion([
+			p.orientation.x, p.orientation.y, p.orientation.z,
+			p.orientation.w])[2]
+		tx, ty = p.position.x, p.position.y
+		c, sn = math.cos(tyaw), math.sin(tyaw)
+		for i, (ahead, side, deg) in enumerate(STACK_BLOCKS):
+			self.set_model(f'jenga_{i}', tx + ahead * c - side * sn,
+				ty + ahead * sn + side * c, BLOCK_HALF_HEIGHT,
+				tyaw + math.radians(deg))
+		qa, qs = STACK_SQUARE[:2]
+		sx, sy = tx + qa * c - qs * sn, ty + qa * sn + qs * c
+		self.set_model(SQUARE_MODEL, sx, sy, 0.0, tyaw)
+		self.spin(1.5)
+		ox, oy, oyaw = self.odom_xy_yaw()
+		blocks, square = self.survey()
+		# 참값 → odom 틀 (둘러보기 시작 때의 두 자세로)
+		d = oyaw - tyaw
+		cd, sd = math.cos(d), math.sin(d)
+		for i in range(3):
+			wx, wy, _ = self.model_xy_yaw(f'jenga_{i}')
+			ex, ey = wx - tx, wy - ty
+			qx, qy = ox + ex * cd - ey * sd, oy + ex * sd + ey * cd
+			near = min(
+				(math.hypot(qx - bx, qy - by) for bx, by, _ in blocks),
+				default=float('nan'))
+			print(f'  jenga_{i} 참값(odom 틀) ({qx:.2f}, {qy:.2f}) — '
+				f'가장 가까운 관측 {near * 1000:.0f} mm')
+		print('  네모 관측:', square)
+
 	def stack(self, count: int) -> bool:
 		"""블록 count개를 찾아 걸어가 집고, 탑 네모로 걸어가 한 기둥으로 쌓는다."""
 		self.spin(2.0)
 		self.clear_others()
-		rx, ry, ryaw = self.robot_yaw()
+		p = self.truth  # 장면 배치는 월드(참값) 틀 — --odom이어도
+		ryaw = euler_from_quaternion([
+			p.orientation.x, p.orientation.y, p.orientation.z,
+			p.orientation.w])[2]
+		rx, ry = p.position.x, p.position.y
 		c, sn = math.cos(ryaw), math.sin(ryaw)
 
 		def world(ahead: float, side: float) -> tuple[float, float]:
@@ -485,19 +564,57 @@ class OfficialPick(Node):
 			self.set_model(
 				name, bx, by, BLOCK_HALF_HEIGHT, ryaw + math.radians(deg))
 		self.spin(1.5)
+		seen_blocks: list = []
+		seen_square = None
+		if self.is_odom:  # 참값 없이: 둘러보며 블록·네모를 odom 틀로
+			seen_blocks, seen_square = self.survey()
+			if seen_square is None or len(seen_blocks) < count:
+				print('둘러보기에서 다 못 찾았다')
+				return False
 		results = []
 		for layer, name in enumerate(names):
 			print(f'=== {name} → {layer + 1}층')
-			wx, wy, _ = self.model_xy_yaw(name)
-			self.approach_point(wx, wy)  # 참값으로 블록 가까이 (멀리 보기 대신)
+			if self.is_odom:
+				rx, ry, _ = self.robot_yaw()
+				wx, wy, _ = min(
+					seen_blocks, key=lambda b: math.hypot(b[0] - rx, b[1] - ry))
+				seen_blocks.remove((wx, wy, _))
+			else:
+				wx, wy, _ = self.model_xy_yaw(name)
+			if self.is_odom:
+				# 둘러보기 위치는 6~8 cm 틀린다 → 0.45 m 앞에서 다시 보고 들어간다
+				self.lead_in(wx, wy)
+				seen = self.find_block(REST[:5], is_far=True)
+				if seen is not None and math.hypot(seen[0], seen[1]) < 0.8:
+					if abs(math.atan2(seen[1], seen[0])) > TURN_SKIP:
+						self.turn(math.atan2(seen[1], seen[0]))
+						seen = self.find_block(REST[:5], is_far=True) or seen
+					self.straight_in(math.hypot(seen[0], seen[1]))
+				else:
+					bx, _, _ = self.relative(wx, wy)
+					self.straight_in(bx)
+			else:
+				self.approach_point(wx, wy)
 			found = self.find_block()
+			if found is None:  # 너무 가까우면 손가락 사이에 잘려 안 잡힌다 → 조금 물러나 다시
+				self.walk(-0.04)
+				found = self.find_block()
+			if found is None:  # 한 번 더: 멀리 보기로 남은 어긋남을 맞추고
+				seen = self.find_block(REST[:5], is_far=True)
+				if seen is not None:
+					self.sidestep(seen[1])
+					self.walk(seen[0] - REACH)
+					found = self.find_block()
 			if found is None:
 				print('블록을 못 찾았다')
 				return False
 			if not self.pick_found(*found):
 				return False
-			tx, ty, tyaw = self.model_xy_yaw(SQUARE_MODEL)
-			self.lead_in(tx, ty)  # 여기까지는 참값
+			if self.is_odom:
+				tx, ty, tyaw = seen_square
+			else:
+				tx, ty, tyaw = self.model_xy_yaw(SQUARE_MODEL)
+			self.lead_in(tx, ty)
 			# 여기부터 카메라: 0.45 m 앞에서 본 네모로 방향을 맞추고, 곧게 걸은 거리(odom)를
 			# 빼서 놓을 자리를 정한다. 0.19 m까지 다가가면 다리·집게에 가려 네모 중심이 10 cm
 			# 틀린다 (3판) — 가까이서는 다시 보지 않는다
@@ -513,11 +630,17 @@ class OfficialPick(Node):
 			self.straight_in(bx)
 			x, y, _ = self.odom_xy_yaw()
 			bx -= math.hypot(x - ox, y - oy)
+			if layer > 0:  # 쌓인 윗블록을 가까이서 다시 찾아 그 위에 (mm 정밀도)
+				top = self.find_block(layer=layer)
+				if top is not None:
+					bx, by, rel = top
+					print('  윗블록을 다시 봄:', tuple(round(v, 3) for v in top))
 			print(f'  놓을 자리 (base_link): 앞 {bx:.3f} 옆 {by:.3f} yaw {rel:+.2f}')
 			if abs(bx - REACH) > 0.06:
 				print('  집는 점에서 너무 멀다 — 놓기 중단')
 				return False
 			self.place_held(bx, by, rel, layer)
+			tx, ty, tyaw = self.model_xy_yaw(SQUARE_MODEL)  # 채점은 참값으로
 			px, py, pyaw = self.model_xy_yaw(name)
 			err = math.hypot(px - tx, py - ty)
 			z = self.models[name].position.z
@@ -593,12 +716,21 @@ def main() -> None:
 	parser.add_argument(
 		'--stack', type=int, default=0, metavar='N',
 		help='블록 N개를 찾아 집어 탑 네모에 한 기둥으로 쌓는다')
+	parser.add_argument(
+		'--odom', action='store_true',
+		help='로봇 자세를 참값 대신 /odom으로 (둘러보기로 블록·네모를 찾는다)')
+	parser.add_argument(
+		'--survey', action='store_true',
+		help='장면을 놓고 둘러보기만 (관측과 참값을 견준다)')
 	args = parser.parse_args()
 	dx, dy, dyaw = (args.offset + [0.0, 0.0, 0.0])[:3]
 	rclpy.init()
 	node = OfficialPick()
+	node.is_odom = args.odom
 	try:
-		if args.stack:
+		if args.survey:
+			node.survey_only()
+		elif args.stack:
 			node.stack(args.stack)
 		else:
 			node.run(dx, dy, dyaw, args.assist, args.find, args.walk)
