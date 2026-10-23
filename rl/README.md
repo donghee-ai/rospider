@@ -20,20 +20,26 @@ ROSpider 18자유도(팔 고정) 다리 정책을 Isaac Lab 3.0 + rsl_rl(PPO)로
 | 컨테이너 | `docker/Dockerfile.isaac-rl`, `./docker/run.sh isaac-rl-build` → `isaac-rl` |
 | 로봇 입력 | `ws/build/sim51/rospider_armfixed.urdf` (`make_sim_urdf --arm-fixed`, ws_official을 source한 채) |
 | 코드 | `rospider_rl/` — 아래 구조 |
+| 돌리기 | `./rl/train.sh usd` (URDF → USD, 처음 한 번) → `calib`(사전 보행 부호·연기 시험) → `train --task Rospider-Rough-v0 --num_envs 4096 physics=isaacsim_physx` → `export --task … --checkpoint … --out runs/export/rough` → 채점 `scripts/eval_terrain.py`, 진단 `scripts/diag_env.py` |
+| 결과 | `runs/logs/rsl_rl/<experiment>/<run>/`(체크포인트·TensorBoard), `runs/export/<name>/policy.onnx` + `policy_meta.json` — git 밖 |
 
 ```
 rl/
 ├── README.md
 ├── rospider_rl/              Python 패키지 (Isaac Lab 확장)
 │   ├── __init__.py           gym 태스크 등록 (Rospider-Rough-v0 …)
-│   ├── robot.py              ROSpider 관절 모델: URDF→USD, 서보 구동기(지연 PD, 토크·속도 한계), 선 자세
+│   ├── robot.py              ROSpider 관절 모델: RL용 URDF·USD, 서보 구동기(지연 PD, 토크·속도 한계), 선 자세
+│   ├── gait.py · gait_params.py  삼각보행 사전 (torch) · 그 상수 (배포 노드와 공유)
 │   ├── terrain.py            지형 교육과정: 평지 → 울퉁불퉁 → 단·계단 (높이는 다리 길이 비율)
+│   ├── mdp.py                잔차 보행 행동, 위상 관측, 삼각 접지·서보 속도 벌점, 지형 기준 높이 끝냄, 작은 로봇용 교육과정
 │   ├── env_cfg.py            관측·행동·보상·종료·무작위화 (ManagerBased)
 │   ├── agent_cfg.py          rsl_rl PPO 설정
 │   └── export.py             학습된 정책 → ONNX (+ 관측 정규화 상수)
 ├── scripts/
-│   ├── train.py              학습
-│   ├── play.py               재생·영상·지표
-│   └── eval_terrain.py       실험-0010과 같은 시험장 채점 (단·계단·경사)
+│   ├── train.py · play.py    학습 · 재생(Isaac Lab 통합 CLI + 우리 태스크 등록)
+│   ├── export.py             학습된 정책 → ONNX + policy_meta.json (torch 대비 검증)
+│   ├── eval_terrain.py       지형 종류 × 난이도 채점 (전진 거리·넘어짐)
+│   ├── calib_gait.py         사전 보행 부호 보정 + 연기 시험
+│   └── diag_env.py           리셋 뒤 1 s 진단 (높이·접촉·토크 포화·끝남 사유)
 └── runs/                     결과 — git 밖
 ```

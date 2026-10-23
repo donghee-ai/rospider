@@ -96,10 +96,13 @@ def main() -> None:
 				with torch.no_grad():  # 기울기가 달린 텐서는 warp 쪽에서 못 받는다
 					action = policy(obs).detach()
 			before = robot.data.root_pos_w.torch[:, :2].clone()
-			obs, _, dones, _ = wrapped.step(action)
-			first = (dones > 0) & (fallen == 0)
+			obs, _, dones, extras = wrapped.step(action)
+			# 시간 끝(20 s)은 넘어진 게 아니다 — 끝남 중 time_outs를 뺀다
+			timed_out = extras.get('time_outs', torch.zeros_like(dones))
+			fell = (dones > 0) & ~(timed_out > 0)
+			first = fell & (fallen == 0)
 			end[first] = before[first]
-			fallen = torch.maximum(fallen, dones.float())
+			fallen = torch.maximum(fallen, fell.float())
 		alive = fallen == 0
 		end[alive] = robot.data.root_pos_w.torch[:, :2][alive]
 		forward = (end - start)[:, 0] * torch.cos(yaw0) \
