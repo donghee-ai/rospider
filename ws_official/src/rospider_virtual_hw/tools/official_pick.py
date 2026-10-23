@@ -10,6 +10,8 @@
 	python3 official_pick.py --assist        # 파지 보조(DetachableJoint)도 붙여서
 	python3 official_pick.py --find 0.02 0.03 25   # 블록을 비껴 놓고, 참값 대신
 	                                         # 카메라(block_finder)로 찾은 자리를 집는다
+	python3 official_pick.py --walk 0.6 0 0.05 20  # 블록을 0.6 m 앞(+비낌)에 두고 멀리서
+	                                         # 찾아 돌고 걸어간(공식 보행·/odom) 뒤 찾아 집기
 
 공식 IK 틀: 원점은 base_link 기준 (+0.067, +0.004, −0.066) — joint1 축 아래, joint2에서
 0.192 m 아래, 서 있을 때 바닥 위 약 5 cm (arm_check.py로 추정, 10-24). 피치 90° = 손끝이
@@ -30,7 +32,8 @@ from typing import Final
 import numpy as np
 import rclpy
 from arm_kinematics_msgs.srv import SetRobotPose
-from geometry_msgs.msg import Pose
+from geometry_msgs.msg import Pose, Twist
+from kinematics_msgs.msg import Traveling
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rospider_interfaces.msg import ModelPoses
@@ -58,6 +61,22 @@ REST: Final[tuple[tuple[int, int], ...]] = (
 OBSERVE: Final[tuple[tuple[int, int], ...]] = (
 	(19, 500), (20, 617), (21, 179), (22, 42), (23, 500))
 CAMERA_FRAME: Final[str] = 'depth_cam_link'  # 공식 틀 (x 앞)
+# 접근은 공식 traveling의 걸음 수 명령으로 (cmd_vel은 한 주기 단위 — 0.05에 107 mm,
+# 0.3 rad/s에 66° — 로만 움직여 정밀하게 못 선다. 10-24 실측). 걸음당 (참값):
+# 앞 = 보폭 × 1.9, 회전 = rotation × 1.9 (rad), 옆걸음(direction ±90°) = 보폭 × 1.6
+STEP_FORWARD_GAIN: Final[float] = 1.9
+STEP_TURN_GAIN: Final[float] = 1.9
+STEP_SIDE_GAIN: Final[float] = 1.6
+STRIDE_MAX_MM: Final[float] = 40.0
+STRIDE_MIN_MM: Final[float] = 5.0
+TURN_PER_STEP: Final[float] = math.radians(10.0)
+STEP_TIME: Final[float] = 1.0
+WALK_TOL: Final[float] = 0.015  # m
+TURN_SKIP: Final[float] = math.radians(5.0)  # 이보다 작으면 안 돌고 IK 옆 범위로 집는다
+# 도착 뒤 다시 본 블록이 집는 점에서 이보다 멀면 한 번 더 다가간다 (옆은 옆걸음으로)
+NEAR_X_TOL: Final[float] = 0.025
+NEAR_Y_TOL: Final[float] = 0.025
+OTHER_BLOCKS_AWAY: Final[tuple[float, float]] = (3.0, 3.0)  # 시험 때 나머지 블록 치울 곳
 RAD_PER_TICK: Final[float] = math.radians(240.0) / 1000  # servo_map과 같다
 # arm_pick_node와 같다: 그리퍼 yaw = joint1 + WRIST_SIGN·joint5
 WRIST_SIGN: Final[float] = -1.0
@@ -82,6 +101,12 @@ class OfficialPick(Node):
 			client.wait_for_service(timeout_sec=10)
 		self._servo = self.create_publisher(
 			ServosPosition, topics.TOPIC_SERVO, 1)
+		self._cmd = self.create_publisher(Twist, topics.TOPIC_CMD_VEL, 1)
+		self._stand = self.create_publisher(
+			Traveling, topics.TOPIC_TRAVELING, 1)
+		self.odom: Pose | None = None
+		self.create_subscription(
+			Odometry, '/odom', lambda m: setattr(self, 'odom', m.pose.pose), 10)
 		self.truth: Pose | None = None
 		self.models: dict[str, Pose] = {}
 		self.create_subscription(
@@ -159,17 +184,21 @@ class OfficialPick(Node):
 			p.orientation.w])[2]
 		return p.position.x, p.position.y, yaw
 
-	def find_block(self) -> tuple[float, float, float] | None:
-		"""관찰 자세에서 block_finder로 가장 가까운 블록 → base_link (x, y, 상대 yaw).
+	def find_block(
+		self, pose: tuple[tuple[int, int], ...] = OBSERVE, is_far: bool = False
+	) -> tuple[float, float, float] | None:
+		"""팔 자세 pose에서 block_finder로 가장 가까운 블록 → base_link (x, y, 상대 yaw).
 
 		block_finder는 자기 노드를 띄우므로 따로 돌린다(subprocess). 월드 좌표는
 		로봇 참값으로 base_link 틀로 돌린다 (로봇 자세는 시뮬 지름길).
+		가까운 관찰은 OBSERVE(0.19 m 앞), 먼 관찰은 REST(카메라 47° 아래, 0.23~1 m).
 		"""
-		self.servos(OBSERVE, 1.5)
+		self.servos(pose, 1.5)
 		self.spin(3.0)
 		run = subprocess.run(
 			['ros2', 'run', 'rospider_perception', 'block_finder',
-				'--camera-frame', CAMERA_FRAME, '--layer', '1'],
+				'--camera-frame', CAMERA_FRAME, '--layer', '1']
+			+ (['--far'] if is_far else []),
 			capture_output=True, text=True, timeout=60)
 		rx, ry, ryaw = self.robot_yaw()
 		c, sn = math.cos(ryaw), math.sin(ryaw)
@@ -185,13 +214,96 @@ class OfficialPick(Node):
 		print('찾은 블록 (base_link):', best and tuple(round(v, 3) for v in best))
 		return best
 
-	def place_block(self, dx: float, dy: float, dyaw_deg: float) -> None:
-		"""블록을 로봇 앞 집는 점(+비낌)에 참값으로 놓는다."""
+	def odom_xy_yaw(self) -> tuple[float, float, float]:
+		"""공식 /odom (x, y, yaw)."""
+		p = self.odom
+		yaw = euler_from_quaternion([
+			p.orientation.x, p.orientation.y, p.orientation.z,
+			p.orientation.w])[2]
+		return p.position.x, p.position.y, yaw
+
+	def stop(self) -> None:
+		"""공식 멈춤: cmd_vel 0 뒤 traveling gait 0 (cmd_vel 0만으론 제자리걸음)."""
+		self._cmd.publish(Twist())
+		halt = Traveling()
+		halt.gait, halt.time = 0, 1.0
+		self._stand.publish(halt)
+		self.spin(2.0)
+
+	def steps(
+		self, count: int, stride_mm: float = 0.0, rotation: float = 0.0,
+		direction: float = 0.0,
+	) -> None:
+		"""공식 traveling 걸음 count번 (gait 2) 보내고 끝날 때까지 기다린 뒤 선다."""
+		msg = Traveling()
+		msg.gait, msg.steps, msg.time = 2, int(count), STEP_TIME
+		msg.stride, msg.height = float(stride_mm), 20.0
+		msg.rotation, msg.direction = float(rotation), float(direction)
+		msg.interrupt, msg.relative_height = True, False
+		self._stand.publish(msg)
+		self.spin(STEP_TIME * count + 2.5)
+		self.stop()
+
+	def turn(self, angle: float) -> None:
+		"""제자리 회전 angle [rad] — 걸음당 약 10°씩, 회전만 (보폭 0)."""
+		if abs(angle) < TURN_SKIP:
+			return
+		_, _, yaw0 = self.odom_xy_yaw()
+		count = max(1, round(abs(angle) / TURN_PER_STEP))
+		self.steps(count, 0.0, angle / (STEP_TURN_GAIN * count))
+		_, _, yaw = self.odom_xy_yaw()
+		turned = (yaw - yaw0 + math.pi) % (2 * math.pi) - math.pi
+		print(f'  돌기 {math.degrees(angle):+.1f}° ({count}걸음) → odom '
+			f'{math.degrees(turned):+.1f}°')
+
+	def walk(self, distance: float) -> None:
+		"""앞으로 distance [m] — 보폭 ≤ 40 mm 걸음 수로."""
+		if distance <= WALK_TOL:
+			return
+		x0, y0, _ = self.odom_xy_yaw()
+		per_step = STRIDE_MAX_MM / 1000 * STEP_FORWARD_GAIN
+		count = max(1, math.ceil(distance / per_step))
+		stride = max(
+			STRIDE_MIN_MM, distance * 1000 / (STEP_FORWARD_GAIN * count))
+		self.steps(count, stride)
+		x, y, _ = self.odom_xy_yaw()
+		print(f'  걷기 {distance:.3f} m ({count}걸음 × {stride:.0f} mm) → odom '
+			f'{math.hypot(x - x0, y - y0):.3f} m')
+
+	def sidestep(self, offset: float) -> None:
+		"""옆으로 offset [m] (+ 왼쪽) — direction ±90° 걸음."""
+		if abs(offset) < WALK_TOL:
+			return
+		per_step = STRIDE_MAX_MM / 1000 * STEP_SIDE_GAIN
+		count = max(1, math.ceil(abs(offset) / per_step))
+		stride = max(
+			STRIDE_MIN_MM, abs(offset) * 1000 / (STEP_SIDE_GAIN * count))
+		self.steps(count, stride, 0.0, math.copysign(math.pi / 2, offset))
+		print(f'  옆걸음 {offset * 1000:+.0f} mm ({count}걸음 × {stride:.0f} mm)')
+
+	def clear_others(self) -> None:
+		"""시험용: 집을 블록 말고 나머지 젠가 블록을 멀리 치운다."""
+		for i in range(9):
+			name = f'jenga_{i}'
+			if name == BLOCK:
+				continue
+			req = SetModelPose.Request()
+			req.name = name
+			req.pose.position.x = OTHER_BLOCKS_AWAY[0]
+			req.pose.position.y = OTHER_BLOCKS_AWAY[1] + 0.1 * i
+			req.pose.position.z = BLOCK_HALF_HEIGHT
+			req.pose.orientation.w = 1.0
+			self.call(self._set_pose, req)
+
+	def place_block(
+		self, dx: float, dy: float, dyaw_deg: float, ahead: float = REACH
+	) -> None:
+		"""블록을 로봇 앞 ahead(+비낌)에 참값으로 놓는다."""
 		p = self.truth
 		yaw = euler_from_quaternion([
 			p.orientation.x, p.orientation.y, p.orientation.z,
 			p.orientation.w])[2]
-		ox, oy = REACH + dx, dy
+		ox, oy = ahead + dx, dy
 		req = SetModelPose.Request()
 		req.name = BLOCK
 		c, sn = math.cos(yaw), math.sin(yaw)
@@ -204,15 +316,51 @@ class OfficialPick(Node):
 		self.call(self._set_pose, req)
 		self.spin(1.5)
 
+	def approach(self) -> bool:
+		"""멀리서 찾아(REST 자세) 돌고 걸어가 블록을 앞 REACH에 둔다.
+
+		도착 뒤 가까운 자세로 다시 보고, 집는 점에서 많이 벗어나 있으면 한 번 더 다가간다.
+		"""
+		found = self.find_block(REST[:5], is_far=True)
+		if found is None:
+			print('멀리서 블록을 못 찾았다')
+			return False
+		for attempt in range(3):
+			bx, by, _ = found
+			print(f'  본 블록: 앞 {bx:.3f} 옆 {by:.3f}')
+			near = abs(bx - REACH) < NEAR_X_TOL and abs(by) < NEAR_Y_TOL
+			if attempt and near:
+				return True
+			if attempt == 0:  # 멀리서: 돌아서 똑바로 보고 걷는다
+				self.turn(math.atan2(by, bx))
+				self.walk(math.hypot(bx, by) - REACH)
+			else:  # 가까이서: 옆걸음·앞걸음으로 맞춘다
+				self.sidestep(by)
+				self.walk(bx - REACH)
+			found = self.find_block()
+			if found is None:
+				found = self.find_block(REST[:5], is_far=True)
+			if found is None:
+				print('다가간 뒤 블록을 못 찾았다')
+				return False
+		return True
+
 	def run(
 		self, dx: float, dy: float, dyaw: float, is_assisted: bool,
-		is_found: bool = False,
+		is_found: bool = False, walk_from: float = 0.0,
 	) -> bool:
-		"""놓기 → (찾기) → 열기 → 위 → 내려 쥐기 → 들기 → 판정 → 내려놓기 → 쉼."""
+		"""놓기 → (멀리서 찾아 걷기) → (찾기) → 열기 → 위 → 내려 쥐기 → 들기 → 판정
+		→ 내려놓기 → 쉼."""
 		self.spin(2.0)
-		self.place_block(dx, dy, dyaw)
+		if walk_from > 0:
+			self.clear_others()
+		self.place_block(dx, dy, dyaw, walk_from if walk_from > 0 else REACH)
 		z0 = self.models[BLOCK].position.z
 		x, y, yaw = REACH, 0.0, 0.0
+		if walk_from > 0:
+			is_found = True
+			if not self.approach():
+				return False
 		if is_found:
 			found = self.find_block()
 			if found is None:
@@ -255,12 +403,15 @@ def main() -> None:
 	parser.add_argument('--assist', action='store_true')
 	parser.add_argument(
 		'--find', action='store_true', help='참값 대신 카메라로 찾은 자리를 집는다')
+	parser.add_argument(
+		'--walk', type=float, default=0.0, metavar='M',
+		help='블록을 M m 앞에 두고 멀리서 찾아 걸어간 뒤 집는다 (--find 포함)')
 	args = parser.parse_args()
 	dx, dy, dyaw = (args.offset + [0.0, 0.0, 0.0])[:3]
 	rclpy.init()
 	node = OfficialPick()
 	try:
-		node.run(dx, dy, dyaw, args.assist, args.find)
+		node.run(dx, dy, dyaw, args.assist, args.find, args.walk)
 	finally:
 		node.destroy_node()
 		rclpy.try_shutdown()

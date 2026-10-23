@@ -493,6 +493,9 @@ def main() -> int:
 		'--camera-frame', default=CAMERA_FRAME,
 		help='카메라 틀 (x 앞). 공식 스택은 depth_cam_link')
 	parser.add_argument('--base-frame', default=BASE_FRAME)
+	parser.add_argument(
+		'--far', action='store_true',
+		help='멀리 보기 (coarse_blocks): 작은 덩어리도 블록으로, 크기 검사 없이')
 	args = parser.parse_args()
 	rgb, intrinsics, camera = capture(
 		camera_frame=args.camera_frame, base_frame=args.base_frame)
@@ -500,7 +503,13 @@ def main() -> int:
 		from PIL import Image as PImage
 		PImage.fromarray(rgb).save(args.save)
 	layers = (args.layer, ) if args.layer else tuple(range(1, MAX_LAYER + 1))
-	found = find_blocks(rgb, intrinsics, camera, layers)
+	if args.far:
+		found = [
+			Found(x, y, yaw if yaw is not None else 0.0, 0, 1, 0.0, 0.0)
+			for x, y, yaw in coarse_blocks(rgb, intrinsics, camera)
+		]
+	else:
+		found = find_blocks(rgb, intrinsics, camera, layers)
 	poses = {}
 	if args.truth:
 		from rospider_sim_client.sim_client import model_poses

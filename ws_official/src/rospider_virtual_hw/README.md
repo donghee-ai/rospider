@@ -91,7 +91,7 @@ related: [index-official, pkg-sim-description, pkg-gazebo, ref-repositories, exp
 | `measure.py -- <명령>` | 공식 예제 하나를 돌리며 몸 이동·높이·롤·피치 |
 | `app_client.py <앱> --mode [--bool]` | 휴대폰 앱 대역 (들어가기·모드·하트비트) |
 | `arm_check.py` | 펄스 명령 → 공식 FK와 **생성 URDF**(손끝 공식 값) 손끝의 변위 비교 + 공식 IK 틀 원점 추정 (공식 `/tf`는 공식 URDF라 안 씀) |
-| `official_pick.py [dx dy yaw°] [--assist] [--find]` | 공식 IK + 공식 서보 명령으로 바닥 블록 집기 (실험-0027). 블록은 참값으로 놓고, `--find`면 관찰 자세에서 `block_finder`(공식 카메라 틀)로 찾은 자리를 집는다. 비껴 놓아 허용 오차를 본다 |
+| `official_pick.py [dx dy yaw°] [--assist] [--find] [--walk D]` | 공식 IK + 공식 서보 명령으로 바닥 블록 집기 (실험-0027). 블록은 참값으로 놓고, `--find`면 관찰 자세에서 `block_finder`(공식 카메라 틀)로 찾은 자리를, `--walk D`면 D m 앞에 둔 블록을 멀리서 찾아 공식 traveling 걸음 수로 돌고 걸어가 집는다. 비껴 놓아 허용 오차를 본다 |
 | `reset_pose.py x y yaw [z]` | 순간이동 |
 | (중계) | `/cmd_vel` → `/controller/cmd_vel`은 `ros2 run rospider_sim_overlay cmd_vel_relay` 하나 (배율 파라미터로 느리게도). 예전 `cmd_relay.py`·`compare/cmd_relay_slow.py`는 2026-10-23 합침 |
 | `slam_run.sh`, `slam_overlay_run.sh`, `nav_run.sh`, `nav_leg_run.sh`, `nav_overlay_run.sh`, `balance_try.sh`, `slope_balance.sh`, `odom_test.sh` | 실험-0024 절차 (공식·덧씌우기 지도·길찾기, 균형, 오도메트리) |
