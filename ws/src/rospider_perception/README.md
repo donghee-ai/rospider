@@ -3,7 +3,7 @@ id: pkg-perception
 title: rospider_perception
 type: package
 status: active
-updated: 2026-10-07
+updated: 2026-10-24
 tags: [ros2, package]
 related: [index-packages, pkg-sim-client, pkg-task, exp-0009, exp-0015, pkg-sim, exp-0019, exp-0020]
 ---
@@ -23,6 +23,8 @@ related: [index-packages, pkg-sim-client, pkg-task, exp-0009, exp-0015, pkg-sim,
 ```bash
 ros2 run rospider_perception block_finder --truth --save /tmp/view.png   # 지금 팔 자세에서 찾기 + 참값 비교
 ros2 run rospider_perception block_finder --selftest
+# 공식 스택(ws_official)에서는 카메라 틀을 공식 이름으로 (x 앞 틀, 실험-0027)
+ros2 run rospider_perception block_finder --truth --camera-frame depth_cam_link
 ```
 
 시뮬 참값은 비교에만 쓴다 (`rospider_sim_client.sim_client`). 지금은 작업 패키지가 이 모듈을 **라이브러리로 직접 부른다** —

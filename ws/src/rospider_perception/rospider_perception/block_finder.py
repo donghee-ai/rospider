@@ -345,12 +345,15 @@ def rpy_matrix(roll: float, pitch: float, yaw: float) -> np.ndarray:
 
 
 def capture(
-	pose: 'Callable[[], tuple[float, ...]] | None' = None
+	pose: 'Callable[[], tuple[float, ...]] | None' = None,
+	camera_frame: str = CAMERA_FRAME, base_frame: str = BASE_FRAME,
 ) -> tuple[np.ndarray, tuple, tuple[np.ndarray, np.ndarray]]:
 	"""영상 한 장, 내부 파라미터, 카메라 → 월드 변환을 받는다 (ROS + Gazebo).
 
 	pose: 로봇 자세 (x, y, z, roll, pitch, yaw)를 주는 함수. 없으면 시뮬 참값.
 	로봇 자체 추정을 주면 결과도 그 추정의 틀(odom)이다.
+	camera_frame: x 앞·y 왼·z 위 틀이어야 한다. 예전 스택은 ``depth_cam_lens``,
+	공식 스택은 공식 ``depth_cam_link``(렌즈 7 mm 차이는 무시).
 	"""
 	import rclpy
 	import tf2_ros
@@ -375,7 +378,7 @@ def capture(
 		rclpy.spin_once(node, timeout_sec=0.1)
 		try:
 			transform = buffer.lookup_transform(
-				BASE_FRAME, CAMERA_FRAME, rclpy.time.Time()
+				base_frame, camera_frame, rclpy.time.Time()
 			).transform
 		except Exception:  # noqa: BLE001 — TF가 아직 없음
 			pass
@@ -486,8 +489,13 @@ def main() -> int:
 	)
 	parser.add_argument('--truth', action='store_true', help='시뮬 참값과 비교')
 	parser.add_argument('--save', help='영상을 이 경로(PNG)에 저장')
+	parser.add_argument(
+		'--camera-frame', default=CAMERA_FRAME,
+		help='카메라 틀 (x 앞). 공식 스택은 depth_cam_link')
+	parser.add_argument('--base-frame', default=BASE_FRAME)
 	args = parser.parse_args()
-	rgb, intrinsics, camera = capture()
+	rgb, intrinsics, camera = capture(
+		camera_frame=args.camera_frame, base_frame=args.base_frame)
 	if args.save:
 		from PIL import Image as PImage
 		PImage.fromarray(rgb).save(args.save)
