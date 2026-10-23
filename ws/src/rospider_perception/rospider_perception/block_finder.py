@@ -20,6 +20,7 @@
 """
 import argparse
 import math
+import os
 import sys
 from typing import Final, NamedTuple
 
@@ -268,6 +269,20 @@ def red_mask(rgb: np.ndarray) -> np.ndarray:
 	return (r > MIN_BRIGHTNESS) & (g / red < 0.45) & (b / red < 0.45)
 
 
+SAVE_ENV: Final[str] = 'BLOCK_FINDER_SAVE'  # 있으면 찍은 영상을 그 폴더에 저장 (진단)
+# 쥠 확인 창: 영상 아래쪽 HELD_ROWS, 가운데 HELD_COLS (집게 사이). 들고 있으면 나무색이 찬다
+HELD_ROWS: Final[tuple[float, float]] = (0.55, 1.0)
+HELD_COLS: Final[tuple[float, float]] = (0.3, 0.7)
+
+
+def held_fraction(rgb: np.ndarray) -> float:
+	"""집게 사이 창의 나무색 비율 (0~1)."""
+	h, w = rgb.shape[:2]
+	window = rgb[int(h * HELD_ROWS[0]):int(h * HELD_ROWS[1]),
+		int(w * HELD_COLS[0]):int(w * HELD_COLS[1])]
+	return float(wood_mask(window).mean())
+
+
 def square_pose(
 	rgb: np.ndarray,
 	intrinsics: tuple[float, float, float, float],
@@ -344,11 +359,38 @@ def rpy_matrix(roll: float, pitch: float, yaw: float) -> np.ndarray:
 	])
 
 
+# 발끝 기준점(end_*)은 고무 공 중심이라 바닥은 그보다 공 반지름 아래 (이슈-0008: 9.0 mm.
+# 시뮬 참값으로도 발끝점 0.048 − 서 있는 높이 0.0385 = 9.5 mm)
+FOOT_LINKS: Final[tuple[str, ...]] = (
+	'end_RF', 'end_LF', 'end_RM', 'end_LM', 'end_RB', 'end_LB')
+FOOT_BALL_RADIUS: Final[float] = 0.009
+
+
+def feet_floor_z(buffer: object, base_frame: str) -> float:
+	"""base_footprint의 바닥 기준 높이: 가장 낮은 발끝(TF)에서 공 반지름 아래가 바닥.
+
+	URDF의 base_footprint는 관절 0 자세 기준이라 실제 선 자세(공식 70 mm)에선 바닥보다
+	3.9 cm 아래다. z 0으로 두면 0.45 m 앞 추정이 2~4 cm 멀어진다 (실험-0027 ⑩).
+	"""
+	import rclpy
+	lowest = None
+	for link in FOOT_LINKS:
+		try:
+			z = buffer.lookup_transform(
+				base_frame, link, rclpy.time.Time()).transform.translation.z
+		except Exception:  # noqa: BLE001 — 그 발 TF 없음
+			continue
+		lowest = z if lowest is None else min(lowest, z)
+	if lowest is None:
+		return 0.0
+	return -(lowest - FOOT_BALL_RADIUS)
+
+
 def odom_state() -> tuple[float, float, float, float, float, float]:
 	"""로봇 자체 추정 자세 (x, y, 0, 0, 0, yaw) — ``/odom`` 한 번 (odom 틀).
 
-	높이·롤·피치는 0으로 둔다: 카메라 변환이 base_footprint(바닥 위 점) 기준이라
-	평지에선 맞는다. 결과 좌표도 odom 틀이다.
+	롤·피치는 0으로 둔다(평지). 높이는 capture(is_feet_floor=True)가 발끝 TF로 넣는다.
+	결과 좌표도 odom 틀이다.
 	"""
 	import rclpy
 	from nav_msgs.msg import Odometry
@@ -371,6 +413,7 @@ def odom_state() -> tuple[float, float, float, float, float, float]:
 def capture(
 	pose: 'Callable[[], tuple[float, ...]] | None' = None,
 	camera_frame: str = CAMERA_FRAME, base_frame: str = BASE_FRAME,
+	is_feet_floor: bool = False,
 ) -> tuple[np.ndarray, tuple, tuple[np.ndarray, np.ndarray]]:
 	"""영상 한 장, 내부 파라미터, 카메라 → 월드 변환을 받는다 (ROS + Gazebo).
 
@@ -410,6 +453,14 @@ def capture(
 	rgb = np.frombuffer(image.data, np.uint8).reshape(
 		image.height, image.width, -1
 	)[:, :, :3]
+	save_dir = os.environ.get(SAVE_ENV)
+	if save_dir:  # 진단: 찍은 영상을 모두 남긴다 (BLOCK_FINDER_SAVE=폴더)
+		import cv2
+		os.makedirs(save_dir, exist_ok=True)
+		count = len(os.listdir(save_dir))
+		cv2.imwrite(
+			os.path.join(save_dir, f'look_{count:03d}.png'),
+			cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR))
 	k = info.k
 	q, t = transform.rotation, transform.translation
 	w, x, y, z = q.w, q.x, q.y, q.z
@@ -419,6 +470,8 @@ def capture(
 		[2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
 	])
 	rx, ry, rz, roll, pitch, yaw = (pose or robot_state)()
+	if is_feet_floor:
+		rz = feet_floor_z(buffer, base_frame)
 	base_rotation = rpy_matrix(roll, pitch, yaw)
 	rotation = base_rotation @ camera_in_base
 	origin = np.array([rx, ry, rz]) + base_rotation @ np.array([t.x, t.y, t.z])
@@ -526,13 +579,20 @@ def main() -> int:
 	parser.add_argument(
 		'--pose', choices=('truth', 'odom'), default='truth',
 		help='로봇 자세 공급원: 시뮬 참값(월드 틀) 또는 /odom(odom 틀, 실기체 방식)')
+	parser.add_argument(
+		'--held', action='store_true',
+		help='쥠 확인: 영상 아래 가운데(집게 사이)의 나무색 비율만 찍는다')
 	args = parser.parse_args()
 	rgb, intrinsics, camera = capture(
 		odom_state if args.pose == 'odom' else None,
+		is_feet_floor=args.pose == 'odom',
 		camera_frame=args.camera_frame, base_frame=args.base_frame)
 	if args.save:
 		from PIL import Image as PImage
 		PImage.fromarray(rgb).save(args.save)
+	if args.held:
+		print(f'쥠 {held_fraction(rgb):.3f}')
+		return 0
 	if args.square is not None:
 		square = square_pose(
 			rgb, intrinsics, camera, math.radians(args.square))

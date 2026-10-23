@@ -42,6 +42,7 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rospider_interfaces.msg import ModelPoses
 from rospider_interfaces.srv import GraspAssist, SetModelPose
+from rospider_perception.block_finder import feet_floor_z
 from rospider_sim_client.contract import TOPIC_GROUND_TRUTH, TOPIC_MODEL_POSES
 from rospider_virtual_hw import topics
 from servo_controller_msgs.msg import ServoPosition, ServosPosition
@@ -49,7 +50,10 @@ from tf_transformations import euler_from_quaternion, quaternion_from_euler
 
 # 공식 IK 틀 원점 (base_link 기준, m) — arm_check.py 추정값
 IK_ORIGIN: Final[np.ndarray] = np.array([0.067, 0.004, -0.066])
-BASE_Z: Final[float] = 0.116  # 서 있을 때 base_link의 바닥 높이 (m)
+# URDF의 base_footprint → base_link 0.116 m은 관절 0 자세 값. 실제 선 자세(공식 70 mm)는
+# 3.9 cm 낮아 base_link가 바닥 위 0.0775 m — 발끝 TF로 잰다(block_finder.feet_floor_z).
+# 0.116으로 두면 손끝 명령이 실제보다 3.9 cm 낮게 가 2층부터 아래 블록을 밀었다(21판)
+URDF_BASE_Z: Final[float] = 0.116
 REACH: Final[float] = 0.19  # 집는 점: 로봇 중심 앞 (m)
 HOVER_Z: Final[float] = 0.06  # 손끝 점 높이 (바닥 기준, m)
 GRASP_MARGIN: Final[float] = 0.005  # 닿는 가장 낮은 높이 위로 이만큼
@@ -103,6 +107,21 @@ SQUARE_LINE: Final[re.Pattern] = re.compile(
 SURVEY_TURNS: Final[int] = 8  # 둘러보기: 45°씩 8번
 SURVEY_MERGE_M: Final[float] = 0.10  # 이보다 가까운 두 관측은 같은 블록
 SURVEY_MAX_M: Final[float] = 1.1  # 이보다 먼 관측은 버린다 (멀리 보기는 1 m까지)
+# 운반 자세: 손끝 점 (앞, 높이) — 몸 가까이·위로 들고 걷는다. 쥠 확인(block_finder --held)
+# 은 이 자세의 카메라 창 나무색 비율로: 든 채 0.54, 빈손 0.07 (10-24 보정, 실험-0027 ⑩)
+CARRY: Final[tuple[float, float]] = (0.15, 0.10)
+HELD_MIN: Final[float] = 0.25  # 든 채 0.39~0.58, 빈손 0.07 (10판에 0.39 → 0.4에서 내림)
+HELD_LINE: Final[re.Pattern] = re.compile(r'쥠 ([\d.]+)')
+# 든 채 네모를 볼 때 손목(ID 23)을 쥘 때 각도에서 90° 돌린다: 블록의 긴 축이 카메라 쪽으로
+# 뻗으면 0.30~0.35 m에서 네모가 가려져 옆으로 11~18 cm 틀리게 보인다 (예전 스택 holding_pose)
+HOLD_WRIST_TURN: Final[int] = 375  # 90° (240°/1000 펄스)
+RELOOK: Final[float] = 0.30  # 탑 네모를 이 거리에서 한 번 더 본다 (0.19 m는 가려서 안 됨)
+RELOOK_X_TOL: Final[float] = 0.015  # 다시 본 앞거리가 odom 추정과 이보다 다르면 odom 값
+# 덧씌우기 다리 오도메트리는 앞걷기 변위를 참값의 0.913배로 잰다(0.12·0.30 m 5번, 10-24).
+# 마지막 곧게 들어가기에서 odom 변위에 이 배율을 곱해 네모 자리를 옮긴다
+ODOM_SCALE: Final[float] = 1 / 0.913
+TOP_TOL: Final[float] = 0.05  # 윗블록 다시 찾기가 예상 자리와 이보다 멀면 안 믿는다
+RETREAT: Final[float] = 0.15  # 놓은 뒤 곧게 물러나는 거리 — 제자리 회전이 앞발로 탑을 찬다(16판)
 BLOCK: Final[str] = 'jenga_0'
 BLOCK_HALF_HEIGHT: Final[float] = 0.0075
 LIFT_OK_M: Final[float] = 0.03
@@ -129,6 +148,11 @@ class OfficialPick(Node):
 		self.create_subscription(
 			Odometry, '/odom', lambda m: setattr(self, 'odom', m.pose.pose), 10)
 		self.truth: Pose | None = None
+		self.held_name: str | None = None  # 쥠 확인 때 참값으로 떠 있던 블록(진단)
+		self.last_wrist = 500  # 마지막 move()의 손목 펄스
+		self.base_z = URDF_BASE_Z  # spin()이 발끝 TF로 한 번 잰다
+		self._tf_buffer = None
+		self.grasp_wrist = 500  # 쥘 때 손목 펄스 (든 채 볼 때 여기서 90° 돌린다)
 		self.grasp_z = GRASP_MARGIN
 		self.is_odom = False  # 로봇 자세를 /odom으로 (참값 없이)
 		self.models: dict[str, Pose] = {}
@@ -143,10 +167,19 @@ class OfficialPick(Node):
 			self.models[name] = pose
 
 	def spin(self, seconds: float) -> None:
-		"""콜백을 돌리며 기다린다."""
+		"""콜백을 돌리며 기다린다. 처음엔 발끝 TF로 선 높이(base_z)를 잰다."""
+		if self._tf_buffer is None:
+			import tf2_ros
+			self._tf_buffer = tf2_ros.Buffer()
+			self._tf_listener = tf2_ros.TransformListener(self._tf_buffer, self)
 		end = time.monotonic() + seconds
 		while time.monotonic() < end:
 			rclpy.spin_once(self, timeout_sec=0.05)
+		if self.base_z == URDF_BASE_Z:
+			floor = feet_floor_z(self._tf_buffer, 'base_footprint')
+			if floor != 0.0:
+				self.base_z = URDF_BASE_Z + floor
+				print(f'선 높이: base_link 바닥 위 {self.base_z:.4f} m (발끝 TF)')
 
 	def call(self, client: object, request: object) -> object:
 		"""서비스 한 번 (5 s)."""
@@ -164,7 +197,7 @@ class OfficialPick(Node):
 
 	def solve(self, x: float, y: float, z_ground: float, pitch: float) -> list:
 		"""base_link 목표(바닥 기준 높이) → 공식 IK 펄스 (없으면 빈 목록)."""
-		target = np.array([x, y, z_ground - BASE_Z]) - IK_ORIGIN
+		target = np.array([x, y, z_ground - self.base_z]) - IK_ORIGIN
 		req = SetRobotPose.Request()
 		req.position = [float(v) for v in target]
 		req.pitch, req.pitch_range = pitch, [-180.0, 180.0]
@@ -187,6 +220,7 @@ class OfficialPick(Node):
 		wrist = (grip_yaw - joint1) / WRIST_SIGN
 		wrist = (wrist + math.pi / 2) % math.pi - math.pi / 2
 		wrist_pulse = int(round(500 + wrist / RAD_PER_TICK))
+		self.last_wrist = wrist_pulse
 		self.servos(((19, pulse[0]), (20, pulse[1]), (21, pulse[2]),
 			(22, pulse[3]), (23, wrist_pulse)))
 		self.spin(2.5)
@@ -403,9 +437,17 @@ class OfficialPick(Node):
 			req.pose.orientation.z, req.pose.orientation.w) = q
 		self.call(self._set_pose, req)
 
-	def find_square(self) -> tuple[float, float, float] | None:
+	def hold_wrist(self) -> int:
+		"""든 채 볼 때 손목 펄스: 쥘 때 각도에서 90°."""
+		wrist = self.grasp_wrist + HOLD_WRIST_TURN
+		return wrist - 2 * HOLD_WRIST_TURN if wrist > 1000 else wrist
+
+	def find_square(
+		self, is_holding: bool = False,
+	) -> tuple[float, float, float] | None:
 		"""쉬는 자세에서 block_finder --square로 탑 네모 → base_link (x, y, 상대 yaw)."""
-		self.servos(REST[:5], 1.5)
+		wrist = self.hold_wrist() if is_holding else 500
+		self.servos(REST[:4] + ((23, wrist),), 1.5)
 		self.spin(3.0)
 		_, _, ryaw = self.robot_yaw()
 		run = subprocess.run(
@@ -424,6 +466,57 @@ class OfficialPick(Node):
 			float(m[1]), float(m[2]), math.radians(float(m[3])))
 		print('  카메라로 본 네모 (base_link):', tuple(round(v, 3) for v in found))
 		return found
+
+	def diag_held(self, x: float, y: float, z: float, yaw: float) -> None:
+		"""진단(시뮬 참값): 놓기 직전 든 블록이 명령한 자리에서 얼마나 벗어나 있나."""
+		if not self.held_name or self.truth is None:
+			return
+		p, m = self.truth, self.models[self.held_name]
+		ryaw = euler_from_quaternion([
+			p.orientation.x, p.orientation.y, p.orientation.z,
+			p.orientation.w])[2]
+		byaw = euler_from_quaternion([
+			m.orientation.x, m.orientation.y, m.orientation.z,
+			m.orientation.w])
+		dx, dy = m.position.x - p.position.x, m.position.y - p.position.y
+		c, sn = math.cos(ryaw), math.sin(ryaw)
+		bx, by = c * dx + sn * dy, -sn * dx + c * dy
+		bz = m.position.z  # 바닥 기준 (블록 참값 z는 월드)
+		rel = (byaw[2] - ryaw - yaw + math.pi / 2) % math.pi - math.pi / 2
+		print(f'    [참값] 놓기 직전 든 블록: 명령보다 앞 {(bx - x) * 1000:+.0f} '
+			f'옆 {(by - y) * 1000:+.0f} 높이 {bz * 1000:.0f}(손끝 {z * 1000:.0f}) '
+			f'mm, yaw {math.degrees(rel):+.1f}°, 롤·피치 '
+			f'{math.degrees(byaw[0]):+.0f}/{math.degrees(byaw[1]):+.0f}°')
+
+	def diag_blocks(self, label: str, names: list) -> None:
+		"""진단(시뮬 참값): 블록들의 네모 중심 거리 (mm) — 어느 단계에서 탑이 밀리는지."""
+		if SQUARE_MODEL not in self.models:
+			return
+		tx, ty, _ = self.model_xy_yaw(SQUARE_MODEL)
+		print(f'    [참값] {label} 블록들(네모 중심에서 mm):', {
+			n: round(math.hypot(
+				self.models[n].position.x - tx,
+				self.models[n].position.y - ty) * 1000)
+			for n in names if n in self.models})
+
+	def diag_square(self, label: str, est: tuple | None) -> None:
+		"""진단(시뮬 참값): 네모의 base_link 자리와 추정의 차이를 찍는다."""
+		if SQUARE_MODEL not in self.models or self.truth is None:
+			return
+		tx, ty, tyaw = self.model_xy_yaw(SQUARE_MODEL)
+		p = self.truth
+		ryaw = euler_from_quaternion([
+			p.orientation.x, p.orientation.y, p.orientation.z,
+			p.orientation.w])[2]
+		dx, dy = tx - p.position.x, ty - p.position.y
+		c, sn = math.cos(ryaw), math.sin(ryaw)
+		bx, by = c * dx + sn * dy, -sn * dx + c * dy
+		rel = (tyaw - ryaw + math.pi / 4) % (math.pi / 2) - math.pi / 4
+		line = f'    [참값] {label}: 네모 앞 {bx:.3f} 옆 {by:.3f} yaw {rel:+.2f}'
+		if est is not None:
+			line += (f' — 추정 차 {(est[0] - bx) * 1000:+.0f}/'
+				f'{(est[1] - by) * 1000:+.0f} mm')
+		print(line)
 
 	def survey(self) -> tuple[list, tuple | None]:
 		"""제자리에서 45°씩 돌며 멀리 보기 — 블록들과 네모를 (odom/월드) 틀 좌표로 모은다."""
@@ -487,19 +580,71 @@ class OfficialPick(Node):
 		self.servos(((24, OPEN),), 1.0)
 		self.spin(1.2)
 		low = self.lowest(math.hypot(x, y))
-		grasp_z = (low if low is not None else 0.0) + GRASP_MARGIN
+		grasp_z = max(low if low is not None else 0.0, 0.0) + GRASP_MARGIN
 		self.grasp_z = grasp_z
 		self.move(x, y, HOVER_Z, grip_yaw=yaw)
 		self.move(x, y, grasp_z, grip_yaw=yaw)
 		self.servos(((24, CLOSE),), 0.8)
 		self.spin(1.5)
-		return self.move(x, y, HOVER_Z + 0.02, grip_yaw=yaw)
+		self.grasp_wrist = self.last_wrist
+		self.move(x, y, HOVER_Z + 0.02, grip_yaw=yaw)
+		return self.is_held()
+
+	def advance(
+		self, target: tuple[float, float, float], pose0: tuple,
+	) -> tuple[float, float, float]:
+		"""pose0(odom)에서 본 base_link 목표를 지금 odom 자세 기준으로 옮긴다 (배율 보정)."""
+		bx, by, rel = target
+		x, y, yaw = self.odom_xy_yaw()
+		dx, dy = (x - pose0[0]) * ODOM_SCALE, (y - pose0[1]) * ODOM_SCALE
+		c, sn = math.cos(pose0[2]), math.sin(pose0[2])
+		fx, fy = c * dx + sn * dy, -sn * dx + c * dy  # 이동을 옛 base 틀로
+		dyaw = (yaw - pose0[2] + math.pi) % (2 * math.pi) - math.pi
+		c2, s2 = math.cos(dyaw), math.sin(dyaw)
+		return (c2 * (bx - fx) + s2 * (by - fy),
+			-s2 * (bx - fx) + c2 * (by - fy), rel - dyaw)
+
+	def carry(self) -> bool:
+		"""운반 자세로 (든 채 걷기·쥠 확인)."""
+		return self.move(CARRY[0], 0.0, CARRY[1])
+
+	def is_held(self) -> bool:
+		"""운반 자세에서 카메라로 블록을 쥐고 있는지 (시뮬 서보 위치 읽기는 명령값만 돌려줘
+		못 쓴다 — 실기체도 같은 길을 쓸 수 있게 카메라로)."""
+		self.carry()
+		self.spin(1.0)
+		run = subprocess.run(
+			['ros2', 'run', 'rospider_perception', 'block_finder',
+				'--camera-frame', CAMERA_FRAME, '--held'],
+			capture_output=True, text=True, timeout=60)
+		m = HELD_LINE.search(run.stdout)
+		frac = float(m[1]) if m else 0.0
+		held = frac >= HELD_MIN
+		lifted = [  # 진단(시뮬 참값): 실제로 떠 있는 블록
+			n for n, p in self.models.items()
+			if n.startswith('jenga_') and p.position.z > LIFT_OK_M]
+		self.held_name = lifted[0] if lifted else None
+		print(f'  쥠 확인: {frac:.2f} → {"들고 있음" if held else "빈손"}'
+			f'  (참값으로 떠 있는 블록: {lifted})')
+		return held
+
+	def pick_retry(self) -> bool:
+		"""빈손이면 가까이서 다시 찾아 한 번 더 집는다."""
+		found = self.find_block()
+		if found is None:
+			self.walk(-0.04)
+			found = self.find_block()
+		if found is None:
+			print('  다시 집기: 블록을 못 찾았다')
+			return False
+		return self.pick_found(*found)
 
 	def place_held(self, x: float, y: float, yaw: float, layer: int) -> bool:
 		"""든 블록을 base_link (x, y, yaw)의 layer층(0부터)에 놓는다."""
 		z = self.grasp_z + (LAYER_MM * layer + PLACE_CLEAR_MM) / 1000
 		self.move(x, y, HOVER_Z + LAYER_MM * layer / 1000, grip_yaw=yaw)
 		self.move(x, y, z, grip_yaw=yaw)
+		self.diag_held(x, y, z, yaw)
 		self.servos(((24, RELEASE),), 0.8)
 		self.spin(1.2)
 		self.move(x, y, HOVER_Z + LAYER_MM * layer / 1000, grip_yaw=yaw)
@@ -584,6 +729,7 @@ class OfficialPick(Node):
 			if self.is_odom:
 				# 둘러보기 위치는 6~8 cm 틀린다 → 0.45 m 앞에서 다시 보고 들어간다
 				self.lead_in(wx, wy)
+				self.diag_blocks('블록 앞 도착', names)
 				seen = self.find_block(REST[:5], is_far=True)
 				if seen is not None and math.hypot(seen[0], seen[1]) < 0.8:
 					if abs(math.atan2(seen[1], seen[0])) > TURN_SKIP:
@@ -608,39 +754,74 @@ class OfficialPick(Node):
 			if found is None:
 				print('블록을 못 찾았다')
 				return False
-			if not self.pick_found(*found):
+			if not self.pick_found(*found) and not self.pick_retry():
 				return False
+			self.diag_blocks('집은 뒤', names)
 			if self.is_odom:
 				tx, ty, tyaw = seen_square
 			else:
 				tx, ty, tyaw = self.model_xy_yaw(SQUARE_MODEL)
 			self.lead_in(tx, ty)
+			self.diag_blocks('탑 0.45 m 도착', names)
 			# 여기부터 카메라: 0.45 m 앞에서 본 네모로 방향을 맞추고, 곧게 걸은 거리(odom)를
 			# 빼서 놓을 자리를 정한다. 0.19 m까지 다가가면 다리·집게에 가려 네모 중심이 10 cm
 			# 틀린다 (3판) — 가까이서는 다시 보지 않는다
-			square = self.find_square()
+			square = self.find_square(is_holding=True)
 			if square and abs(math.atan2(square[1], square[0])) > TURN_SKIP:
 				self.turn(math.atan2(square[1], square[0]))
-				square = self.find_square() or square
+				square = self.find_square(is_holding=True) or square
 			if square is None:
 				bx, by, rel = self.relative(tx, ty, tyaw)
 			else:
 				bx, by, rel = square
-			ox, oy, _ = self.odom_xy_yaw()
-			self.straight_in(bx)
-			x, y, _ = self.odom_xy_yaw()
-			bx -= math.hypot(x - ox, y - oy)
-			if layer > 0:  # 쌓인 윗블록을 가까이서 다시 찾아 그 위에 (mm 정밀도)
-				top = self.find_block(layer=layer)
-				if top is not None:
+			self.diag_square('0.45 m에서', (bx, by))
+			if layer > 0:
+				# 쌓인 윗블록을 여기서 찾아 그 위에 놓는다. 든 블록이 화면 아래를 가려 0.35 m보다
+				# 가까운 건 안 보인다(0.35~0.45 m에서 2 mm 안, 10-24 정적 시험)
+				top = self.find_block(
+					REST[:4] + ((23, self.hold_wrist()),), layer=layer)
+				self.diag_square('0.45 m 윗블록', top)
+				if top is not None and math.hypot(
+						top[0] - bx, top[1] - by) < TOP_TOL:
 					bx, by, rel = top
-					print('  윗블록을 다시 봄:', tuple(round(v, 3) for v in top))
+					print('  윗블록을 봄:', tuple(round(v, 3) for v in top))
+				elif top is not None:
+					print('  윗블록 후보가 예상과 멀다 — 무시:',
+						tuple(round(v, 3) for v in top))
+			self.carry()
+			# 0.30 m에서 한 번 더: 앞은 다시 본 값(odom 추정과 맞을 때만), 옆·yaw는 odom으로 옮김
+			pose0 = self.odom_xy_yaw()
+			self.walk(bx - RELOOK)
+			bx, by, rel = self.advance((bx, by, rel), pose0)
+			self.diag_square('0.30 m 걸은 뒤 odom 추정', (bx, by))
+			again = self.find_square(is_holding=True)
+			self.diag_square('0.30 m 다시 봄', again)
+			if again is not None:
+				# 앞거리만 다시 본 값으로: 옆·yaw는 0.45 m 시점(참값과 1 mm 안)을 odom으로
+				# 옮긴 쪽이 낫다 — 든 블록 때문에 0.30 m 시점은 옆으로 6~11 mm 틀린다(16~18판)
+				print(f'  다시 본 네모: 앞 {again[0]:.3f} (odom 추정 {bx:.3f})')
+				if abs(again[0] - bx) < RELOOK_X_TOL:
+					bx = again[0]
+			self.carry()
+			self.diag_blocks('0.30 m에서', names)
+			pose0 = self.odom_xy_yaw()
+			self.straight_in(bx)
+			self.diag_blocks('들어간 뒤', names)
+			bx, by, rel = self.advance((bx, by, rel), pose0)
+			self.diag_square('들어간 뒤 odom 추정', (bx, by))
+			if not self.is_held():  # 오다 떨어뜨렸으면 그 자리에서 다시 집는다
+				print('  운반 중 떨어뜨림')
+				if not self.pick_retry():
+					return False
 			print(f'  놓을 자리 (base_link): 앞 {bx:.3f} 옆 {by:.3f} yaw {rel:+.2f}')
 			if abs(bx - REACH) > 0.06:
 				print('  집는 점에서 너무 멀다 — 놓기 중단')
 				return False
 			self.place_held(bx, by, rel, layer)
+			self.walk(-RETREAT)  # 탑 앞에서 돌면 앞발이 탑을 찬다 — 먼저 물러난다
+			self.diag_blocks('물러난 뒤', names)
 			tx, ty, tyaw = self.model_xy_yaw(SQUARE_MODEL)  # 채점은 참값으로
+			name = self.held_name or name  # 실제로 든 블록으로 채점
 			px, py, pyaw = self.model_xy_yaw(name)
 			err = math.hypot(px - tx, py - ty)
 			z = self.models[name].position.z
@@ -648,6 +829,11 @@ class OfficialPick(Node):
 			results.append((name, err, z, dyaw))
 			print(f'  놓인 자리: 중심에서 {err * 1000:.1f} mm, z {z * 1000:.1f} mm, '
 				f'yaw {dyaw:+.1f}°')
+			print('  블록들(참값, 네모 중심에서 mm):', {
+				n: round(math.hypot(
+					self.models[n].position.x - tx,
+					self.models[n].position.y - ty) * 1000)
+				for n in names})
 		print('결과:', [(n, round(e * 1000, 1), round(z * 1000, 1), round(d, 1))
 			for n, e, z, d in results])
 		return True
@@ -677,7 +863,7 @@ class OfficialPick(Node):
 		self.servos(((24, OPEN),), 1.0)
 		self.spin(1.2)
 		low = self.lowest(math.hypot(x, y))
-		grasp_z = (low if low is not None else 0.0) + GRASP_MARGIN
+		grasp_z = max(low if low is not None else 0.0, 0.0) + GRASP_MARGIN
 		print(f'닿는 가장 낮은 손끝 점 {low} m → 쥐는 높이 {grasp_z:.3f} m')
 		self.move(x, y, HOVER_Z, grip_yaw=yaw)
 		self.move(x, y, grasp_z, grip_yaw=yaw)
@@ -691,6 +877,7 @@ class OfficialPick(Node):
 		lift = self.models[BLOCK].position.z - z0
 		ok = lift > LIFT_OK_M
 		print(f'들어올림 {lift * 1000:.0f} mm → {"성공" if ok else "실패"}')
+		self.is_held()  # 카메라 쥠 확인을 참값 들림과 견준다
 		self.move(x, y, grasp_z + 0.005, grip_yaw=yaw)
 		if is_assisted:
 			self.call(
