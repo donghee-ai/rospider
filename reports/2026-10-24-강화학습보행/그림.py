@@ -17,13 +17,15 @@ def main() -> None:
 	fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
 	x = range(len(TERRAINS))
 	w = 0.27
-	axes[0].bar([i - w for i in x], [1] * 6, w, label='사전 보행만 (≈0 %)', color='#bbbbbb')
-	axes[0].bar(list(x), R8_FWD, w, label='험지 정책 r8', color='#ff7f0e')
-	axes[0].bar([i + w for i in x], R9_FWD, w, label='험지 정책 r9', color='#2ca02c')
+	series = (
+		('사전 보행만', [1] * 6, PRIOR_FALL, '#bbbbbb', -w),
+		('험지 정책 r8', R8_FWD, R8_FALL, '#ff7f0e', 0.0),
+		('험지 정책 r9', R9_FWD, R9_FALL, '#2ca02c', w),
+	)
+	for label, fwd, fall, color, shift in series:
+		axes[0].bar([i + shift for i in x], fwd, w, label=label, color=color)
+		axes[1].bar([i + shift for i in x], fall, w, label=label, color=color)
 	axes[0].set_title('19초 동안 전진 거리 (명령 3.8 m 대비 %)')
-	axes[1].bar([i - w for i in x], PRIOR_FALL, w, label='사전 보행만', color='#bbbbbb')
-	axes[1].bar(list(x), R8_FALL, w, label='험지 정책 r8', color='#ff7f0e')
-	axes[1].bar([i + w for i in x], R9_FALL, w, label='험지 정책 r9', color='#2ca02c')
 	axes[1].set_title('19초 안에 넘어진 비율 (%)')
 	for ax in axes:
 		ax.set_xticks(list(x))
