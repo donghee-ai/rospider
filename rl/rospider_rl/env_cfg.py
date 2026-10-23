@@ -1,0 +1,231 @@
+"""ROSpider 속도 추종 보행 환경 — 평지 / 험지 / 계단.
+
+Isaac Lab 속도 태스크(``LocomotionVelocityRoughEnvCfg``) 위에 ROSpider용 차이만 얹는다:
+
+- 로봇: ``robot.ROSPIDER_CFG`` (18자유도, 지연 PD 서보)
+- 행동: 삼각보행 사전 + 잔차 (``mdp.ResidualGaitActionCfg``)
+- 관측(actor): IMU로 되는 것만 — 각속도·중력 방향·명령·관절 위치·관절 속도(큰 노이즈)·
+  직전 행동·보행 위상. 몸 선속도·높이 스캔은 실물이 못 재므로 critic에만 (비대칭 actor-critic,
+  Chamorro 2024 — 리서치-RL보행문헌 2절)
+- 보상: legged_gym/Go2 기본 + 삼각 접지·서보 속도 한계 (리서치-RL보행문헌 7절)
+- 지형: 다리 길이 비율로 줄인 교육과정 (``terrain.py``)
+- 무작위화: 마찰·질량·무게중심·밀기 (실측값이 없으므로 문헌 범위)
+"""
+import math
+
+from isaaclab.managers import ObservationGroupCfg as ObsGroup
+from isaaclab.managers import ObservationTermCfg as ObsTerm
+from isaaclab.managers import RewardTermCfg as RewTerm
+from isaaclab.managers import SceneEntityCfg
+from isaaclab.managers import TerminationTermCfg as DoneTerm
+from isaaclab.sensors import ContactSensorCfg
+from isaaclab.utils import configclass, replace
+from isaaclab.utils.noise import UniformNoiseCfg as Unoise
+from isaaclab_tasks.core.velocity import mdp as vmdp
+from isaaclab_tasks.core.velocity.velocity_env_cfg import (
+	LocomotionVelocityRoughEnvCfg, RewardsCfg)
+
+from . import mdp
+from .robot import LEG_SERVO, ROSPIDER_CFG, STAND_HEIGHT
+from .terrain import ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS_CFG
+
+BASE = 'base_link'
+# 6.1 임포터 USD는 링크를 Geometry 아래에 사슬로 중첩한다 (make_usd.py 머리글):
+#   Robot/Geometry/base_link/coxa_LF/femur_LF/tibla_LF (시각 Xform도 같은 이름으로 그 밑에)
+# 경로 정규식은 '/'로 나눈 마디마다 맞춰지므로 깊이별로 접촉 센서를 따로 둔다
+BASE_PRIM = '{ENV_REGEX_NS}/Robot/Geometry/base_link'
+COXA_PRIM = BASE_PRIM + '/coxa_..'
+FEMUR_PRIM = COXA_PRIM + '/femur_..'
+FEET_PRIM = FEMUR_PRIM + '/tibla_..'
+
+
+@configclass
+class RospiderActionsCfg:
+	"""행동: 잔차 보행 하나."""
+
+	legs = mdp.ResidualGaitActionCfg(asset_name='robot')
+
+
+@configclass
+class RospiderObservationsCfg:
+	"""관측: actor는 실물에서 재는 것만, critic은 특권 정보까지."""
+
+	@configclass
+	class PolicyCfg(ObsGroup):
+		base_ang_vel = ObsTerm(
+			func=vmdp.base_ang_vel, noise=Unoise(n_min=-0.2, n_max=0.2))
+		projected_gravity = ObsTerm(
+			func=vmdp.projected_gravity, noise=Unoise(n_min=-0.05, n_max=0.05))
+		velocity_commands = ObsTerm(
+			func=vmdp.generated_commands,
+			params={'command_name': 'base_velocity'})
+		joint_pos = ObsTerm(
+			func=vmdp.joint_pos_rel, noise=Unoise(n_min=-0.02, n_max=0.02))
+		# 버스 서보 되읽기 차분 속도는 노이즈가 크다 (Mini Pupper 2: σ 3.2 rad/s)
+		joint_vel = ObsTerm(
+			func=vmdp.joint_vel_rel, noise=Unoise(n_min=-2.0, n_max=2.0))
+		actions = ObsTerm(func=vmdp.last_action)
+		gait_phase = ObsTerm(func=mdp.gait_phase)
+
+		def __post_init__(self) -> None:
+			self.enable_corruption = True
+			self.concatenate_terms = True
+
+	@configclass
+	class CriticCfg(ObsGroup):
+		base_lin_vel = ObsTerm(func=vmdp.base_lin_vel)
+		height_scan = ObsTerm(
+			func=vmdp.height_scan,
+			params={'sensor_cfg': SceneEntityCfg('height_scanner')},
+			clip=(-1.0, 1.0))
+
+		def __post_init__(self) -> None:
+			self.enable_corruption = False
+			self.concatenate_terms = True
+
+	policy: PolicyCfg = PolicyCfg()
+	critic: CriticCfg = CriticCfg()
+
+
+@configclass
+class RospiderRewardsCfg(RewardsCfg):
+	"""Go2 설정에 육족 항을 더한 것."""
+
+	base_height_l2 = RewTerm(
+		func=vmdp.base_height_l2, weight=-10.0,
+		params={'target_height': STAND_HEIGHT,
+			'sensor_cfg': SceneEntityCfg('height_scanner')})
+	tripod_contacts = RewTerm(
+		func=mdp.tripod_contacts, weight=-0.05,
+		params={'sensor_cfg': SceneEntityCfg('contact_forces', body_names='.*'),
+			'threshold': 0.5})
+	femur_contacts = RewTerm(
+		func=vmdp.undesired_contacts, weight=-0.5,
+		params={'sensor_cfg': SceneEntityCfg('contact_femur', body_names='.*'),
+			'threshold': 1.0})
+	joint_vel_over_servo = RewTerm(
+		func=mdp.joint_vel_over_servo, weight=-0.005,
+		params={'limit': LEG_SERVO.velocity})
+	# 벌점만 있으면 빨리 끝나는 쪽이 이득이다 (rough_r4: 평균 보상 −22, 1 s 안에 끝남) —
+	# 살아 있음 보상으로 합을 양수 쪽에 둔다 (legged_gym only_positive_rewards와 같은 뜻)
+	alive = RewTerm(func=vmdp.is_alive, weight=1.0)
+	base_contacts = RewTerm(
+		func=vmdp.undesired_contacts, weight=-0.5,
+		params={'sensor_cfg': SceneEntityCfg('contact_base', body_names='.*'),
+			'threshold': 1.0})
+
+
+@configclass
+class RospiderTerminationsCfg:
+	"""끝: 시간, 몸통 접촉, 뒤집힘."""
+
+	time_out = DoneTerm(func=vmdp.time_out, time_out=True)
+	# 몸통 접촉으로 끝내면 팔·집게(base_link에 합쳐짐)가 바닥을 스치는 것도 끝이 된다
+	# (flat_r4: 92 %가 1 s 안에 끝남) → 몸이 바닥에 깔린 것(높이)과 뒤집힘으로만 끝내고,
+	# 몸통 접촉은 벌점으로 (RospiderRewardsCfg.base_contacts)
+	base_low = DoneTerm(
+		func=mdp.base_too_low, params={'minimum_height': 0.03})
+	bad_orientation = DoneTerm(
+		func=vmdp.bad_orientation, params={'limit_angle': math.radians(70)})
+
+
+@configclass
+class RospiderRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
+	"""험지 교육과정 — 본 학습."""
+
+	actions: RospiderActionsCfg = RospiderActionsCfg()
+	observations: RospiderObservationsCfg = RospiderObservationsCfg()
+	rewards: RospiderRewardsCfg = RospiderRewardsCfg()
+	terminations: RospiderTerminationsCfg = RospiderTerminationsCfg()
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		# PhysX로 돌리므로 구동기(지연 PD)는 torch 쪽에서 (Newton 전용 경로 아님)
+		self.sim.use_newton_actuators = False
+		# 로봇·센서
+		self.scene.robot = replace(
+			ROSPIDER_CFG, prim_path='{ENV_REGEX_NS}/Robot')
+		self.scene.height_scanner.prim_path = BASE_PRIM
+		# 접촉 센서: contact_forces = 발(정강이), 나머지는 깊이별로
+		self.scene.contact_forces.prim_path = FEET_PRIM
+		self.scene.contact_base = ContactSensorCfg(
+			prim_path=BASE_PRIM, history_length=3, update_period=self.sim.dt)
+		self.scene.contact_coxa = ContactSensorCfg(
+			prim_path=COXA_PRIM, history_length=3, update_period=self.sim.dt)
+		self.scene.contact_femur = ContactSensorCfg(
+			prim_path=FEMUR_PRIM, history_length=3, update_period=self.sim.dt)
+		self.scene.height_scanner.pattern_cfg.size = [0.8, 0.6]
+		self.scene.height_scanner.pattern_cfg.resolution = 0.05
+		self.scene.terrain.terrain_generator = ROSPIDER_ROUGH_CFG
+		# 기본값 5는 10단계 중 절반에서 시작한다 — 사전 보행이 평지에서도 3 s를 못 버티는 초기엔
+		# 몸 접촉으로 11스텝 만에 끝났다 (rough_r1). 낮은 단계에서 시작해 교육과정이 올리게 한다
+		self.scene.terrain.max_init_terrain_level = 1
+		self.scene.env_spacing = 2.0
+		# 명령: 공식 보행(0.05 m/s)보다 빠르게, 실물 서보 대역폭 안에서
+		ranges = self.commands.base_velocity.ranges
+		ranges.lin_vel_x = (-0.2, 0.4)
+		ranges.lin_vel_y = (-0.15, 0.15)
+		ranges.ang_vel_z = (-0.8, 0.8)
+		self.commands.base_velocity.rel_standing_envs = 0.05
+		# 보상
+		rewards = self.rewards
+		rewards.feet_air_time.params['sensor_cfg'].body_names = '.*'
+		rewards.feet_air_time.params['threshold'] = 0.2
+		rewards.feet_air_time.weight = 0.5
+		rewards.undesired_contacts.params['sensor_cfg'] = SceneEntityCfg(
+			'contact_coxa', body_names='.*')
+		rewards.undesired_contacts.weight = -0.5
+		rewards.track_lin_vel_xy_exp.weight = 1.5
+		rewards.track_lin_vel_xy_exp.params['std'] = math.sqrt(0.05)
+		rewards.track_ang_vel_z_exp.weight = 0.75
+		rewards.track_ang_vel_z_exp.params['std'] = math.sqrt(0.1)
+		rewards.dof_torques_l2.weight = -2.0e-4
+		# 작은 로봇은 관절 가속이 크다 (관성이 작아 같은 kp로 수백 rad/s²) — Go2 값의 1/10
+		# flat_r5: 1/10로도 −1.8/에피소드로 으뜸 벌점이라 정책이 일찍 끝내는 쪽을 골랐다
+		rewards.dof_acc_l2.weight = -1.0e-9
+		rewards.action_rate_l2.weight = -0.01
+		rewards.flat_orientation_l2.weight = -1.0
+		rewards.dof_pos_limits.weight = -1.0
+		# 무작위화: 실측 전이라 문헌 범위 (리서치-simtoreal실무와상수)
+		events = self.events
+		events.physics_material.params['static_friction_range'] = (0.5, 1.1)
+		events.physics_material.params['dynamic_friction_range'] = (0.4, 0.9)
+		events.add_base_mass.params['asset_cfg'].body_names = BASE
+		events.base_com.params['asset_cfg'].body_names = BASE
+		events.base_com.params['com_range'] = {
+			'x': (-0.02, 0.02), 'y': (-0.02, 0.02), 'z': (-0.01, 0.01)}
+		events.base_external_force_torque.params['asset_cfg'].body_names = BASE
+		events.push_robot.params['velocity_range'] = {
+			'x': (-0.3, 0.3), 'y': (-0.3, 0.3)}
+		events.reset_robot_joints.params['position_range'] = (0.9, 1.1)
+		# 기본 reset은 ±0.5 m/s·rad/s로 던진다 — 3 kg 육족에는 너무 커서 사전 보행만으로도
+		# 61 %가 넘어졌다 (calib_gait). 작게 두고 외란은 push 이벤트로
+		events.reset_base.params['velocity_range'] = {
+			'x': (-0.1, 0.1), 'y': (-0.1, 0.1), 'z': (-0.1, 0.1),
+			'roll': (-0.2, 0.2), 'pitch': (-0.2, 0.2), 'yaw': (-0.3, 0.3)}
+
+
+@configclass
+class RospiderStairsEnvCfg(RospiderRoughEnvCfg):
+	"""단·계단 비중을 키운 교육과정."""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS_CFG
+
+
+@configclass
+class RospiderFlatEnvCfg(RospiderRoughEnvCfg):
+	"""평지 — 사전·잔차·보상이 맞는지 보는 단계. 교육과정·높이 스캔 없음."""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_type = 'plane'
+		self.scene.terrain.terrain_generator = None
+		self.scene.height_scanner = None
+		self.observations.critic.height_scan = None
+		self.terminations.base_low = DoneTerm(  # 평지는 월드 z로
+			func=vmdp.root_height_below_minimum,
+			params={'minimum_height': 0.03})
+		self.rewards.base_height_l2.params.pop('sensor_cfg', None)
+		self.curriculum.terrain_levels = None

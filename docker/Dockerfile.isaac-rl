@@ -1,0 +1,28 @@
+# 강화학습용: Isaac 이미지(Isaac Sim 6.1, /opt/isaac-venv 3.12) 위에 Isaac Lab 3.0 + rsl_rl.
+# 빌드:  ./run.sh isaac-rl-build      (rospider-isaac:humble이 먼저 있어야 한다)
+# 셸:    ./run.sh isaac-rl
+#
+# isaaclab 3.0.0 wheel은 isaacsim 6.2를 extra로 가리키지만 필수 의존은 torch 2.11·rsl-rl-lib
+# 5.5.1뿐이라 6.1 venv에 --no-deps로 얹고, 나머지 의존은 따로 받는다 (2026-10-24 확인,
+# docs/2-우리가한것/실험-0028-강화학습보행.md). 6.2로 올리는 건 ADR-0008 범위라 따로 정한다.
+FROM rospider-isaac:humble
+
+USER root
+ENV ISAAC_VENV=/opt/isaac-venv
+# 1) isaaclab은 --no-deps (isaacsim 6.2·warp 1.17·newton 1.6.1 핀을 안 따라가려고)
+# 2) 나머지 필수 의존은 wheel METADATA에서 뽑아 설치 (isaacsim·torch·warp·newton·rsl-rl 제외)
+RUN ${ISAAC_VENV}/bin/pip install --no-cache-dir --no-deps "isaaclab==3.0.0" \
+ && SP=${ISAAC_VENV}/lib/python3.12/site-packages \
+ && grep "^Requires-Dist" ${SP}/isaaclab-3.0.0.dist-info/METADATA \
+      | grep -v "extra ==" | sed "s/Requires-Dist: //" \
+      | grep -v "^isaacsim\|^torch\|^warp-lang\|^newton-usd-schemas\|^rsl-rl\|^newton\[" \
+      > /tmp/isaaclab-req.txt \
+ && ${ISAAC_VENV}/bin/pip install --no-cache-dir -r /tmp/isaaclab-req.txt \
+ && ${ISAAC_VENV}/bin/pip install --no-cache-dir "rsl-rl-lib==5.5.1" \
+      gymnasium hydra-core omegaconf trimesh prettytable toml tensordict \
+      tensorboard onnx onnxscript \
+ && chmod -R a+rX ${ISAAC_VENV}
+
+USER dev
+WORKDIR /home/dev/rl
+CMD ["/bin/bash"]

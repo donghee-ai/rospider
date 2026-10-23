@@ -1,0 +1,82 @@
+"""지형 교육과정 — 다리 길이에 맞춰 줄인 Isaac Lab 험지.
+
+Isaac Lab 기본(``ROUGH_TERRAINS_CFG``)은 ANYmal(다리 ~0.5 m) 기준: 계단 0.05~0.23 m.
+ROSpider 다리는 0.237 m(``robot.LEG_LENGTH``)라 비율로 줄인다. 근거(리서치-RL보행문헌 7절):
+Rudin 2022 블라인드 최대 ≈0.45 L, Qu 2024 SpiderPi(같은 회사 육족, 비전) 18 cm ≈ 0.9 L,
+Siekmann 블라인드 2족 0.2 L. 블라인드 1차 목표는 0.5~0.7 L → 계단 상한 0.14 m.
+공식 보행이 이미 되는 단 40~50 mm(실험-0010)는 교육과정 아래쪽에 들어간다.
+
+행(level)이 난이도다: 10단계, 열 20개(지형 종류). 교육과정(``terrain_levels_vel``)이
+명령 거리의 절반 이상 걸으면 올리고, 덜 걸으면 내린다.
+"""
+from typing import Final
+
+import isaaclab.terrains as terrain_gen
+from isaaclab.terrains import TerrainGeneratorCfg
+
+from .robot import LEG_LENGTH
+
+L: Final[float] = LEG_LENGTH
+STEP_MIN: Final[float] = 0.1 * L  # 0.024 m — 공식 보행이 되는 높이
+STEP_MAX: Final[float] = 0.6 * L  # 0.142 m — 블라인드 1차 목표 상한
+STEP_WIDTH: Final[float] = 0.25  # m, 디딤판 — 몸 길이 0.22 m에 맞춤
+
+
+def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
+	"""험지 교육과정. ``stairs_weight``로 단·계단 비중을 키운다 (Stairs 태스크)."""
+	flat_share = 0.2 / stairs_weight
+	stairs_share = 0.2 * stairs_weight
+	return TerrainGeneratorCfg(
+		size=(8.0, 8.0),
+		border_width=20.0,
+		num_rows=10,
+		num_cols=20,
+		horizontal_scale=0.05,  # 발끝 구 지름(2 cm)보다 촘촘하게
+		vertical_scale=0.005,
+		slope_threshold=0.75,
+		use_cache=False,
+		sub_terrains={
+			'pyramid_stairs': terrain_gen.MeshPyramidStairsTerrainCfg(
+				proportion=stairs_share,
+				step_height_range=(STEP_MIN, STEP_MAX),
+				step_width=STEP_WIDTH,
+				platform_width=2.0,
+				border_width=1.0,
+				holes=False,
+			),
+			'pyramid_stairs_inv':
+			terrain_gen.MeshInvertedPyramidStairsTerrainCfg(
+				proportion=stairs_share,
+				step_height_range=(STEP_MIN, STEP_MAX),
+				step_width=STEP_WIDTH,
+				platform_width=2.0,
+				border_width=1.0,
+				holes=False,
+			),
+			'boxes': terrain_gen.MeshRandomGridTerrainCfg(
+				proportion=0.2,
+				grid_width=0.3,
+				grid_height_range=(STEP_MIN, 0.4 * L),
+				platform_width=1.5,
+			),
+			'random_rough': terrain_gen.HfRandomUniformTerrainCfg(
+				proportion=flat_share,
+				noise_range=(0.01, 0.2 * L),
+				noise_step=0.01,
+				border_width=0.25,
+			),
+			'hf_pyramid_slope': terrain_gen.HfPyramidSlopedTerrainCfg(
+				proportion=0.1, slope_range=(0.0, 0.45),
+				platform_width=1.5, border_width=0.25,
+			),
+			'hf_pyramid_slope_inv':
+			terrain_gen.HfInvertedPyramidSlopedTerrainCfg(
+				proportion=0.1, slope_range=(0.0, 0.45),
+				platform_width=1.5, border_width=0.25,
+			),
+		},
+	)
+
+
+ROSPIDER_ROUGH_CFG = rough_terrains()
+ROSPIDER_STAIRS_CFG = rough_terrains(stairs_weight=1.8)

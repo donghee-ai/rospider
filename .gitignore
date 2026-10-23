@@ -92,3 +92,7 @@ reports/**/*.mp4
 
 # 보고 PDF의 중간 산출물
 reports/**/보고.html
+
+# 강화학습 결과 (rl/)
+rl/runs/
+rl/**/__pycache__/

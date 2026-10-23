@@ -5,7 +5,7 @@ type: index
 status: active
 updated: 2026-10-16
 tags: [index, facts, sources]
-related: [index-docs, index-root, index-follow, index-ours, index-notes, doc-facts, index-sources, ref-repositories, ref-official-wiki, ref-product-pages, ref-datasets, ref-roboseasy-convention, ref-hexapod-research, ref-sim-fidelity-nav, ref-sim2real-constants, ref-vla-rl-demo-survey, ref-openclaw-ch11-code, ref-hexapod-slam-papers]
+related: [index-docs, index-root, index-follow, index-ours, index-notes, doc-facts, index-sources, ref-repositories, ref-official-wiki, ref-product-pages, ref-datasets, ref-roboseasy-convention, ref-hexapod-research, ref-sim-fidelity-nav, ref-sim2real-constants, ref-vla-rl-demo-survey, ref-openclaw-ch11-code, ref-hexapod-slam-papers, ref-rl-locomotion-papers, ref-rl-locomotion-repos]
 ---
 
 # 3. 사실과 출처
@@ -45,6 +45,8 @@ related: [index-docs, index-root, index-follow, index-ours, index-notes, doc-fac
 | [리서치-시뮬충실도와자율주행](리서치-시뮬충실도와자율주행.md) | 시뮬이 쉬운/어려운 곳, sim-to-real 모델링, 밀기 역학, 자율주행 실패 원인과 우선순위 (2026-09-25) |
 | [리서치-simtoreal실무와상수](리서치-simtoreal실무와상수.md) | 실무자들의 sim-to-real 절차와 현실에 가까운 상수 (서보·무작위화·마찰·센서 노이즈), 우리 시뮬 교정표 (2026-09-25) |
 | [리서치-VLA와RL과시연](리서치-VLA와RL과시연.md) | VLA 후보 VRAM·가중치, 6족 RL 저장소·학습 시간, 의미 탐색 패키지, 공식 위키 11장 체화 AI 절 (2026-10-13) |
+| [리서치-RL보행문헌](리서치-RL보행문헌.md) | 다리 로봇 RL 보행 문헌 — 험지(Lee·Rudin·RMA), 계단(Siekmann·Qu SpiderPi 18 cm), 육족(Azayev·CPG·모방 사전), 저가 서보 sim-to-real(Mini Pupper 76 ms·BAM), 설계 함의 (2026-10-24) |
+| [리서치-RL보행저장소](리서치-RL보행저장소.md) | RL 보행 저장소·프레임워크 — Isaac Lab 3.0(버전 짝·Newton 백엔드·지형·액추에이터), legged_gym, mjlab, MuJoCo Playground, 육족·Spot 저장소, 권고와 리스크 (2026-10-24) |
 | [리서치-6족로봇SLAM논문](리서치-6족로봇SLAM논문.md) | 6족·다리 로봇의 LiDAR-SLAM·상태추정(Leg-KILO·VILENS·Pronto)·스캔 왜곡 보정·2D SLAM 비교·몸 수평 유지·오픈소스 6족 ROS 2 프로젝트, 실험-0026과의 접점 (2026-10-16) |
 | [리서치-OpenClaw와공식11장코드](리서치-OpenClaw와공식11장코드.md) | 공식 11장 코드가 비공개 `speech`에 막힌 것과 대역으로 넘는 법, OpenClaw 본체·Hiwonder 스킬·설치·위험, rosclaw (2026-10-13) |
 

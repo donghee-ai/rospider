@@ -184,3 +184,38 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  # 강화학습 (Isaac Lab 3.0 + rsl_rl). 평소에는 뜨지 않는다 (profiles).
+  #   ./run.sh isaac-rl-build   이미지 빌드 (isaac-build 뒤)
+  #   ./run.sh isaac-rl         셸 진입 — /home/dev/rl 에서 ./train.sh …
+  isaac-rl:
+    profiles: ["isaac-rl"]
+    build:
+      context: .
+      dockerfile: Dockerfile.isaac-rl
+    image: rospider-isaac-rl:humble
+    container_name: rospider-isaac-rl
+    stdin_open: true
+    tty: true
+    network_mode: host
+    ipc: host
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - ACCEPT_EULA=Y
+      - OMNI_KIT_ACCEPT_EULA=YES
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ../rl:/home/dev/rl
+      - ../ws:/home/dev/ws
+      - ../ws_official:/home/dev/ws_official:ro
+      - ../docs:/home/dev/docs:ro
+    working_dir: /home/dev/rl
+    command: /bin/bash
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

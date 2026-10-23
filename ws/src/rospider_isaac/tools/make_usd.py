@@ -63,6 +63,9 @@ def main() -> None:
 	parser.add_argument('--urdf', required=True, type=pathlib.Path)
 	parser.add_argument('--out', required=True, type=pathlib.Path)
 	parser.add_argument('--config', type=pathlib.Path, default=DEFAULT_CONFIG)
+	parser.add_argument(
+		'--merge-fixed', action='store_true',
+		help='고정 조인트를 부모에 합친다 (RL용: 발끝·다리 뿌리 틀을 몸에 — 센서 틀이 필요 없을 때)')
 	args = parser.parse_args()
 
 	cfg = yaml.safe_load(args.config.read_text(encoding='utf-8'))['isaac']
@@ -90,8 +93,9 @@ def main() -> None:
 		config = URDFImporterConfig(
 			urdf_path=str(clean),
 			usd_path=str(args.out),
-			# 고정 조인트를 합치면 몸통·센서 링크가 정적 월드로 빨려 들어간다
-			merge_fixed_joints=False,
+			# 고정 조인트를 합치면 몸통·센서 링크가 정적 월드로 빨려 들어간다 (브리지용).
+			# RL용은 --merge-fixed로 합친다 (질량 없는 고정 링크를 없앤다)
+			merge_fixed_joints=args.merge_fixed,
 			fix_base=cfg['fix_base'],
 			# 충돌 메시가 시각 메시 그대로라 삼각형이 158만 개다.
 			# 볼록 껍질로 단순화한다
@@ -105,7 +109,7 @@ def main() -> None:
 	else:
 		import omni.kit.commands  # 5.x
 		_, config = omni.kit.commands.execute('URDFCreateImportConfig')
-		config.merge_fixed_joints = False
+		config.merge_fixed_joints = args.merge_fixed
 		config.fix_base = cfg['fix_base']
 		config.convex_decomp = False  # 볼록 껍질 하나 (분해는 느리다)
 		config.import_inertia_tensor = True

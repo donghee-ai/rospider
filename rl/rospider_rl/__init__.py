@@ -1,0 +1,39 @@
+"""ROSpider 강화학습 보행 — Isaac Lab 3.0 태스크 등록.
+
+세 태스크를 gym에 등록한다 (ADR-0014, 실험-0028):
+
+- ``Rospider-Flat-v0``   평지, 지형 교육과정 없음 — 사전(공식 삼각보행)과 잔차가 맞는지 보는 단계
+- ``Rospider-Rough-v0``  험지 교육과정 (울퉁불퉁·단·계단·경사) — 본 학습
+- ``Rospider-Stairs-v0`` 단·계단 비중을 키운 교육과정 — 높은 단 오르기
+
+Isaac Lab 3.0의 통합 CLI(``isaaclab.cli.train``)는 ``--external_callback``으로 바깥 패키지의
+등록 함수를 부른다. ``rospider_rl.register``가 그 콜백이다 (rl/scripts/train.py).
+"""
+import sys
+
+import gymnasium as gym
+
+ENTRY_POINT = 'isaaclab.envs:ManagerBasedRLEnv'
+TASKS = {
+	'Rospider-Flat-v0': ('rospider_rl.env_cfg:RospiderFlatEnvCfg',
+		'rospider_rl.agent_cfg:RospiderFlatPPORunnerCfg'),
+	'Rospider-Rough-v0': ('rospider_rl.env_cfg:RospiderRoughEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Stairs-v0': ('rospider_rl.env_cfg:RospiderStairsEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+}
+
+
+def register() -> list[str]:
+	"""태스크를 gym에 등록한다. Isaac Lab CLI 콜백: 안 쓴 인자를 돌려준다."""
+	for task_id, (env_cfg, agent_cfg) in TASKS.items():
+		if task_id in gym.registry:
+			continue
+		gym.register(
+			id=task_id, entry_point=ENTRY_POINT, disable_env_checker=True,
+			kwargs={
+				'env_cfg_entry_point': env_cfg,
+				'rsl_rl_cfg_entry_point': agent_cfg,
+				'default_agent': 'rsl_rl',
+			})
+	return sys.argv[1:]

@@ -1,0 +1,9 @@
+# policy_runner 파라미터. onnx_path·meta_path는 rl/scripts/export.py 결과 폴더를 가리킨다.
+policy_runner:
+  ros__parameters:
+    onnx_path: ''            # 예: /home/dev/rl/runs/export/rough/policy.onnx
+    meta_path: ''            # 예: /home/dev/rl/runs/export/rough/policy_meta.json
+    rate_hz: 50.0            # 학습 제어 주기(decimation 4 × 5 ms)와 같아야 한다
+    joint_source: command    # command: 마지막 명령을 관절 위치로 | readback: /joint_states
+    action_lowpass_hz: 8.0   # 서보 대역폭 보호 (0이면 끔)
+    enabled: true
