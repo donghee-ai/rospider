@@ -28,6 +28,7 @@ rl/
 ├── README.md
 ├── rospider_rl/              Python 패키지 (Isaac Lab 확장)
 │   ├── __init__.py           gym 태스크 등록 (Rospider-Rough-v0 …)
+│   ├── env.py                보상 합을 0 아래로 자르는 환경 (legged_gym only_positive_rewards)
 │   ├── robot.py              ROSpider 관절 모델: RL용 URDF·USD, 서보 구동기(지연 PD, 토크·속도 한계), 선 자세
 │   ├── gait.py · gait_params.py  삼각보행 사전 (torch) · 그 상수 (배포 노드와 공유)
 │   ├── terrain.py            지형 교육과정: 평지 → 울퉁불퉁 → 단·계단 (높이는 다리 길이 비율)

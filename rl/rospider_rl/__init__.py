@@ -13,7 +13,8 @@ import sys
 
 import gymnasium as gym
 
-ENTRY_POINT = 'isaaclab.envs:ManagerBasedRLEnv'
+# 보상 합을 0 아래로 자르는 우리 환경 (env.py) — legged_gym only_positive_rewards
+ENTRY_POINT = 'rospider_rl.env:RospiderRLEnv'
 TASKS = {
 	'Rospider-Flat-v0': ('rospider_rl.env_cfg:RospiderFlatEnvCfg',
 		'rospider_rl.agent_cfg:RospiderFlatPPORunnerCfg'),
