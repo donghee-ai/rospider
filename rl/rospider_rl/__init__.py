@@ -10,6 +10,8 @@
 - ``Rospider-Step-Base-v0`` 같은 지형, r9 보상·행동 폭 그대로 — r9 이어 학습 대조군
 - ``Rospider-Step-Edge-v0``   Step-Narrow + 리셋 ±0.4 m — 단 가장자리 정지 출발 학습
 - ``Rospider-Step-Clean-v0``  Step-Edge + 걸림 벌점 −1.0·발 들기 6.5 cm — 벽에 안 비비기
+- ``Rospider-Stairs10-v0``    2차 목표 1단계: 단 10.7 cm, 몸 높이 자유, 잔차 0.5 (ADR-0016)
+- ``Rospider-Stairs16-v0``    2차 목표 2단계: 단 16.6 cm + 앞 높이 지도 관측 (ADR-0016)
 
 Isaac Lab 3.0의 통합 CLI(``isaaclab.cli.train``)는 ``--external_callback``으로 바깥 패키지의
 등록 함수를 부른다. ``rospider_rl.register``가 그 콜백이다 (rl/scripts/train.py).
@@ -37,6 +39,12 @@ TASKS = {
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Step-Clean-v0': (
 		'rospider_rl.env_cfg:RospiderStepCleanEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Stairs10-v0': (
+		'rospider_rl.env_cfg:RospiderStairs10EnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Stairs16-v0': (
+		'rospider_rl.env_cfg:RospiderStairs16EnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	# 대조군: r9 보상 + 고친 끝냄·지형만 (보상 합 자르기 없음)
 	'Rospider-Rough-Base-v0': ('rospider_rl.env_cfg:RospiderRoughBaseEnvCfg',

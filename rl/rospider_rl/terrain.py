@@ -23,6 +23,10 @@ STEP_MAX: Final[float] = 0.6 * L  # 0.142 m — 블라인드 장기 상한
 # 공식 보행 한계(4~5 cm, 실험-0010) 바로 위. 교육과정 상한을 0.3 L로 낮춰 10단계가 2.4~7.1 cm를 촘촘히 덮는다
 STEP_TARGET: Final[float] = 0.06
 STEP_CAP: Final[float] = 0.3 * L  # 0.071 m
+# 2차 목표(ADR-0016): 보도 턱·현관 단차 10 cm → 건물 계단 15~18 cm. 기구 한계(URDF 정운동학)는 발끝이
+# 몸 위 0.19 m, 몸 높이 0.187 m까지라 둘 다 작업 공간 안이다
+STEP_CAP_10: Final[float] = 0.45 * L  # 0.107 m
+STEP_CAP_16: Final[float] = 0.7 * L  # 0.166 m
 STEP_WIDTH: Final[float] = 0.25  # m, 디딤판 — 몸 길이 0.22 m에 맞춤
 # 계단 가운데 받침: 2.0 m면 0.2 m/s 로봇이 첫 단까지 1 m를 걸어야 해 에피소드 대부분이 평지였다
 # (리서치-RL보상설계 §0) → 0.7 m (로봇이 받침에 서면 앞발이 첫 단 앞)
@@ -91,3 +95,5 @@ ROSPIDER_ROUGH_CFG = rough_terrains()
 ROSPIDER_STAIRS_CFG = rough_terrains(stairs_weight=1.8)
 # 1차 목표용: 단 상한 7.1 cm, 단 비중 확대
 ROSPIDER_STEP_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP)
+ROSPIDER_STAIRS10_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP_10)
+ROSPIDER_STAIRS16_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP_16)

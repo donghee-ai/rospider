@@ -29,8 +29,12 @@ from isaaclab_tasks.core.velocity.velocity_env_cfg import (
 
 from . import mdp
 from .robot import LEG_SERVO, ROSPIDER_CFG, STAND_HEIGHT
+from .scan_params import (
+	FRONT_SCAN_CLIP, FRONT_SCAN_OFFSET_X, FRONT_SCAN_RESOLUTION,
+	FRONT_SCAN_SIZE)
 from .terrain import (
-	ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG)
+	ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG, ROSPIDER_STAIRS16_CFG,
+	ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG)
 
 BASE = 'base_link'
 # 6.1 임포터 USD는 링크를 Geometry 아래에 사슬로 중첩한다 (make_usd.py 머리글):
@@ -349,6 +353,67 @@ class RospiderStepCleanEnvCfg(RospiderStepEdgeEnvCfg):
 		clearance.weight = 1.0
 		clearance.params['target_height'] = 0.065
 		clearance.params['is_one_sided'] = True
+
+
+@configclass
+class RospiderStairs10EnvCfg(RospiderStepCleanEnvCfg):
+	"""2차 목표 1단계: 단 상한 10.7 cm (terrain.STEP_CAP_10), 눈 없음 (ADR-0016, r27).
+
+	몸 높이 벌점을 없앤다(10 cm 단은 몸 7.7 cm보다 높아 몸을 들어야 한다 — 최저 높이 끝냄만 남김).
+	잔차 폭 0.5 rad(발끝 +9 cm), 발 들기 목표 11.5 cm. Narrow 계열(r21~r26) 체크포인트는
+	``scripts/widen_checkpoint.py --action_scale_ratio 0.5``로 바꿔 이어 배운다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS10_CFG
+		self.actions.legs.scale = 0.5
+		self.rewards.base_height_l2 = None
+		self.rewards.foot_clearance.params['target_height'] = 0.115
+
+
+@configclass
+class RospiderVisionObservationsCfg(RospiderObservationsCfg):
+	"""actor에 앞 높이 지도를 더한 관측 (실물: 깊이 카메라 → 높이 지도)."""
+
+	@configclass
+	class PolicyCfg(RospiderObservationsCfg.PolicyCfg):
+		"""실물이 재는 것 + 앞 높이 지도 (맨 뒤에 붙는다 — 체크포인트 변환기가 그 자리를 안다)."""
+
+		height_scan_front = ObsTerm(
+			func=vmdp.height_scan,
+			params={'sensor_cfg': SceneEntityCfg('height_scanner_front')},
+			noise=Unoise(n_min=-0.02, n_max=0.02),
+			clip=FRONT_SCAN_CLIP,
+		)
+
+	policy: PolicyCfg = PolicyCfg()
+
+
+@configclass
+class RospiderStairs16EnvCfg(RospiderStairs10EnvCfg):
+	"""2차 목표 2단계: 단 상한 16.6 cm (terrain.STEP_CAP_16) + 앞 높이 지도 (ADR-0016, r28).
+
+	Stairs10 체크포인트는 ``widen_checkpoint.py --insert_at 65 --insert_n <점 수>``로
+	이어 배운다.
+	"""
+
+	observations: RospiderVisionObservationsCfg = \
+		RospiderVisionObservationsCfg()
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS16_CFG
+		self.rewards.foot_clearance.params['target_height'] = 0.17
+		scanner = self.scene.height_scanner
+		front = replace(scanner)
+		front.offset = replace(
+			scanner.offset,
+			pos=(FRONT_SCAN_OFFSET_X, 0.0, scanner.offset.pos[2]))
+		front.pattern_cfg = replace(
+			scanner.pattern_cfg,
+			size=list(FRONT_SCAN_SIZE), resolution=FRONT_SCAN_RESOLUTION)
+		self.scene.height_scanner_front = front
 
 
 @configclass
