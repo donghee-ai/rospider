@@ -246,11 +246,12 @@ def foot_clearance(
 	target_height: float = 0.05, std: float = 0.01, tanh_mult: float = 2.0,
 	threshold: float = 1.0,
 ) -> torch.Tensor:
-	"""스윙 발이 디딤 발보다 target_height만큼 들리면 보상 (Spot foot_clearance 꼴).
+	"""스윙 발(접지 안 된 발)이 디딤 발보다 target_height만큼 들리면 보상.
 
 	발 높이는 지형이 아니라 **디디고 있는 발 중 가장 낮은 발끝** 기준이라 계단에서도 맞다.
-	수평 속도 tanh로 스윙 발만 센다. Hwangbo 0.07, Spot 0.1, Solo12 0.06 m → 다리 0.24 m
-	비율로 0.05 m.
+	Spot 꼴(오차×수평속도 tanh의 지수)은 발이 안 움직이면 오차 0이라 **서 있어도 만점**이었다
+	(r14) → 접지 안 된 발만 세고 평균한다: 서 있으면 0, 삼각보행 중 세 발이 제 높이면 0.5.
+	Hwangbo 0.07, Spot 0.1, Solo12 0.06 m → 다리 0.24 m 비율로 0.05 m.
 	"""
 	sensor = env.scene.sensors[sensor_cfg.name]
 	asset = env.scene[asset_cfg.name]
@@ -265,8 +266,9 @@ def foot_clearance(
 	height = tip_z - floor[:, None]
 	foot_vel = asset.data.body_lin_vel_w.torch[
 		:, sensor_cfg.body_ids, :2].norm(dim=-1)
-	error = (height - target_height) ** 2 * torch.tanh(tanh_mult * foot_vel)
-	return torch.exp(-error.sum(dim=1) / std)
+	swing = (~in_contact).float() * torch.tanh(tanh_mult * foot_vel)
+	good = torch.exp(-(height - target_height) ** 2 / std)
+	return (swing * good).mean(dim=1)
 
 
 def feet_stumble(

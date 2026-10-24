@@ -99,11 +99,11 @@ class RospiderRewardsCfg(RewardsCfg):
 			'sensor_cfg': SceneEntityCfg('height_scanner')})
 	# 보행 꼴: |접지 발 − 3| 벌점 대신 사전 위상의 접지 일정 보상 (약하게)
 	gait_phase = RewTerm(
-		func=mdp.gait_phase_reward, weight=0.3,
+		func=mdp.gait_phase_reward, weight=0.5,
 		params={'sensor_cfg': SceneEntityCfg(
 			'contact_forces', body_names='.*')})
 	# 전진(선형): 정지에서도 기울기가 있어 '서 있기'를 벗어나게 한다
-	progress = RewTerm(func=mdp.progress, weight=0.5)
+	progress = RewTerm(func=mdp.progress, weight=1.0)
 	# 발 들기: 스윙 발이 디딤 발보다 5 cm — 단을 넘으려면 발을 들어야 한다
 	foot_clearance = RewTerm(
 		func=mdp.foot_clearance, weight=0.5,
@@ -130,7 +130,7 @@ class RospiderRewardsCfg(RewardsCfg):
 		params={'limit': LEG_SERVO.velocity})
 	# r12·r13(alive 0, 벌점 큼)은 서서 버텼다(전진 0~6 %) — 벌점이 과제 보상을 눌러 양수를 못 받음.
 	# r9(걸은 판)의 균형으로 돌아가되 절반만: alive 0.5, 벌점은 작게, 합은 0 아래로 자른다
-	alive = RewTerm(func=vmdp.is_alive, weight=0.5)
+	alive = RewTerm(func=vmdp.is_alive, weight=0.25)
 	# 몸통 접촉은 벌점으로 둔다 — base_link에 팔·집게가 합쳐져 바닥을 스치는 일이 잦다
 	base_contacts = RewTerm(
 		func=vmdp.undesired_contacts, weight=-0.5,
@@ -195,7 +195,7 @@ class RospiderRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 		rewards = self.rewards
 		rewards.feet_air_time.params['sensor_cfg'].body_names = '.*'
 		rewards.feet_air_time.params['threshold'] = 0.2
-		rewards.feet_air_time.weight = 0.5
+		rewards.feet_air_time.weight = 1.0  # 걸음을 강제 (legged_gym 1.0)
 		rewards.undesired_contacts.params['sensor_cfg'] = SceneEntityCfg(
 			'contact_coxa', body_names='.*')
 		rewards.undesired_contacts.weight = -0.5
