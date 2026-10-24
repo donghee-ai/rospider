@@ -9,7 +9,7 @@
   actor·critic 첫 층에 0 열을 끼우고(새 입력은 처음엔 무시) 정규화 통계에 평균 0·분산 1을
   끼운다. critic 관측은 [policy, critic] 순이라 같은 i 자리다.
 
-변환한 체크포인트는 optimizer 상태가 없으니 학습 때 ``--no-resume_optimizer_state``를 준다.
+optimizer 상태는 비운다(param_groups만 남김) — 학습·채점 스크립트의 load가 그대로 통과한다.
 
     python scripts/widen_checkpoint.py --src <model.pt> --dst <out.pt> \\
         --action_scale_ratio 0.5
@@ -54,7 +54,7 @@ def scale_action(state: dict, ratio: float) -> None:
 
 
 def main() -> None:
-	"""변환해서 저장한다. optimizer 상태는 모양이 달라지니 버린다."""
+	"""변환해서 저장한다."""
 	parser = argparse.ArgumentParser()
 	parser.add_argument('--src', required=True)
 	parser.add_argument('--dst', required=True)
@@ -70,7 +70,10 @@ def main() -> None:
 	if args.insert_n > 0:
 		widen_obs(actor, args.insert_at, args.insert_n)
 		widen_obs(critic, args.insert_at, args.insert_n)
-	ck['optimizer_state_dict'] = None
+	# optimizer 상태는 모양이 달라지니 비운다 (param_groups는 남겨 rsl_rl load가 통과하게)
+	optimizer = ck.get('optimizer_state_dict') or {}
+	ck['optimizer_state_dict'] = {
+		'state': {}, 'param_groups': optimizer.get('param_groups', [])}
 	pathlib.Path(args.dst).parent.mkdir(parents=True, exist_ok=True)
 	torch.save(ck, args.dst)
 	print(f'actor 첫 층 {before} → {tuple(actor["mlp.0.weight"].shape)}, '
