@@ -274,6 +274,7 @@ def foot_clearance(
 	env: 'ManagerBasedRLEnv', sensor_cfg: SceneEntityCfg,
 	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
 	target_height: float = 0.05, std: float = 0.01, tanh_mult: float = 2.0,
+	is_one_sided: bool = False,
 	threshold: float = 1.0,
 ) -> torch.Tensor:
 	"""스윙 발(접지 안 된 발)이 디딤 발보다 target_height만큼 들리면 보상.
@@ -297,7 +298,10 @@ def foot_clearance(
 	foot_vel = asset.data.body_lin_vel_w.torch[
 		:, sensor_cfg.body_ids, :2].norm(dim=-1)
 	swing = (~in_contact).float() * torch.tanh(tanh_mult * foot_vel)
-	good = torch.exp(-(height - target_height) ** 2 / std)
+	error = height - target_height
+	if is_one_sided:  # 목표보다 높이 드는 건 깎지 않는다 (단 높이는 모르니 위로 열어 둔다)
+		error = error.clamp(max=0.0)
+	good = torch.exp(-error ** 2 / std)
 	return (swing * good).mean(dim=1)
 
 

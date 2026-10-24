@@ -283,6 +283,11 @@ class RospiderStepEnvCfg(RospiderRoughEnvCfg):
 	def __post_init__(self) -> None:
 		super().__post_init__()
 		self.scene.terrain.terrain_generator = ROSPIDER_STEP_CFG
+		# 발 들기: 목표 단(5~6 cm)보다 높은 8 cm, 그 위는 안 깎음, 가중치 2배 — 정책이 들게 (r22)
+		clearance = self.rewards.foot_clearance
+		clearance.weight = 1.0
+		clearance.params['target_height'] = 0.08
+		clearance.params['is_one_sided'] = True
 
 
 @configclass
