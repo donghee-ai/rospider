@@ -118,8 +118,9 @@ class RospiderRewardsCfg(RewardsCfg):
 		params={'sensor_cfg': SceneEntityCfg(
 			'contact_forces', body_names='.*')})
 	# 끝남 벌점: 살아 있음 보상 대신 (Isaac Lab H1 −200, Hwangbo 종료 비용). ×dt라 −2/번
+	# r16: 걸음·전진 보상을 키우자 움직이되 19 s 안에 88~98 % 넘어짐 → 끝남 벌점 −20(×dt −0.4) → −100(−2)
 	termination = RewTerm(
-		func=vmdp.is_terminated_term, weight=-20.0,
+		func=vmdp.is_terminated_term, weight=-100.0,
 		params={'term_keys': ['bad_orientation', 'base_low']})
 	femur_contacts = RewTerm(
 		func=vmdp.undesired_contacts, weight=-0.5,
