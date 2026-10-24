@@ -9,6 +9,8 @@
   actor·critic 첫 층에 0 열을 끼우고(새 입력은 처음엔 무시) 정규화 통계에 평균 0·분산 1을
   끼운다. critic 관측은 [policy, critic] 순이라 같은 i 자리다.
 
+변환한 체크포인트는 optimizer 상태가 없으니 학습 때 ``--no-resume_optimizer_state``를 준다.
+
     python scripts/widen_checkpoint.py --src <model.pt> --dst <out.pt> \\
         --action_scale_ratio 0.5
     python scripts/widen_checkpoint.py --src <model.pt> --dst <out.pt> \\
