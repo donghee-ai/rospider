@@ -162,15 +162,16 @@ def terrain_levels_small(
 	"""작은 로봇용 지형 교육과정 — Isaac Lab ``terrain_levels_vel``의 승급 거리(지형 변
 	8 m의 절반 = 4 m)를 명령 속도(≤0.4 m/s × 20 s)로는 못 채워 1500회 동안 0단계에 머물렀다
 	(rough_r8, 평균 0.036). 승급은 명령 거리(|명령| × 에피소드 길이)의 ``up_fraction``
-	이상(최소 ``up_min`` m), 강등은 ``down_fraction`` 미만 (Chamorro 2024 식)."""
+	이상(최소 ``up_min`` m), 강등은 ``down_fraction`` 미만 (Chamorro 2024 식).
+	거리는 명령 방향(목표 헤딩 기준)으로 간 변위 — 아무 방향 변위(Isaac Lab의 norm)는
+	제자리 회전·미끄러짐으로도 채워졌다(step_r20)."""
 	asset = env.scene[asset_cfg.name]
 	terrain = env.scene.terrain
-	command = env.command_manager.get_command('base_velocity')
+	speed, direction_w = _command_direction_w(env, 'base_velocity', asset)
 	origins = env.scene.env_origins[env_ids, :2]
-	distance = torch.linalg.norm(
-		asset.data.root_pos_w.torch[env_ids, :2] - origins, dim=1)
-	required = torch.linalg.norm(command[env_ids, :2], dim=1) \
-		* env.max_episode_length_s
+	displacement = asset.data.root_pos_w.torch[env_ids, :2] - origins
+	distance = (displacement * direction_w[env_ids]).sum(dim=1)
+	required = speed[env_ids] * env.max_episode_length_s
 	move_up = distance > torch.clamp(required * up_fraction, min=up_min)
 	move_down = (distance < required * down_fraction) & ~move_up
 	terrain.update_env_origins(env_ids, move_up, move_down)
@@ -196,6 +197,31 @@ def _foot_tips(asset: object, body_ids: object) -> torch.Tensor:
 		.reshape(pos.shape)
 
 
+def _command_direction_w(
+	env: 'ManagerBasedRLEnv', command_name: str, asset: object,
+) -> tuple[torch.Tensor, torch.Tensor]:
+	"""명령 속력과 월드 기준 명령 방향 (num_envs,), (num_envs, 2).
+
+	헤딩 명령 환경이면 명령의 몸 기준 방향을 목표 헤딩으로 돌린다 — 몸이 돌아가도 방향은
+	고정이라 제자리 회전으로는 전진을 못 번다. (step_r20: 몸 기준 0.25 m/s로 걸으며
+	−0.6 rad/s로 돌아 순변위 0 — 몸 기준 추종만 있으면 생기는 구멍.)
+	"""
+	term = env.command_manager.get_term(command_name)
+	command = env.command_manager.get_command(command_name)[:, :2]
+	speed = command.norm(dim=1)
+	direction = command / speed.clamp(min=1e-6)[:, None]
+	heading = asset.data.heading_w.torch
+	if getattr(term.cfg, 'heading_command', False):
+		target = term.heading_target
+		target = target.torch if hasattr(target, 'torch') else target
+		heading = torch.where(term.is_heading_env, target, heading)
+	cos, sin = torch.cos(heading), torch.sin(heading)
+	direction_w = torch.stack(
+		[direction[:, 0] * cos - direction[:, 1] * sin,
+			direction[:, 0] * sin + direction[:, 1] * cos], dim=1)
+	return speed, direction_w
+
+
 def progress(
 	env: 'ManagerBasedRLEnv', command_name: str = 'base_velocity',
 	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
@@ -204,12 +230,11 @@ def progress(
 
 	지수 추종 커널은 정지에서 기울기가 거의 0이라 '서 있기'를 못 벗어난다 — 선형 항이
 	기울기를 준다 (Cheng 2023 식 2, Qu 2024, Zhuang 2023; 리서치-RL보상설계 §6).
+	속도는 월드 기준, 방향은 목표 헤딩 기준 (``_command_direction_w``).
 	"""
 	asset = env.scene[asset_cfg.name]
-	command = env.command_manager.get_command(command_name)[:, :2]
-	speed = command.norm(dim=1)
-	direction = command / speed.clamp(min=1e-6)[:, None]
-	along = (asset.data.root_lin_vel_b.torch[:, :2] * direction).sum(dim=1)
+	speed, direction_w = _command_direction_w(env, command_name, asset)
+	along = (asset.data.root_lin_vel_w.torch[:, :2] * direction_w).sum(dim=1)
 	along = torch.minimum(torch.maximum(along, -speed), speed)
 	return torch.where(
 		speed > 0.03, along / speed.clamp(min=0.05), torch.zeros_like(along))

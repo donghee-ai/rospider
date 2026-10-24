@@ -44,6 +44,9 @@ def main() -> None:
 	parser.add_argument('--cmd_vx', type=float, default=COMMAND_VX)
 	parser.add_argument('--start_ahead', type=float, default=START_AHEAD)
 	parser.add_argument(
+		'--heading', action='store_true',
+		help='학습처럼 헤딩 명령(출발 방향 유지)으로 wz를 주게 한다 — 기본은 wz 0')
+	parser.add_argument(
 		'--settle', type=float, default=2.0,
 		help='걷기 전 명령 0으로 서는 시간 (s) — 떨어뜨린 뒤 튀는 것을 뺀다')
 	from importlib.metadata import version as pkg_version
@@ -79,7 +82,7 @@ def main() -> None:
 	env_cfg.scene.terrain.terrain_generator = generator
 	env_cfg.scene.terrain.max_init_terrain_level = None
 	env_cfg.commands.base_velocity.rel_standing_envs = 0.0
-	env_cfg.commands.base_velocity.heading_command = False
+	env_cfg.commands.base_velocity.heading_command = args_cli.heading
 	env_cfg.events.push_robot = None
 	# 리셋 이벤트로 받침 가장자리에 +x를 보게 놓는다 (직접 자세를 써 넣으면 1 s 안에 뒤집혔다)
 	env_cfg.events.reset_base.params['pose_range'] = {
@@ -105,6 +108,7 @@ def main() -> None:
 		terrain = u.scene.terrain
 		origins = u.scene.env_origins
 		cmd = u.command_manager.get_command('base_velocity')
+		heading_term = u.command_manager.get_term('base_velocity')
 		zero = torch.zeros(
 			u.num_envs, u.action_manager.total_action_dim, device=u.device)
 		# 서서 안정: 옮겨 놓은 뒤 떨어지며 튀는 동안(0.5~1 s)은 채점하지 않는다
@@ -138,7 +142,11 @@ def main() -> None:
 		fallen = torch.zeros(u.num_envs, device=u.device)
 		term_sum: dict = {}
 		for step_i in range(int(args_cli.seconds / u.step_dt)):
-			cmd[:, 0], cmd[:, 1], cmd[:, 2] = args_cli.cmd_vx, 0.0, 0.0
+			cmd[:, 0], cmd[:, 1] = args_cli.cmd_vx, 0.0
+			if args_cli.heading:
+				as_torch(heading_term.heading_target)[:] = 0.0  # +x
+			else:
+				cmd[:, 2] = 0.0
 			if policy is None:
 				action = zero
 			else:
