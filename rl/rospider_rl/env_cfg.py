@@ -335,6 +335,23 @@ class RospiderStepEdgeEnvCfg(RospiderStepNarrowEnvCfg):
 
 
 @configclass
+class RospiderStepCleanEnvCfg(RospiderStepEdgeEnvCfg):
+	"""Step-Edge + 벽에 비비지 않기 (r26, 실험-0028).
+
+	r21은 단 옆면에 발·정강이를 비비며 오른다(걸림 벌점 −0.1이 전진 +1.0에 묻힘). 걸림 벌점을 −1.0으로,
+	발 들기 목표를 단보다 높은 6.5 cm(위로 열림)로 — 디딤판을 밟고 오르게.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.rewards.feet_stumble.weight = -1.0
+		clearance = self.rewards.foot_clearance
+		clearance.weight = 1.0
+		clearance.params['target_height'] = 0.065
+		clearance.params['is_one_sided'] = True
+
+
+@configclass
 class RospiderFlatEnvCfg(RospiderRoughEnvCfg):
 	"""평지 — 사전·잔차·보상이 맞는지 보는 단계. 교육과정·높이 스캔 없음."""
 

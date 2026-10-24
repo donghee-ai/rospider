@@ -5,8 +5,8 @@
 ``min + r/10 × (max − min)``, 범위는 태스크 지형의 ``step_height_range``를 따른다
 (Rough 2.4→13 cm, Step 2.4→6.6 cm — terrain.py). 로봇을 받침 가장자리(첫 단 앞 약
 5 cm)에 +x를 보게 놓고 앞 명령을 ``--seconds`` 동안 준다. 몸 높이가 출발보다 단 높이의
-80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단", 3.8배면 "네 단". 넘어짐(높이·뒤집힘 끝남)도
-센다. 받침 가장자리 정지 출발(``--start_ahead 0.75``, 기본)이 어렵고 도움닫기 0.7 m
+80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단", 3.8배면 "네 단". 넘어짐(높이·뒤집힘 끝남)과
+벽에 비비는 정도(발 걸림·다리 접촉·몸통 접촉이 있던 시간, 로봇당 평균 s)도 센다. 받침 가장자리 정지 출발(``--start_ahead 0.75``, 기본)이 어렵고 도움닫기 0.7 m
 (``--start_ahead 0.3``)가 쉽다 — 실험-0028.
 정책 없이(``--no_policy``) 돌리면 사전 보행만의 기준선.
 
@@ -142,6 +142,13 @@ def main() -> None:
 		x0 = as_torch(robot.data.root_pos_w)[:, 0].clone()
 		rise = torch.zeros(u.num_envs, device=u.device)
 		fallen = torch.zeros(u.num_envs, device=u.device)
+		# 벽에 비비는 정도: 발 걸림(수평력 > 5×수직력) 스텝 수, 다리·몸통 접촉 스텝 수
+		feet = u.scene.sensors['contact_forces']
+		legs = [u.scene.sensors[n] for n in ('contact_coxa', 'contact_femur')]
+		body = u.scene.sensors['contact_base']
+		stumble_steps = torch.zeros(u.num_envs, device=u.device)
+		leg_steps = torch.zeros(u.num_envs, device=u.device)
+		body_steps = torch.zeros(u.num_envs, device=u.device)
 		term_sum: dict = {}
 		for step_i in range(int(args_cli.seconds / u.step_dt)):
 			cmd[:, 0], cmd[:, 1] = args_cli.cmd_vx, 0.0
@@ -170,6 +177,15 @@ def main() -> None:
 					f'높이 변화 {(z - z0).mean():+.3f} m 기울기 평균 {tilt.mean():.1f}° '
 					f'최대 {tilt.max():.1f}°')
 			alive = fallen == 0
+			forces = as_torch(feet.data.net_forces_w)
+			stumble = forces[..., :2].norm(dim=-1) > 5.0 * forces[..., 2].abs()
+			stumble_steps += alive * stumble.any(dim=1).float()
+			leg_hit = torch.stack([
+				as_torch(sensor.data.net_forces_w).norm(dim=-1).max(dim=1).values
+				for sensor in legs]).max(dim=0).values > 1.0
+			leg_steps += alive * leg_hit.float()
+			body_hit = as_torch(body.data.net_forces_w).norm(dim=-1).max(dim=1).values
+			body_steps += alive * (body_hit > 1.0).float()
 			z = as_torch(robot.data.root_pos_w)[:, 2]
 			rise = torch.where(alive & ~fell, torch.maximum(rise, z - z0), rise)
 			fallen = torch.maximum(fallen, fell.float())
@@ -177,7 +193,8 @@ def main() -> None:
 		who = '없음(사전만)' if policy is None else '있음'
 		print(f'앞 {args_cli.cmd_vx} m/s × {args_cli.seconds:.0f} s, '
 			f'환경 {u.num_envs}, 정책 {who}')
-		print('단 높이 | 로봇 수 | 한 단 이상 오름 | 두 단 이상 | 네 단 이상 | 넘어짐')
+		print('단 높이 | 로봇 수 | 한 단 이상 오름 | 두 단 이상 | 네 단 이상 | 넘어짐 '
+			'| 발 걸림 s | 다리 접촉 s | 몸통 접촉 s')
 		for lv in sorted(levels.unique().tolist()):
 			mask = (levels == lv) & (settle_fell == 0)
 			if mask.sum() == 0:
@@ -187,8 +204,12 @@ def main() -> None:
 			two = (rise[mask] >= 1.8 * h).float().mean() * 100
 			four = (rise[mask] >= 3.8 * h).float().mean() * 100
 			fall = fallen[mask].mean() * 100
+			dt = u.step_dt
 			print(f'{h * 100:4.1f} cm | {int(mask.sum()):3d} | {one:3.0f} % | '
-				f'{two:3.0f} % | {four:3.0f} % | {fall:3.0f} %')
+				f'{two:3.0f} % | {four:3.0f} % | {fall:3.0f} % | '
+				f'{stumble_steps[mask].mean() * dt:4.1f} | '
+				f'{leg_steps[mask].mean() * dt:4.1f} | '
+				f'{body_steps[mask].mean() * dt:4.1f}')
 		env.close()
 
 
