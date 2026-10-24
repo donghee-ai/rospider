@@ -322,6 +322,19 @@ class RospiderStepNarrowEnvCfg(RospiderStepEnvCfg):
 
 
 @configclass
+class RospiderStepEdgeEnvCfg(RospiderStepNarrowEnvCfg):
+	"""Step-Narrow + 리셋 자리 ±0.4 m — 단 가장자리 정지 출발도 학습에 넣는다 (r24, 실험-0028).
+
+	받침 0.7 m 가운데 ±0.1 m로만 놓으면 정책이 "단 앞에서 서 있다 출발"을 한 번도 못 본다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.events.reset_base.params['pose_range'].update(
+			{'x': (-0.4, 0.4), 'y': (-0.4, 0.4)})
+
+
+@configclass
 class RospiderFlatEnvCfg(RospiderRoughEnvCfg):
 	"""평지 — 사전·잔차·보상이 맞는지 보는 단계. 교육과정·높이 스캔 없음."""
 
