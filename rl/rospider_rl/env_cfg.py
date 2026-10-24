@@ -291,6 +291,22 @@ class RospiderStepEnvCfg(RospiderRoughEnvCfg):
 
 
 @configclass
+class RospiderStepBaseEnvCfg(RospiderRoughBaseEnvCfg):
+	"""r9 보상(Base) 그대로 Step 지형 — r12~r21의 보상 재설계가 r9의 전진을 못 넘어서(실험-0028).
+
+	행동 폭은 r9 값(잔차 0.25·들기 0.25)으로 두어 r9에서 이어 배운다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STEP_CFG
+		legs = self.actions.legs
+		legs.scale = 0.25
+		legs.lift_femur = 0.25
+		legs.lift_tibia = 0.25
+
+
+@configclass
 class RospiderStepNarrowEnvCfg(RospiderStepEnvCfg):
 	"""Step 지형 + r9~r16 행동 폭(잔차 0.25·들기 0.25 rad, r17 전 gait_params 값).
 
