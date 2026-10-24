@@ -22,7 +22,11 @@ TASKS = {
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs-v0': ('rospider_rl.env_cfg:RospiderStairsEnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	# 대조군: r9 보상 + 고친 끝냄·지형만 (보상 합 자르기 없음)
+	'Rospider-Rough-Base-v0': ('rospider_rl.env_cfg:RospiderRoughBaseEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 }
+BASE_ENTRY_POINT = 'isaaclab.envs:ManagerBasedRLEnv'
 
 
 def register() -> list[str]:
@@ -30,8 +34,9 @@ def register() -> list[str]:
 	for task_id, (env_cfg, agent_cfg) in TASKS.items():
 		if task_id in gym.registry:
 			continue
+		entry = BASE_ENTRY_POINT if task_id.endswith('Base-v0') else ENTRY_POINT
 		gym.register(
-			id=task_id, entry_point=ENTRY_POINT, disable_env_checker=True,
+			id=task_id, entry_point=entry, disable_env_checker=True,
 			kwargs={
 				'env_cfg_entry_point': env_cfg,
 				'rsl_rl_cfg_entry_point': agent_cfg,

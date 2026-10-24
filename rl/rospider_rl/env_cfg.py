@@ -235,6 +235,33 @@ class RospiderRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 
 
 @configclass
+class RospiderRoughBaseEnvCfg(RospiderRoughEnvCfg):
+	"""r9(걸은 판)의 보상 그대로 + 이후 고친 것(끝냄 최저 광선·받침 0.7·스폰 ±0.1)만 — 대조군.
+
+	r12~r14(새 보상)는 전부 서서 버텼다. 새 항 없이 고친 것만으로 r9보다 단을 더 오르는지 본다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		rewards = self.rewards
+		rewards.alive.weight = 1.0
+		rewards.progress = None
+		rewards.foot_clearance = None
+		rewards.gait_phase = None
+		rewards.feet_stumble = None
+		rewards.air_time_variance = None
+		rewards.termination = None
+		rewards.tripod_contacts = RewTerm(
+			func=mdp.tripod_contacts, weight=-0.05,
+			params={'sensor_cfg': SceneEntityCfg(
+				'contact_forces', body_names='.*'), 'threshold': 0.5})
+		rewards.action_rate_l2.weight = -0.01
+		rewards.dof_pos_limits.weight = -1.0
+		rewards.flat_orientation_l2.weight = -1.0
+		rewards.base_height_l2.weight = -10.0
+
+
+@configclass
 class RospiderStairsEnvCfg(RospiderRoughEnvCfg):
 	"""단·계단 비중을 키운 교육과정."""
 
