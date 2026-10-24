@@ -186,8 +186,9 @@ def main() -> None:
 			one = (rise[mask] >= 0.8 * h).float().mean() * 100
 			two = (rise[mask] >= 1.8 * h).float().mean() * 100
 			four = (rise[mask] >= 3.8 * h).float().mean() * 100
+			fall = fallen[mask].mean() * 100
 			print(f'{h * 100:4.1f} cm | {int(mask.sum()):3d} | {one:3.0f} % | '
-				f'{two:3.0f} % | {four:3.0f} % | {fallen[mask].mean() * 100:3.0f} %')
+				f'{two:3.0f} % | {four:3.0f} % | {fall:3.0f} %')
 		env.close()
 
 
