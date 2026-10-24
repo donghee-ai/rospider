@@ -22,6 +22,7 @@ from isaaclab.managers import TerminationTermCfg as DoneTerm
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.utils import configclass, replace
 from isaaclab.utils.noise import UniformNoiseCfg as Unoise
+from isaaclab_tasks.contrib.velocity.config.spot import mdp as spot_mdp
 from isaaclab_tasks.core.velocity import mdp as vmdp
 from isaaclab_tasks.core.velocity.velocity_env_cfg import (
 	LocomotionVelocityRoughEnvCfg, RewardsCfg)
@@ -96,10 +97,30 @@ class RospiderRewardsCfg(RewardsCfg):
 		func=vmdp.base_height_l2, weight=-10.0,
 		params={'target_height': STAND_HEIGHT,
 			'sensor_cfg': SceneEntityCfg('height_scanner')})
-	tripod_contacts = RewTerm(
-		func=mdp.tripod_contacts, weight=-0.05,
+	# 보행 꼴: |접지 발 − 3| 벌점 대신 사전 위상의 접지 일정 보상 (약하게)
+	gait_phase = RewTerm(
+		func=mdp.gait_phase_reward, weight=0.3,
+		params={'sensor_cfg': SceneEntityCfg(
+			'contact_forces', body_names='.*')})
+	# 전진(선형): 정지에서도 기울기가 있어 '서 있기'를 벗어나게 한다
+	progress = RewTerm(func=mdp.progress, weight=0.5)
+	# 발 들기: 스윙 발이 디딤 발보다 5 cm — 단을 넘으려면 발을 들어야 한다
+	foot_clearance = RewTerm(
+		func=mdp.foot_clearance, weight=0.5,
 		params={'sensor_cfg': SceneEntityCfg('contact_forces', body_names='.*'),
-			'threshold': 0.5})
+			'target_height': 0.05})
+	feet_stumble = RewTerm(
+		func=mdp.feet_stumble, weight=-0.5,
+		params={'sensor_cfg': SceneEntityCfg(
+			'contact_forces', body_names='.*')})
+	air_time_variance = RewTerm(
+		func=spot_mdp.air_time_variance_penalty, weight=-0.5,
+		params={'sensor_cfg': SceneEntityCfg(
+			'contact_forces', body_names='.*')})
+	# 끝남 벌점: 살아 있음 보상 대신 (Isaac Lab H1 −200, Hwangbo 종료 비용). ×dt라 −2/번
+	termination = RewTerm(
+		func=vmdp.is_terminated_term, weight=-100.0,
+		params={'term_keys': ['bad_orientation', 'base_low']})
 	femur_contacts = RewTerm(
 		func=vmdp.undesired_contacts, weight=-0.5,
 		params={'sensor_cfg': SceneEntityCfg('contact_femur', body_names='.*'),
@@ -107,11 +128,10 @@ class RospiderRewardsCfg(RewardsCfg):
 	joint_vel_over_servo = RewTerm(
 		func=mdp.joint_vel_over_servo, weight=-0.005,
 		params={'limit': LEG_SERVO.velocity})
-	# 벌점만 있으면 빨리 끝나는 쪽이 이득이다 (rough_r4: 평균 보상 −22, 1 s 안에 끝남) —
-	# 살아 있음 보상으로 합을 양수 쪽에 둔다 (legged_gym only_positive_rewards와 같은 뜻)
-	alive = RewTerm(func=vmdp.is_alive, weight=1.0)
+	# alive 보상은 뺐다: 서 있어도 2.4/s를 받아 '버티기'가 최적에 가까웠다 (r10, 리서치-RL보상설계 §0·§4).
+	# 몸통 접촉은 벌점으로 둔다 — base_link에 팔·집게가 합쳐져 바닥을 스치는 일이 잦다
 	base_contacts = RewTerm(
-		func=vmdp.undesired_contacts, weight=-0.5,
+		func=vmdp.undesired_contacts, weight=-1.0,
 		params={'sensor_cfg': SceneEntityCfg('contact_base', body_names='.*'),
 			'threshold': 1.0})
 
@@ -178,7 +198,9 @@ class RospiderRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 			'contact_coxa', body_names='.*')
 		rewards.undesired_contacts.weight = -0.5
 		rewards.track_lin_vel_xy_exp.weight = 1.5
-		rewards.track_lin_vel_xy_exp.params['std'] = math.sqrt(0.05)
+		# std 0.1: 명령 0.2 m/s에서 서 있으면 exp(−4) = 0.02
+		# (전엔 std² 0.05 → 0.45; Go2의 명령²/std² = 4에 맞춤)
+		rewards.track_lin_vel_xy_exp.params['std'] = 0.1
 		rewards.track_ang_vel_z_exp.weight = 0.75
 		rewards.track_ang_vel_z_exp.params['std'] = math.sqrt(0.1)
 		rewards.dof_torques_l2.weight = -2.0e-4
@@ -186,8 +208,9 @@ class RospiderRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 		# flat_r5: 1/10로도 −1.8/에피소드로 으뜸 벌점이라 정책이 일찍 끝내는 쪽을 골랐다
 		rewards.dof_acc_l2.weight = -1.0e-9
 		rewards.action_rate_l2.weight = -0.01
-		rewards.flat_orientation_l2.weight = -1.0
-		rewards.dof_pos_limits.weight = -1.0
+		# 험지에선 기울어도 된다 (legged_gym rough 0)
+		rewards.flat_orientation_l2.weight = -0.2
+		rewards.dof_pos_limits.weight = -5.0  # A1/Go2 −10
 		# 무작위화: 실측 전이라 문헌 범위 (리서치-simtoreal실무와상수)
 		events = self.events
 		events.physics_material.params['static_friction_range'] = (0.5, 1.1)
@@ -205,6 +228,9 @@ class RospiderRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 		events.reset_base.params['velocity_range'] = {
 			'x': (-0.1, 0.1), 'y': (-0.1, 0.1), 'z': (-0.1, 0.1),
 			'roll': (-0.2, 0.2), 'pitch': (-0.2, 0.2), 'yaw': (-0.3, 0.3)}
+		# 기본 ±0.5 m는 받침(0.7 m)을 벗어나 단 위에 걸쳐 태어난다 (r11: 1.6 s 만에 76 % 뒤집힘)
+		events.reset_base.params['pose_range'] = {
+			'x': (-0.1, 0.1), 'y': (-0.1, 0.1), 'yaw': (-3.14, 3.14)}
 
 
 @configclass

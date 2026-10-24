@@ -132,40 +132,154 @@ def base_too_low(
 	"""몸이 지형 위 minimum_height보다 낮으면 끝 — 높이 스캔으로 지형 높이를 뺀다.
 
 	Isaac Lab의 ``root_height_below_minimum``은 월드 z라 험지(아래로 파인 지형)에서
-	첫 스텝에 끝났다 (rough_r6).
+	첫 스텝에 끝났다 (rough_r6). 지형 높이는 스캔 광선 중 **가장 낮은 곳**으로 잡는다:
+	평균으로 잡으면 단 앞에 섰을 때 앞쪽 광선이 윗단을 찍어 몸이 낮다고 잘못 끝났다
+	(eval_step: 단 앞 2 s 안에 100 % 끝남 — 학습 중 단에 다가갈 때마다 끝났을 것).
 	"""
 	asset = env.scene[asset_cfg.name]
 	sensor = env.scene.sensors[sensor_cfg.name]
 	ground = sensor.data.ray_hits_w.torch[..., 2]
-	ground = torch.nan_to_num(ground, nan=-1e3).clamp(min=-1e3)
-	ground = torch.where(ground < -1e2, torch.nan, ground).nanmean(dim=1)
-	height = asset.data.root_pos_w.torch[:, 2] - ground
+	ground = torch.nan_to_num(ground, nan=1e3)  # 안 맞은 광선은 무시
+	ground = torch.where(ground > 1e2, torch.nan, ground)
+	median = ground.nanmedian(dim=1).values[:, None]
+	ground = torch.where(ground.isnan(), median, ground)
+	lowest = ground.min(dim=1).values
+	height = asset.data.root_pos_w.torch[:, 2] - lowest
 	return height < minimum_height
 
 
 def terrain_levels_small(
 	env: 'ManagerBasedRLEnv', env_ids: torch.Tensor,
-	up_distance: float = 1.5, down_fraction: float = 0.25,
+	up_fraction: float = 0.5, up_min: float = 1.0,
+	down_fraction: float = 0.25,
 	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
 ) -> torch.Tensor:
 	"""작은 로봇용 지형 교육과정 — Isaac Lab ``terrain_levels_vel``의 승급 거리(지형 변
 	8 m의 절반 = 4 m)를 명령 속도(≤0.4 m/s × 20 s)로는 못 채워 1500회 동안 0단계에 머물렀다
-	(rough_r8, 평균 0.036). 승급은 ``up_distance``(1.5 m) 이상, 강등은 명령 거리의
-	``down_fraction`` 미만."""
+	(rough_r8, 평균 0.036). 승급은 명령 거리(|명령| × 에피소드 길이)의 ``up_fraction``
+	이상(최소 ``up_min`` m), 강등은 ``down_fraction`` 미만 (Chamorro 2024 식)."""
 	asset = env.scene[asset_cfg.name]
 	terrain = env.scene.terrain
 	command = env.command_manager.get_command('base_velocity')
 	origins = env.scene.env_origins[env_ids, :2]
 	distance = torch.linalg.norm(
 		asset.data.root_pos_w.torch[env_ids, :2] - origins, dim=1)
-	move_up = distance > up_distance
 	required = torch.linalg.norm(command[env_ids, :2], dim=1) \
 		* env.max_episode_length_s
+	move_up = distance > torch.clamp(required * up_fraction, min=up_min)
 	move_down = (distance < required * down_fraction) & ~move_up
 	terrain.update_env_origins(env_ids, move_up, move_down)
 	levels = terrain.terrain_levels
 	levels = levels.torch if hasattr(levels, 'torch') else levels
 	return torch.mean(levels.float())
+
+
+# 발끝은 정강이(tibla) 몸에 합쳐져 있다 — 정강이 원점에서 발끝까지
+# (TF 실측 0.115, ∓0.010, 0.001; 옆 10 mm는 무시)
+FOOT_TIP_OFFSET: tuple[float, float, float] = (0.115, 0.0, 0.001)
+
+
+def _foot_tips(asset: object, body_ids: object) -> torch.Tensor:
+	"""발끝 월드 좌표 (num_envs, 6, 3) — 정강이 자세에 발끝 오프셋을 더한다."""
+	from isaaclab.utils.math import quat_apply
+
+	pos = asset.data.body_pos_w.torch[:, body_ids, :]
+	quat = asset.data.body_quat_w.torch[:, body_ids, :]
+	offset = torch.tensor(FOOT_TIP_OFFSET, device=pos.device).expand(
+		pos.shape[0], pos.shape[1], 3)
+	return pos + quat_apply(quat.reshape(-1, 4), offset.reshape(-1, 3)) \
+		.reshape(pos.shape)
+
+
+def progress(
+	env: 'ManagerBasedRLEnv', command_name: str = 'base_velocity',
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""명령 방향 전진 속도 (선형 커널): clip(v·ĉ, ±|c|) / max(|c|, 0.05).
+
+	지수 추종 커널은 정지에서 기울기가 거의 0이라 '서 있기'를 못 벗어난다 — 선형 항이
+	기울기를 준다 (Cheng 2023 식 2, Qu 2024, Zhuang 2023; 리서치-RL보상설계 §6).
+	"""
+	asset = env.scene[asset_cfg.name]
+	command = env.command_manager.get_command(command_name)[:, :2]
+	speed = command.norm(dim=1)
+	direction = command / speed.clamp(min=1e-6)[:, None]
+	along = (asset.data.root_lin_vel_b.torch[:, :2] * direction).sum(dim=1)
+	along = torch.minimum(torch.maximum(along, -speed), speed)
+	return torch.where(
+		speed > 0.03, along / speed.clamp(min=0.05), torch.zeros_like(along))
+
+
+def gait_phase_reward(
+	env: 'ManagerBasedRLEnv', sensor_cfg: SceneEntityCfg,
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+	action_name: str = 'legs', kappa: float = 0.1,
+	sigma_force: float = 5.0, sigma_vel: float = 0.05,
+) -> torch.Tensor:
+	"""사전 보행 위상이 정한 접지 일정을 따르면 보상 (walk-these-ways 식, 약하게).
+
+	스윙이어야 할 발은 힘이 0에 가깝고, 디딤이어야 할 발은 수평 속도가 0에 가까우면 1.
+	|접지 발 수 − 3| 벌점은 전환 순간(여섯 발 접지)도 벌해 뺐다. 세게 주면 계단에서
+	보행을 옥죈다(two-step 6족 Table V) — 가중치 작게, 나중에 줄인다.
+	"""
+	sensor = env.scene.sensors[sensor_cfg.name]
+	asset = env.scene[asset_cfg.name]
+	term = env.action_manager.get_term(action_name)
+	theta = term.gait.phase[:, None] + term.gait.leg_phases[None, :]
+	desired_contact = torch.sigmoid(-torch.sin(theta) / kappa)  # 1 = 디딤
+	forces = sensor.data.net_forces_w.torch[
+		:, sensor_cfg.body_ids, :].norm(dim=-1)
+	foot_vel = asset.data.body_lin_vel_w.torch[
+		:, sensor_cfg.body_ids, :2].norm(dim=-1)
+	swing_ok = (1 - desired_contact) * torch.exp(-forces ** 2 / sigma_force)
+	stance_ok = desired_contact * torch.exp(-foot_vel ** 2 / sigma_vel)
+	reward = (swing_ok + stance_ok).mean(dim=1)
+	command = env.command_manager.get_command('base_velocity')
+	moving = (command[:, :2].norm(dim=1) > 0.03) \
+		| (command[:, 2].abs() > 0.03)
+	return reward * moving.float()
+
+
+def foot_clearance(
+	env: 'ManagerBasedRLEnv', sensor_cfg: SceneEntityCfg,
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+	target_height: float = 0.05, std: float = 0.01, tanh_mult: float = 2.0,
+	threshold: float = 1.0,
+) -> torch.Tensor:
+	"""스윙 발이 디딤 발보다 target_height만큼 들리면 보상 (Spot foot_clearance 꼴).
+
+	발 높이는 지형이 아니라 **디디고 있는 발 중 가장 낮은 발끝** 기준이라 계단에서도 맞다.
+	수평 속도 tanh로 스윙 발만 센다. Hwangbo 0.07, Spot 0.1, Solo12 0.06 m → 다리 0.24 m
+	비율로 0.05 m.
+	"""
+	sensor = env.scene.sensors[sensor_cfg.name]
+	asset = env.scene[asset_cfg.name]
+	tips = _foot_tips(asset, sensor_cfg.body_ids)
+	forces = sensor.data.net_forces_w.torch[
+		:, sensor_cfg.body_ids, :].norm(dim=-1)
+	in_contact = forces > threshold
+	tip_z = tips[..., 2]
+	stance_z = torch.where(in_contact, tip_z, torch.full_like(tip_z, 1e3))
+	floor = stance_z.min(dim=1).values
+	floor = torch.where(floor > 1e2, tip_z.min(dim=1).values, floor)
+	height = tip_z - floor[:, None]
+	foot_vel = asset.data.body_lin_vel_w.torch[
+		:, sensor_cfg.body_ids, :2].norm(dim=-1)
+	error = (height - target_height) ** 2 * torch.tanh(tanh_mult * foot_vel)
+	return torch.exp(-error.sum(dim=1) / std)
+
+
+def feet_stumble(
+	env: 'ManagerBasedRLEnv', sensor_cfg: SceneEntityCfg, ratio: float = 5.0,
+) -> torch.Tensor:
+	"""발이 모서리에 걸림: 수평 접촉력이 수직의 ratio배를 넘는 발 수.
+
+	legged_gym ``feet_stumble``.
+	"""
+	sensor = env.scene.sensors[sensor_cfg.name]
+	forces = sensor.data.net_forces_w.torch[:, sensor_cfg.body_ids, :]
+	horizontal = forces[..., :2].norm(dim=-1)
+	return (horizontal > ratio * forces[..., 2].abs()).float().sum(dim=1)
 
 
 def joint_vel_over_servo(

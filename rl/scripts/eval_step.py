@@ -42,6 +42,11 @@ def main() -> None:
 	parser.add_argument('--num_envs', type=int, default=400)
 	parser.add_argument('--seconds', type=float, default=15.0)
 	parser.add_argument('--physics', default='isaacsim_physx')
+	parser.add_argument('--cmd_vx', type=float, default=COMMAND_VX)
+	parser.add_argument('--start_ahead', type=float, default=START_AHEAD)
+	parser.add_argument(
+		'--settle', type=float, default=2.0,
+		help='걷기 전 명령 0으로 서는 시간 (s) — 떨어뜨린 뒤 튀는 것을 뺀다')
 	from importlib.metadata import version as pkg_version
 
 	from isaaclab.app import add_launcher_args, launch_simulation
@@ -76,6 +81,13 @@ def main() -> None:
 	env_cfg.commands.base_velocity.rel_standing_envs = 0.0
 	env_cfg.commands.base_velocity.heading_command = False
 	env_cfg.events.push_robot = None
+	# 리셋 이벤트로 받침 가장자리에 +x를 보게 놓는다 (직접 자세를 써 넣으면 1 s 안에 뒤집혔다)
+	env_cfg.events.reset_base.params['pose_range'] = {
+		'x': (args_cli.start_ahead, args_cli.start_ahead), 'y': (0.0, 0.0),
+		'yaw': (0.0, 0.0)}
+	env_cfg.events.reset_base.params['velocity_range'] = {
+		k: (0.0, 0.0) for k in ('x', 'y', 'z', 'roll', 'pitch', 'yaw')}
+	env_cfg.events.reset_robot_joints.params['position_range'] = (1.0, 1.0)
 	with launch_simulation(env_cfg, args_cli) as physics_cfg:
 		env_cfg.sim.physics = physics_cfg if physics_cfg is not None \
 			else getattr(env_cfg.sim.physics, args_cli.physics)
@@ -91,27 +103,42 @@ def main() -> None:
 		obs, _ = wrapped.reset()
 		robot = u.scene['robot']
 		terrain = u.scene.terrain
-		# 받침 가장자리로 옮겨 +x를 보게 (단 높이는 행마다)
 		origins = u.scene.env_origins
-		pose = torch.zeros(u.num_envs, 7, device=u.device)
-		pose[:, 0] = origins[:, 0] + START_AHEAD
-		pose[:, 1] = origins[:, 1]
-		pose[:, 2] = origins[:, 2] + robot.cfg.init_state.pos[2]
-		pose[:, 6] = 1.0  # yaw 0 → +x
-		robot.write_root_pose_to_sim_index(root_pose=pose)
-		robot.write_root_velocity_to_sim_index(
-			root_velocity=torch.zeros(u.num_envs, 6, device=u.device))
-		u.sim.step()
-		obs = wrapped.get_observations()
-		z0 = as_torch(robot.data.root_pos_w)[:, 2].clone()
-		x0 = as_torch(robot.data.root_pos_w)[:, 0].clone()
 		cmd = u.command_manager.get_command('base_velocity')
-		rise = torch.zeros(u.num_envs, device=u.device)
-		fallen = torch.zeros(u.num_envs, device=u.device)
 		zero = torch.zeros(
 			u.num_envs, u.action_manager.total_action_dim, device=u.device)
-		for _ in range(int(args_cli.seconds / u.step_dt)):
-			cmd[:, 0], cmd[:, 1], cmd[:, 2] = COMMAND_VX, 0.0, 0.0
+		# 서서 안정: 옮겨 놓은 뒤 떨어지며 튀는 동안(0.5~1 s)은 채점하지 않는다
+		settle_fell = torch.zeros(u.num_envs, device=u.device)
+		for _ in range(int(args_cli.settle / u.step_dt)):
+			cmd[:] = 0.0
+			if policy is None:
+				action = zero
+			else:
+				with torch.no_grad():
+					action = policy(obs).detach()
+			obs, _, dones, extras = wrapped.step(action)
+			timed_out = extras.get('time_outs', torch.zeros_like(dones))
+			settle_fell = torch.maximum(
+				settle_fell, ((dones > 0) & ~(timed_out > 0)).float())
+		print(f'[진단] 서서 {args_cli.settle:.0f} s: 넘어진 비율 '
+			f'{settle_fell.mean() * 100:.0f} % (채점에서 뺀다)')
+		z0 = as_torch(robot.data.root_pos_w)[:, 2].clone()
+		scanner = u.scene.sensors['height_scanner']
+		ground = as_torch(scanner.data.ray_hits_w)[..., 2]
+		ground = torch.where(ground < -1e2, torch.nan, ground).nanmean(dim=1)
+		above = z0 - ground
+		print(f'[진단] 출발 때 몸 높이(발밑 지형 기준) 평균 {above.nanmean():.3f} m, '
+			f'최소 {above[~above.isnan()].min():.3f}, '
+			f'최대 {above[~above.isnan()].max():.3f}, '
+			f'원점 대비 {(ground - origins[:, 2]).nanmean():+.3f} m')
+		print(f'출발 높이(원점 대비) 평균 {(z0 - origins[:, 2]).mean():.3f} m, '
+			f'원점에서 앞 {args_cli.start_ahead} m')
+		x0 = as_torch(robot.data.root_pos_w)[:, 0].clone()
+		rise = torch.zeros(u.num_envs, device=u.device)
+		fallen = torch.zeros(u.num_envs, device=u.device)
+		term_sum: dict = {}
+		for step_i in range(int(args_cli.seconds / u.step_dt)):
+			cmd[:, 0], cmd[:, 1], cmd[:, 2] = args_cli.cmd_vx, 0.0, 0.0
 			if policy is None:
 				action = zero
 			else:
@@ -120,17 +147,31 @@ def main() -> None:
 			obs, _, dones, extras = wrapped.step(action)
 			timed_out = extras.get('time_outs', torch.zeros_like(dones))
 			fell = (dones > 0) & ~(timed_out > 0)
+			term = u.termination_manager
+			for n in term.active_terms:
+				term_sum[n] = term_sum.get(n, 0.0) \
+					+ float(term.get_term(n).float().sum())
+			if step_i in (0, 4, 24, 49, 99, 249):
+				z = as_torch(robot.data.root_pos_w)[:, 2]
+				g = as_torch(robot.data.projected_gravity_b)
+				tilt = torch.rad2deg(torch.acos((-g[:, 2]).clamp(-1, 1)))
+				print(f'[진단] {(step_i + 1) * u.step_dt:.2f} s 끝남 누계 '
+					f'{ {k: int(v) for k, v in term_sum.items()} } '
+					f'높이 변화 {(z - z0).mean():+.3f} m 기울기 평균 {tilt.mean():.1f}° '
+					f'최대 {tilt.max():.1f}°')
 			alive = fallen == 0
 			z = as_torch(robot.data.root_pos_w)[:, 2]
 			rise = torch.where(alive & ~fell, torch.maximum(rise, z - z0), rise)
 			fallen = torch.maximum(fallen, fell.float())
 		levels = as_torch(terrain.terrain_levels)
 		who = '없음(사전만)' if policy is None else '있음'
-		print(f'앞 {COMMAND_VX} m/s × {args_cli.seconds:.0f} s, '
+		print(f'앞 {args_cli.cmd_vx} m/s × {args_cli.seconds:.0f} s, '
 			f'환경 {u.num_envs}, 정책 {who}')
 		print('단 높이 | 로봇 수 | 한 단 이상 오름 | 두 단 이상 | 넘어짐')
 		for lv in sorted(levels.unique().tolist()):
-			mask = levels == lv
+			mask = (levels == lv) & (settle_fell == 0)
+			if mask.sum() == 0:
+				continue
 			h = STEP_MIN + lv / 10 * (STEP_MAX - STEP_MIN)
 			one = (rise[mask] >= 0.8 * h).float().mean() * 100
 			two = (rise[mask] >= 1.8 * h).float().mean() * 100

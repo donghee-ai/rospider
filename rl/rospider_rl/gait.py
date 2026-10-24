@@ -54,6 +54,9 @@ class TripodGait:
 			self._is_tibia[i] = float(part == 'tibla')
 		assert set(leg for _, leg, _ in (n.split('_') for n in joint_order)) \
 			== set(LEGS)
+		# 다리 순서(LEGS)의 삼각 위상 — 접촉 센서 몸 순서와 같다 (tibla_LF…RR)
+		self.leg_phases = torch.tensor(
+			[TRIPOD_PHASE[leg] for leg in LEGS], device=device)
 
 	def reset(self, env_ids: torch.Tensor | slice | None) -> None:
 		"""위상을 무작위로 (정책이 어느 위상에서든 시작하게)."""

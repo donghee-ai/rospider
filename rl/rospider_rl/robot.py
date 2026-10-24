@@ -38,7 +38,8 @@ OFFICIAL_STANCE: Final[dict[str, float]] = {
 	'tibla_RM_joint': -0.691, 'tibla_RR_joint': -0.653,
 }
 STAND_HEIGHT: Final[float] = 0.0774  # base_link 바닥 높이 (발끝 TF, 실험-0027 ⑩)
-SPAWN_HEIGHT: Final[float] = 0.10  # 0.16에서 떨어뜨리니 다리가 꺾여 몸이 닿았다 (flat_r1)
+# 선 높이 바로 위. 0.10에서도 떨어지며 3 cm 튀어 사전 보행만으론 1 s 안에 60 %가 뒤집혔다
+SPAWN_HEIGHT: Final[float] = 0.085
 # 다리 길이 — 지형 높이를 이 비율로 잡는다 (TF 실측: coxa 0.045 + femur 0.077 + tibia 0.115)
 LEG_LENGTH: Final[float] = 0.237
 # 서보 PD 근사 — 실측 전 임시값. kp 15(STS3215 식별값)로는 서 있는 하중에 토크 포화 13~45 %,

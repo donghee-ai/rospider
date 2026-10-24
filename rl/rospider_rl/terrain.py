@@ -20,6 +20,9 @@ L: Final[float] = LEG_LENGTH
 STEP_MIN: Final[float] = 0.1 * L  # 0.024 m — 공식 보행이 되는 높이
 STEP_MAX: Final[float] = 0.6 * L  # 0.142 m — 블라인드 1차 목표 상한
 STEP_WIDTH: Final[float] = 0.25  # m, 디딤판 — 몸 길이 0.22 m에 맞춤
+# 계단 가운데 받침: 2.0 m면 0.2 m/s 로봇이 첫 단까지 1 m를 걸어야 해 에피소드 대부분이 평지였다
+# (리서치-RL보상설계 §0) → 0.7 m (로봇이 받침에 서면 앞발이 첫 단 앞)
+PLATFORM: Final[float] = 0.7
 
 
 def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
@@ -40,7 +43,7 @@ def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
 				proportion=stairs_share,
 				step_height_range=(STEP_MIN, STEP_MAX),
 				step_width=STEP_WIDTH,
-				platform_width=2.0,
+				platform_width=PLATFORM,
 				border_width=1.0,
 				holes=False,
 			),
@@ -49,7 +52,7 @@ def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
 				proportion=stairs_share,
 				step_height_range=(STEP_MIN, STEP_MAX),
 				step_width=STEP_WIDTH,
-				platform_width=2.0,
+				platform_width=PLATFORM,
 				border_width=1.0,
 				holes=False,
 			),
@@ -57,7 +60,7 @@ def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
 				proportion=0.2,
 				grid_width=0.3,
 				grid_height_range=(STEP_MIN, 0.4 * L),
-				platform_width=1.5,
+				platform_width=1.0,
 			),
 			'random_rough': terrain_gen.HfRandomUniformTerrainCfg(
 				proportion=flat_share,
