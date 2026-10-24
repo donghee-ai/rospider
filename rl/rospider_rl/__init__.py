@@ -11,6 +11,7 @@
 - ``Rospider-Step-Edge-v0``   Step-Narrow + 리셋 ±0.4 m — 단 가장자리 정지 출발 학습
 - ``Rospider-Step-Clean-v0``  Step-Edge + 걸림 벌점 −1.0·발 들기 6.5 cm — 벽에 안 비비기
 - ``Rospider-Stairs10-v0``    2차 목표 1단계: 단 10.7 cm, 몸 높이 자유, 잔차 0.5 (ADR-0016)
+- ``Rospider-Stairs10V-v0``   Stairs10 + 앞 높이 지도 — 눈이 8~10 cm 멈춤을 푸는지
 - ``Rospider-Stairs16-v0``    2차 목표 2단계: 단 16.6 cm + 앞 높이 지도 관측 (ADR-0016)
 
 Isaac Lab 3.0의 통합 CLI(``isaaclab.cli.train``)는 ``--external_callback``으로 바깥 패키지의
@@ -42,6 +43,9 @@ TASKS = {
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs10-v0': (
 		'rospider_rl.env_cfg:RospiderStairs10EnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Stairs10V-v0': (
+		'rospider_rl.env_cfg:RospiderStairs10VisionEnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs16-v0': (
 		'rospider_rl.env_cfg:RospiderStairs16EnvCfg',

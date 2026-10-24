@@ -390,6 +390,31 @@ class RospiderVisionObservationsCfg(RospiderObservationsCfg):
 	policy: PolicyCfg = PolicyCfg()
 
 
+def add_front_scanner(cfg: 'RospiderRoughEnvCfg') -> None:
+	"""앞 높이 지도 센서를 장면에 더한다 (critic 스캐너를 복사해 격자만 앞으로)."""
+	scanner = cfg.scene.height_scanner
+	front = replace(scanner)
+	front.offset = replace(
+		scanner.offset,
+		pos=(FRONT_SCAN_OFFSET_X, 0.0, scanner.offset.pos[2]))
+	front.pattern_cfg = replace(
+		scanner.pattern_cfg,
+		size=list(FRONT_SCAN_SIZE), resolution=FRONT_SCAN_RESOLUTION)
+	cfg.scene.height_scanner_front = front
+
+
+@configclass
+class RospiderStairs10VisionEnvCfg(RospiderStairs10EnvCfg):
+	"""Stairs10 + 앞 높이 지도 — 블라인드가 단 앞에서 멈추는 8~10 cm를 눈이 푸는지 (r29)."""
+
+	observations: RospiderVisionObservationsCfg = \
+		RospiderVisionObservationsCfg()
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		add_front_scanner(self)
+
+
 @configclass
 class RospiderStairs16EnvCfg(RospiderStairs10EnvCfg):
 	"""2차 목표 2단계: 단 상한 16.6 cm (terrain.STEP_CAP_16) + 앞 높이 지도 (ADR-0016, r28).
@@ -405,15 +430,7 @@ class RospiderStairs16EnvCfg(RospiderStairs10EnvCfg):
 		super().__post_init__()
 		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS16_CFG
 		self.rewards.foot_clearance.params['target_height'] = 0.17
-		scanner = self.scene.height_scanner
-		front = replace(scanner)
-		front.offset = replace(
-			scanner.offset,
-			pos=(FRONT_SCAN_OFFSET_X, 0.0, scanner.offset.pos[2]))
-		front.pattern_cfg = replace(
-			scanner.pattern_cfg,
-			size=list(FRONT_SCAN_SIZE), resolution=FRONT_SCAN_RESOLUTION)
-		self.scene.height_scanner_front = front
+		add_front_scanner(self)
 
 
 @configclass
