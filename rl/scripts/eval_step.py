@@ -5,7 +5,9 @@
 ``min + r/10 × (max − min)``, 범위는 태스크 지형의 ``step_height_range``를 따른다
 (Rough 2.4→13 cm, Step 2.4→6.6 cm — terrain.py). 로봇을 받침 가장자리(첫 단 앞 약
 5 cm)에 +x를 보게 놓고 앞 명령을 ``--seconds`` 동안 준다. 몸 높이가 출발보다 단 높이의
-80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단". 넘어짐(높이·뒤집힘 끝남)도 센다.
+80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단", 3.8배면 "네 단". 넘어짐(높이·뒤집힘 끝남)도
+센다. 받침 가장자리 정지 출발(``--start_ahead 0.75``, 기본)이 어렵고 도움닫기 0.7 m
+(``--start_ahead 0.3``)가 쉽다 — 실험-0028.
 정책 없이(``--no_policy``) 돌리면 사전 보행만의 기준선.
 
     python scripts/eval_step.py --checkpoint <model.pt> --num_envs 400 \\
@@ -175,7 +177,7 @@ def main() -> None:
 		who = '없음(사전만)' if policy is None else '있음'
 		print(f'앞 {args_cli.cmd_vx} m/s × {args_cli.seconds:.0f} s, '
 			f'환경 {u.num_envs}, 정책 {who}')
-		print('단 높이 | 로봇 수 | 한 단 이상 오름 | 두 단 이상 | 넘어짐')
+		print('단 높이 | 로봇 수 | 한 단 이상 오름 | 두 단 이상 | 네 단 이상 | 넘어짐')
 		for lv in sorted(levels.unique().tolist()):
 			mask = (levels == lv) & (settle_fell == 0)
 			if mask.sum() == 0:
@@ -183,8 +185,9 @@ def main() -> None:
 			h = step_min + lv / 10 * (step_max - step_min)
 			one = (rise[mask] >= 0.8 * h).float().mean() * 100
 			two = (rise[mask] >= 1.8 * h).float().mean() * 100
+			four = (rise[mask] >= 3.8 * h).float().mean() * 100
 			print(f'{h * 100:4.1f} cm | {int(mask.sum()):3d} | {one:3.0f} % | '
-				f'{two:3.0f} % | {fallen[mask].mean() * 100:3.0f} %')
+				f'{two:3.0f} % | {four:3.0f} % | {fallen[mask].mean() * 100:3.0f} %')
 		env.close()
 
 
