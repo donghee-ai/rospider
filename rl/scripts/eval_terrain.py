@@ -37,6 +37,9 @@ def main() -> None:
 	parser.add_argument('--num_envs', type=int, default=1024)
 	parser.add_argument('--seconds', type=float, default=10.0)
 	parser.add_argument('--physics', default='isaacsim_physx')
+	parser.add_argument(
+		'--heading', action='store_true',
+		help='헤딩 명령(출발 방향 유지)으로 wz를 준다 — 기본은 wz 0')
 	from isaaclab.app import add_launcher_args, launch_simulation
 
 	add_launcher_args(parser)
@@ -64,7 +67,7 @@ def main() -> None:
 		generator.num_rows = 10
 		generator.num_cols = 12
 	env_cfg.commands.base_velocity.rel_standing_envs = 0.0
-	env_cfg.commands.base_velocity.heading_command = False
+	env_cfg.commands.base_velocity.heading_command = args_cli.heading
 	with launch_simulation(env_cfg, args_cli) as physics_cfg:
 		env_cfg.sim.physics = physics_cfg if physics_cfg is not None \
 			else getattr(env_cfg.sim.physics, args_cli.physics)
@@ -83,13 +86,18 @@ def main() -> None:
 		cmd = u.command_manager.get_command('base_velocity')
 		start = robot.data.root_pos_w.torch[:, :2].clone()
 		yaw0 = robot.data.heading_w.torch.clone()
+		heading_term = u.command_manager.get_term('base_velocity')
 		fallen = torch.zeros(u.num_envs, device=u.device)
 		end = start.clone()  # 처음 넘어진(리셋된) 순간의 자리 — 리셋 뒤 자리는 안 센다
 		steps = int(args_cli.seconds / u.step_dt)
 		zero = torch.zeros(
 			u.num_envs, u.action_manager.total_action_dim, device=u.device)
 		for _ in range(steps):
-			cmd[:, 0], cmd[:, 1], cmd[:, 2] = COMMAND_VX, 0.0, 0.0
+			cmd[:, 0], cmd[:, 1] = COMMAND_VX, 0.0
+			if args_cli.heading:  # 학습처럼 출발 방향을 지키는 wz 명령
+				as_torch(heading_term.heading_target)[:] = yaw0
+			else:
+				cmd[:, 2] = 0.0
 			if policy is None:
 				action = zero
 			else:
