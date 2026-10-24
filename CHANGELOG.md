@@ -23,7 +23,7 @@ related: [doc-rules, index-root]
 
 ## [Unreleased]
 
-- 강화학습 2차 목표(ADR-0016): 태스크 `Rospider-Stairs10-v0`(단 10.7 cm, 몸 높이 자유, 잔차 0.5)·`Rospider-Stairs16-v0`(단 16.6 cm + actor 앞 높이 지도 117점, `scan_params.py`), 체크포인트 따뜻한 출발 변환 `scripts/widen_checkpoint.py`(행동 폭 배율·관측 열 끼우기), `Rospider-Step-Edge/Clean-v0`, 단 앞 시험 벽 비빔 지표 (2026-10-25)
+- 강화학습 2차 목표(ADR-0016): 태스크 `Rospider-Stairs10-v0`(단 10.7 cm, 몸 높이 자유, 잔차 0.5)·`Rospider-Stairs10V-v0`·`Rospider-Stairs16-v0`(앞 높이 지도 117점을 actor에, `scan_params.py`; 16.6 cm 상한), 체크포인트 따뜻한 출발 변환 `scripts/widen_checkpoint.py`(행동 폭 배율·관측 열 끼우기), `Rospider-Step-Edge/Clean-v0`, 단 앞 시험 벽 비빔 지표 (2026-10-25)
 - 강화학습 단 오르기 영상 `rl/scripts/record_step.py`(장면 카메라 센서로 기록, 로봇 따라가는 카메라; 헤드리스 검은 화면은 Kit 캐시 폴더 쓰기 권한이 원인). 전진 보상·교육과정을 목표 헤딩 기준으로, `eval_terrain/eval_step --heading`, 네 단 열 — r21이 5~6.6 cm 단을 도움닫기로 네 단 연속 87~100 %(실험-0028) (2026-10-24)
 - 강화학습 1차 목표를 5~6 cm 단으로(ADR-0015): 단 상한 7.1 cm 교육과정 태스크 `Rospider-Step-v0`, 예전 행동 폭(r9~r16)으로 이어 학습·채점하는 `Rospider-Step-Narrow-v0`(`ResidualGaitActionCfg.lift_femur/lift_tibia`, 내보낸 meta가 태스크 값을 적음), `eval_step.py`가 태스크 지형의 단 높이 범위를 따름, 이어 학습은 `train --checkpoint`. 보상 재설계 판 r12~r18(실험-0028): 보상 합 0 자르기 환경 `RospiderRLEnv`, 스윙 발만 들기 보상, 끝남 벌점 −100, 끝남 높이를 스캔 최저점 기준으로, 단 앞 시험 받침 2.0 m 고정 (2026-10-24)
 - 강화학습 보행 시작(ADR-0014, 실험-0028): `rl/`(Isaac Lab 3.0 + rsl_rl PPO, ROS 아님) — 18자유도 팔 고정 URDF를 base_link 루트로 묶어 지연 PD 서보로, 공식 삼각보행 사전 + 관절 잔차 행동, 실물이 재는 관측만 actor에(비대칭 critic), 다리 길이 비율 지형 교육과정, 태스크 `Rospider-{Flat,Rough,Stairs}-v0`. 도커 `isaac-rl` 프로필(`Dockerfile.isaac-rl`). 문헌·저장소 조사 2건(`docs/3-사실과출처/리서치-RL보행문헌·저장소`). 첫 결과: 평지 정책 0.2 m/s 명령에 82 %·넘어짐 1 %(사전만 97 % 넘어짐), 험지 정책 전 지형 30~70 %; 평지 정책은 ONNX → `rospider_policy` 노드로 Gazebo 공식 스택에서도 선 채 걸음(sim2sim), 험지 정책은 아직 전이 안 됨 (2026-10-24)
