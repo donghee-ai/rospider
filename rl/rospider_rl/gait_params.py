@@ -14,12 +14,12 @@ TRIPOD_PHASE: Final[dict[str, float]] = {
 LEFT: Final[dict[str, float]] = {
 	'LF': 1.0, 'LM': 1.0, 'LR': 1.0, 'RF': -1.0, 'RM': -1.0, 'RR': -1.0}
 FREQ_HZ: Final[float] = 1.0  # 보행 주파수 (공식 0.4~0.6 Hz보다 빠르게 — 목표 0.3 m/s)
-LIFT_FEMUR: Final[float] = 0.25  # rad, 발 들 때 femur (발 약 3 cm)
-LIFT_TIBIA: Final[float] = 0.25  # rad, 발 들 때 tibia
+LIFT_FEMUR: Final[float] = 0.35  # rad, 발 들 때 femur (발 약 4~5 cm; 0.25는 단 5 cm 위를 못 넘음)
+LIFT_TIBIA: Final[float] = 0.35  # rad, 발 들 때 tibia
 SWING_MAX: Final[float] = 0.30  # rad, coxa 최대 진폭
 SWING_PER_MPS: Final[float] = 1.0  # rad per (m/s) — 속도 명령 → coxa 진폭
 TURN_HALF_WIDTH: Final[float] = 0.25  # m, 회전 명령을 좌우 속도 차로 바꾸는 반폭
 MOVE_THRESHOLD: Final[float] = 0.03  # 이보다 작은 명령이면 선다 (위상 멈춤)
 LIFT_SIGN: Final[float] = -1.0  # calib_gait.py 결과로 정한다
 SWING_SIGN: Final[float] = 1.0  # calib_gait.py 결과로 정한다
-ACTION_SCALE: Final[float] = 0.25  # rad, 정책 출력 1.0
+ACTION_SCALE: Final[float] = 0.5  # rad, 정책 출력 1.0 (0.25로는 발을 10 cm 단 위로 못 든다 — r17)
