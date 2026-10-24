@@ -3,7 +3,7 @@ id: index-rl
 title: rl/ — 강화학습 보행 (Isaac Lab)
 type: index
 status: active
-updated: 2026-10-24
+updated: 2026-10-25
 tags: [rl, locomotion, isaac, workspace]
 related: [index-root, adr-0014, exp-0028, pkg-policy]
 ---
@@ -27,7 +27,7 @@ ROSpider 18자유도(팔 고정) 다리 정책을 Isaac Lab 3.0 + rsl_rl(PPO)로
 rl/
 ├── README.md
 ├── rospider_rl/              Python 패키지 (Isaac Lab 확장)
-│   ├── __init__.py           gym 태스크 등록 (Rospider-Rough-v0, -Step-v0 …)
+│   ├── __init__.py           gym 태스크 등록 (Rospider-Rough/Step/Stairs10/Stairs16-v0 …)
 │   ├── env.py                보상 합을 0 아래로 자르는 환경 (legged_gym only_positive_rewards)
 │   ├── robot.py              ROSpider 관절 모델: RL용 URDF·USD, 서보 구동기(지연 PD, 토크·속도 한계), 선 자세
 │   ├── gait.py · gait_params.py  삼각보행 사전 (torch) · 그 상수 (배포 노드와 공유)
@@ -35,11 +35,15 @@ rl/
 │   ├── mdp.py                잔차 보행 행동, 위상 관측, 삼각 접지·서보 속도 벌점, 지형 기준 높이 끝냄, 작은 로봇용 교육과정
 │   ├── env_cfg.py            관측·행동·보상·종료·무작위화 (ManagerBased)
 │   ├── agent_cfg.py          rsl_rl PPO 설정
-│   └── export.py             학습된 정책 → ONNX (+ 관측 정규화 상수)
+│   └── scan_params.py        앞 높이 지도(actor 관측) 상수 — torch 없음 (ADR-0016)
 ├── scripts/
 │   ├── train.py · play.py    학습 · 재생(Isaac Lab 통합 CLI + 우리 태스크 등록)
 │   ├── export.py             학습된 정책 → ONNX + policy_meta.json (torch 대비 검증)
-│   ├── eval_terrain.py       지형 종류 × 난이도 채점 (전진 거리·넘어짐)
+│   ├── eval_terrain.py       지형 종류 × 난이도 채점 (전진 거리·넘어짐; --heading)
+│   ├── eval_step.py          높이별 단 오르기 (도움닫기/정지 출발, 네 단 연속, 벽 비빔 시간)
+│   ├── record_step.py        단 오르기 영상 (장면 카메라 센서, 로봇 따라가기)
+│   ├── widen_checkpoint.py   체크포인트 따뜻한 출발 변환 (행동 폭 배율·관측 열 끼우기)
+│   ├── plot_curves.py        학습 곡선 그림
 │   ├── calib_gait.py         사전 보행 부호 보정 + 연기 시험
 │   └── diag_env.py           리셋 뒤 1 s 진단 (높이·접촉·토크 포화·끝남 사유)
 └── runs/                     결과 — git 밖
