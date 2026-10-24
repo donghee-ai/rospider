@@ -29,7 +29,8 @@ from isaaclab_tasks.core.velocity.velocity_env_cfg import (
 
 from . import mdp
 from .robot import LEG_SERVO, ROSPIDER_CFG, STAND_HEIGHT
-from .terrain import ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS_CFG
+from .terrain import (
+	ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG)
 
 BASE = 'base_link'
 # 6.1 임포터 USD는 링크를 Geometry 아래에 사슬로 중첩한다 (make_usd.py 머리글):
@@ -118,7 +119,8 @@ class RospiderRewardsCfg(RewardsCfg):
 		params={'sensor_cfg': SceneEntityCfg(
 			'contact_forces', body_names='.*')})
 	# 끝남 벌점: 살아 있음 보상 대신 (Isaac Lab H1 −200, Hwangbo 종료 비용). ×dt라 −2/번
-	# r16: 걸음·전진 보상을 키우자 움직이되 19 s 안에 88~98 % 넘어짐 → 끝남 벌점 −20(×dt −0.4) → −100(−2)
+	# r16: 걸음·전진 보상을 키우자 움직이되 19 s 안에 88~98 % 넘어짐
+	# → 끝남 벌점 −20(×dt −0.4)을 −100(−2)으로 (r18)
 	termination = RewTerm(
 		func=vmdp.is_terminated_term, weight=-100.0,
 		params={'term_keys': ['bad_orientation', 'base_low']})
@@ -269,6 +271,33 @@ class RospiderStairsEnvCfg(RospiderRoughEnvCfg):
 	def __post_init__(self) -> None:
 		super().__post_init__()
 		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS_CFG
+
+
+@configclass
+class RospiderStepEnvCfg(RospiderRoughEnvCfg):
+	"""1차 목표(5~6 cm 단): 단 상한 terrain.STEP_CAP, 단 비중 확대.
+
+	보통 Rough 체크포인트에서 이어 학습한다 (train --checkpoint).
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STEP_CFG
+
+
+@configclass
+class RospiderStepNarrowEnvCfg(RospiderStepEnvCfg):
+	"""Step 지형 + r9~r16 행동 폭(잔차 0.25·들기 0.25 rad, r17 전 gait_params 값).
+
+	그 체크포인트에서 이어 학습·채점할 때 쓴다 — 폭이 다르면 같은 정책 출력이 다른 관절 목표가 된다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		legs = self.actions.legs
+		legs.scale = 0.25
+		legs.lift_femur = 0.25
+		legs.lift_tibia = 0.25
 
 
 @configclass

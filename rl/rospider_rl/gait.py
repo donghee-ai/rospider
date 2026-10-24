@@ -30,15 +30,20 @@ class TripodGait:
 	    num_envs: 환경 수.
 	    device: torch 장치.
 	    joint_order: 구동기 관절 순서 (``coxa_LF_joint`` …) — 오프셋 열 순서.
+	    lift_femur, lift_tibia: 발 들기 진폭 (rad). 기본은 gait_params —
+	        예전 체크포인트(r9~r16, 0.25)에서 이어 학습할 때만 바꾼다.
 	"""
 
 	def __init__(
 		self, num_envs: int, device: str, joint_order: list[str],
+		lift_femur: float = gp.LIFT_FEMUR, lift_tibia: float = gp.LIFT_TIBIA,
 	) -> None:
 		self.num_envs = num_envs
 		self.device = device
 		self.phase = torch.zeros(num_envs, device=device)
 		self.freq_hz = gp.FREQ_HZ
+		self.lift_femur = lift_femur
+		self.lift_tibia = lift_tibia
 		n = len(joint_order)
 		self._leg_phase = torch.zeros(n, device=device)
 		self._side = torch.zeros(n, device=device)
@@ -100,8 +105,8 @@ class TripodGait:
 			* self._side[None, :]
 		offset = (
 			self._is_coxa[None, :] * swing
-			+ self._is_femur[None, :] * gp.LIFT_SIGN * gp.LIFT_FEMUR * lift
-			+ self._is_tibia[None, :] * gp.LIFT_SIGN * gp.LIFT_TIBIA * lift
+			+ self._is_femur[None, :] * gp.LIFT_SIGN * self.lift_femur * lift
+			+ self._is_tibia[None, :] * gp.LIFT_SIGN * self.lift_tibia * lift
 		)
 		return offset
 

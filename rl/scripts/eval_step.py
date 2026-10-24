@@ -2,11 +2,10 @@
 """높이별 단 오르기 성공률 — 로봇을 단 바로 앞에 세우고 올라가는지 센다 (실험-0010 방식).
 
 지형은 바깥으로 올라가는 계단(``pyramid_stairs_inv``)만 10행: 행 r의 단 높이는
-``STEP_MIN + r/10 × (STEP_MAX − STEP_MIN)`` (2.4 → 13 cm, terrain.py). 로봇을 받침
-가장자리
-(첫 단 앞 약 5 cm)에 +x를 보게 놓고 앞 명령을 ``--seconds`` 동안 준다. 몸 높이가
-출발보다
-단 높이의 80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단". 넘어짐(높이·뒤집힘 끝남)도 센다.
+``min + r/10 × (max − min)``, 범위는 태스크 지형의 ``step_height_range``를 따른다
+(Rough 2.4→13 cm, Step 2.4→6.6 cm — terrain.py). 로봇을 받침 가장자리(첫 단 앞 약
+5 cm)에 +x를 보게 놓고 앞 명령을 ``--seconds`` 동안 준다. 몸 높이가 출발보다 단 높이의
+80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단". 넘어짐(높이·뒤집힘 끝남)도 센다.
 정책 없이(``--no_policy``) 돌리면 사전 보행만의 기준선.
 
     python scripts/eval_step.py --checkpoint <model.pt> --num_envs 400 \\
@@ -61,7 +60,6 @@ def main() -> None:
 	from isaaclab_rl.rsl_rl.utils import (
 		create_rsl_rl_runner, handle_deprecated_rsl_rl_cfg)
 	from isaaclab_tasks.utils import load_cfg_from_registry
-	from rospider_rl.terrain import STEP_MAX, STEP_MIN, rough_terrains
 
 	rospider_rl.register()
 	env_cfg = load_cfg_from_registry(args_cli.task, 'env_cfg_entry_point')
@@ -71,8 +69,9 @@ def main() -> None:
 	env_cfg.play_mode()
 	env_cfg.scene.num_envs = args_cli.num_envs
 	# 바깥으로 올라가는 계단만 — 행 = 높이, 열은 같은 높이 반복
-	generator = rough_terrains()
+	generator = env_cfg.scene.terrain.terrain_generator
 	stairs = generator.sub_terrains['pyramid_stairs_inv']
+	step_min, step_max = stairs.step_height_range
 	stairs.proportion = 1.0
 	stairs.platform_width = 2.0  # 학습 지형(0.7)과 무관하게 받침 1 m 지점에서 출발 — 판끼리 비교
 	generator.sub_terrains = {'pyramid_stairs_inv': stairs}
@@ -173,7 +172,7 @@ def main() -> None:
 			mask = (levels == lv) & (settle_fell == 0)
 			if mask.sum() == 0:
 				continue
-			h = STEP_MIN + lv / 10 * (STEP_MAX - STEP_MIN)
+			h = step_min + lv / 10 * (step_max - step_min)
 			one = (rise[mask] >= 0.8 * h).float().mean() * 100
 			two = (rise[mask] >= 1.8 * h).float().mean() * 100
 			print(f'{h * 100:4.1f} cm | {int(mask.sum()):3d} | {one:3.0f} % | '

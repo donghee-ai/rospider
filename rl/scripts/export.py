@@ -26,8 +26,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
-def write_meta(save_path: str) -> None:
-	"""배포 노드가 읽는 policy_meta.json."""
+def write_meta(save_path: str, legs: object) -> None:
+	"""배포 노드가 읽는 policy_meta.json. ``legs``는 태스크의 ResidualGaitActionCfg
+	(행동 폭·발 들기는 태스크마다 다를 수 있다 — Step-Narrow)."""
 	from rospider_rl import gait_params as gp
 	from rospider_rl.robot import OFFICIAL_STANCE, joint_names
 
@@ -35,15 +36,15 @@ def write_meta(save_path: str) -> None:
 	meta = {
 		'joint_order': order,
 		'default_joint_pos': [OFFICIAL_STANCE[n] for n in order],
-		'action_scale': gp.ACTION_SCALE,
-		'prior_weight': 1.0,
+		'action_scale': legs.scale,
+		'prior_weight': legs.prior_weight,
 		'observation': ['base_ang_vel', 'projected_gravity',
 			'velocity_commands', 'joint_pos_rel', 'joint_vel_rel', 'actions',
 			'gait_phase'],
 		'gait': {
 			'tripod_phase': gp.TRIPOD_PHASE, 'left': gp.LEFT,
-			'freq_hz': gp.FREQ_HZ, 'lift_femur': gp.LIFT_FEMUR,
-			'lift_tibia': gp.LIFT_TIBIA, 'swing_max': gp.SWING_MAX,
+			'freq_hz': gp.FREQ_HZ, 'lift_femur': legs.lift_femur,
+			'lift_tibia': legs.lift_tibia, 'swing_max': gp.SWING_MAX,
 			'swing_per_mps': gp.SWING_PER_MPS,
 			'turn_half_width': gp.TURN_HALF_WIDTH,
 			'move_threshold': gp.MOVE_THRESHOLD,
@@ -103,7 +104,7 @@ def main() -> None:
 			input_names=module.input_names,
 			output_names=module.output_names,
 			dynamo=False)
-		write_meta(str(out))
+		write_meta(str(out), env_cfg.actions.legs)
 		# 검증: 같은 관측에 torch와 ONNX 출력이 같은가
 		obs, _ = wrapped.reset()
 		sample = obs['policy'][:1].cpu()

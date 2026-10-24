@@ -20,14 +20,14 @@ ROSpider 18자유도(팔 고정) 다리 정책을 Isaac Lab 3.0 + rsl_rl(PPO)로
 | 컨테이너 | `docker/Dockerfile.isaac-rl`, `./docker/run.sh isaac-rl-build` → `isaac-rl` |
 | 로봇 입력 | `ws/build/sim51/rospider_armfixed.urdf` (`make_sim_urdf --arm-fixed`, ws_official을 source한 채) |
 | 코드 | `rospider_rl/` — 아래 구조 |
-| 돌리기 | `./rl/train.sh usd` (URDF → USD, 처음 한 번) → `calib`(사전 보행 부호·연기 시험) → `train --task Rospider-Rough-v0 --num_envs 4096 physics=isaacsim_physx` → `export --task … --checkpoint … --out runs/export/rough` → 채점 `scripts/eval_terrain.py`, 진단 `scripts/diag_env.py` |
+| 돌리기 | `./rl/train.sh usd` (URDF → USD, 처음 한 번) → `calib`(사전 보행 부호·연기 시험) → `train --task Rospider-Rough-v0 --num_envs 4096 physics=isaacsim_physx` → `export --task … --checkpoint … --out runs/export/rough` → 채점 `scripts/eval_terrain.py`(지형별)·`scripts/eval_step.py`(높이별 단), 진단 `scripts/diag_env.py`. 이어 학습은 `train --task Rospider-Step-v0 --checkpoint <model.pt>` |
 | 결과 | `runs/logs/rsl_rl/<experiment>/<run>/`(체크포인트·TensorBoard), `runs/export/<name>/policy.onnx` + `policy_meta.json` — git 밖 |
 
 ```
 rl/
 ├── README.md
 ├── rospider_rl/              Python 패키지 (Isaac Lab 확장)
-│   ├── __init__.py           gym 태스크 등록 (Rospider-Rough-v0 …)
+│   ├── __init__.py           gym 태스크 등록 (Rospider-Rough-v0, -Step-v0 …)
 │   ├── env.py                보상 합을 0 아래로 자르는 환경 (legged_gym only_positive_rewards)
 │   ├── robot.py              ROSpider 관절 모델: RL용 URDF·USD, 서보 구동기(지연 PD, 토크·속도 한계), 선 자세
 │   ├── gait.py · gait_params.py  삼각보행 사전 (torch) · 그 상수 (배포 노드와 공유)

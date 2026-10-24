@@ -18,15 +18,21 @@ from .robot import LEG_LENGTH
 
 L: Final[float] = LEG_LENGTH
 STEP_MIN: Final[float] = 0.1 * L  # 0.024 m — 공식 보행이 되는 높이
-STEP_MAX: Final[float] = 0.6 * L  # 0.142 m — 블라인드 1차 목표 상한
+STEP_MAX: Final[float] = 0.6 * L  # 0.142 m — 블라인드 장기 상한
+# 1차 목표(2026-10-24 결정): 5~6 cm 단을 안정적으로 — 몸 높이(robot.STAND_HEIGHT 7.7 cm) 아래,
+# 공식 보행 한계(4~5 cm, 실험-0010) 바로 위. 교육과정 상한을 0.3 L로 낮춰 10단계가 2.4~7.1 cm를 촘촘히 덮는다
+STEP_TARGET: Final[float] = 0.06
+STEP_CAP: Final[float] = 0.3 * L  # 0.071 m
 STEP_WIDTH: Final[float] = 0.25  # m, 디딤판 — 몸 길이 0.22 m에 맞춤
 # 계단 가운데 받침: 2.0 m면 0.2 m/s 로봇이 첫 단까지 1 m를 걸어야 해 에피소드 대부분이 평지였다
 # (리서치-RL보상설계 §0) → 0.7 m (로봇이 받침에 서면 앞발이 첫 단 앞)
 PLATFORM: Final[float] = 0.7
 
 
-def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
-	"""험지 교육과정. ``stairs_weight``로 단·계단 비중을 키운다 (Stairs 태스크)."""
+def rough_terrains(
+	stairs_weight: float = 1.0, step_max: float = STEP_MAX,
+) -> TerrainGeneratorCfg:
+	"""험지 교육과정. ``stairs_weight``로 단·계단 비중을, ``step_max``로 단 높이 상한을 정한다."""
 	flat_share = 0.2 / stairs_weight
 	stairs_share = 0.2 * stairs_weight
 	return TerrainGeneratorCfg(
@@ -41,7 +47,7 @@ def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
 		sub_terrains={
 			'pyramid_stairs': terrain_gen.MeshPyramidStairsTerrainCfg(
 				proportion=stairs_share,
-				step_height_range=(STEP_MIN, STEP_MAX),
+				step_height_range=(STEP_MIN, step_max),
 				step_width=STEP_WIDTH,
 				platform_width=PLATFORM,
 				border_width=1.0,
@@ -50,7 +56,7 @@ def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
 			'pyramid_stairs_inv':
 			terrain_gen.MeshInvertedPyramidStairsTerrainCfg(
 				proportion=stairs_share,
-				step_height_range=(STEP_MIN, STEP_MAX),
+				step_height_range=(STEP_MIN, step_max),
 				step_width=STEP_WIDTH,
 				platform_width=PLATFORM,
 				border_width=1.0,
@@ -59,7 +65,7 @@ def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
 			'boxes': terrain_gen.MeshRandomGridTerrainCfg(
 				proportion=0.2,
 				grid_width=0.3,
-				grid_height_range=(STEP_MIN, 0.4 * L),
+				grid_height_range=(STEP_MIN, min(0.4 * L, step_max)),
 				platform_width=1.0,
 			),
 			'random_rough': terrain_gen.HfRandomUniformTerrainCfg(
@@ -83,3 +89,5 @@ def rough_terrains(stairs_weight: float = 1.0) -> TerrainGeneratorCfg:
 
 ROSPIDER_ROUGH_CFG = rough_terrains()
 ROSPIDER_STAIRS_CFG = rough_terrains(stairs_weight=1.8)
+# 1차 목표용: 단 상한 7.1 cm, 단 비중 확대
+ROSPIDER_STEP_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP)

@@ -5,6 +5,8 @@
 - ``Rospider-Flat-v0``   평지, 지형 교육과정 없음 — 사전(공식 삼각보행)과 잔차가 맞는지 보는 단계
 - ``Rospider-Rough-v0``  험지 교육과정 (울퉁불퉁·단·계단·경사) — 본 학습
 - ``Rospider-Stairs-v0`` 단·계단 비중을 키운 교육과정 — 높은 단 오르기
+- ``Rospider-Step-v0``   1차 목표(5~6 cm 단): 단 상한 7.1 cm — Rough 체크포인트에서 이어 학습
+- ``Rospider-Step-Narrow-v0`` 같은 지형, r9~r16 행동 폭 — 그 체크포인트 이어 학습·채점용
 
 Isaac Lab 3.0의 통합 CLI(``isaaclab.cli.train``)는 ``--external_callback``으로 바깥 패키지의
 등록 함수를 부른다. ``rospider_rl.register``가 그 콜백이다 (rl/scripts/train.py).
@@ -21,6 +23,11 @@ TASKS = {
 	'Rospider-Rough-v0': ('rospider_rl.env_cfg:RospiderRoughEnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs-v0': ('rospider_rl.env_cfg:RospiderStairsEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Step-v0': ('rospider_rl.env_cfg:RospiderStepEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Step-Narrow-v0': (
+		'rospider_rl.env_cfg:RospiderStepNarrowEnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	# 대조군: r9 보상 + 고친 끝냄·지형만 (보상 합 자르기 없음)
 	'Rospider-Rough-Base-v0': ('rospider_rl.env_cfg:RospiderRoughBaseEnvCfg',

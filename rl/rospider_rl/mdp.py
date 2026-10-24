@@ -12,7 +12,7 @@ from isaaclab.managers import ActionTerm, ActionTermCfg, SceneEntityCfg
 from isaaclab.utils import configclass
 
 from .gait import TripodGait
-from .gait_params import ACTION_SCALE
+from .gait_params import ACTION_SCALE, LIFT_FEMUR, LIFT_TIBIA
 
 if TYPE_CHECKING:
 	from isaaclab.envs import ManagerBasedEnv, ManagerBasedRLEnv
@@ -40,7 +40,9 @@ class ResidualGaitAction(ActionTerm):
 		self._processed_actions = torch.zeros_like(self._raw_actions)
 		self._offset = self._asset.data.default_joint_pos.torch[
 			:, self._joint_ids].clone()
-		self.gait = TripodGait(self.num_envs, self.device, self._joint_names)
+		self.gait = TripodGait(
+			self.num_envs, self.device, self._joint_names,
+			lift_femur=cfg.lift_femur, lift_tibia=cfg.lift_tibia)
 		self._prior = torch.zeros_like(self._raw_actions)
 
 	@property
@@ -92,6 +94,9 @@ class ResidualGaitActionCfg(ActionTermCfg):
 	joint_names: list[str] = ['(coxa|femur|tibla)_.._joint']
 	scale: float = ACTION_SCALE
 	"""정책 출력 1.0이 몇 rad인지 (gait_params.ACTION_SCALE)."""
+	lift_femur: float = LIFT_FEMUR
+	lift_tibia: float = LIFT_TIBIA
+	"""사전 보행 발 들기 (rad). 기본은 gait_params — 예전 체크포인트 이어 학습용 덮어쓰기."""
 	prior_weight: float = 1.0
 	"""사전 보행 가중치 — 0이면 사전 없음."""
 	command_name: str = 'base_velocity'
