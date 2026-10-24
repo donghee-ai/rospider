@@ -74,6 +74,7 @@ def main() -> None:
 	generator = rough_terrains()
 	stairs = generator.sub_terrains['pyramid_stairs_inv']
 	stairs.proportion = 1.0
+	stairs.platform_width = 2.0  # 학습 지형(0.7)과 무관하게 받침 1 m 지점에서 출발 — 판끼리 비교
 	generator.sub_terrains = {'pyramid_stairs_inv': stairs}
 	generator.num_rows, generator.num_cols = 10, 8
 	env_cfg.scene.terrain.terrain_generator = generator
