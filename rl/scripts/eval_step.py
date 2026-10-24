@@ -5,8 +5,9 @@
 ``min + r/10 × (max − min)``, 범위는 태스크 지형의 ``step_height_range``를 따른다
 (Rough 2.4→13 cm, Step 2.4→6.6 cm — terrain.py). 로봇을 받침 가장자리(첫 단 앞 약
 5 cm)에 +x를 보게 놓고 앞 명령을 ``--seconds`` 동안 준다. 몸 높이가 출발보다 단 높이의
-80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단", 3.8배면 "네 단". 넘어짐(높이·뒤집힘 끝남)과
-벽에 비비는 정도(발 걸림·다리 접촉·몸통 접촉이 있던 시간, 로봇당 평균 s)도 센다. 받침 가장자리 정지 출발(``--start_ahead 0.75``, 기본)이 어렵고 도움닫기 0.7 m
+80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단", 3.8배면 "네 단". 넘어짐(높이·뒤집힘
+끝남)과 벽에 비비는 정도(발 걸림·다리 접촉·몸통 접촉이 있던 시간, 로봇당 평균 s)도 센다.
+받침 가장자리 정지 출발(``--start_ahead 0.75``, 기본)이 어렵고 도움닫기 0.7 m
 (``--start_ahead 0.3``)가 쉽다 — 실험-0028.
 정책 없이(``--no_policy``) 돌리면 사전 보행만의 기준선.
 
@@ -32,6 +33,11 @@ START_AHEAD: float = 0.75  # m, 받침(너비 2 m) 중심에서 첫 단 쪽으�
 def as_torch(value: object) -> object:
 	"""warp 배열이면 .torch, 이미 텐서면 그대로."""
 	return value.torch if hasattr(value, 'torch') else value
+
+
+def peak_force(sensor: object) -> object:
+	"""접촉 센서의 몸들 중 가장 큰 접촉력 크기 (num_envs,)."""
+	return as_torch(sensor.data.net_forces_w).norm(dim=-1).max(dim=1).values
 
 
 def main() -> None:
@@ -181,10 +187,9 @@ def main() -> None:
 			stumble = forces[..., :2].norm(dim=-1) > 5.0 * forces[..., 2].abs()
 			stumble_steps += alive * stumble.any(dim=1).float()
 			leg_hit = torch.stack([
-				as_torch(sensor.data.net_forces_w).norm(dim=-1).max(dim=1).values
-				for sensor in legs]).max(dim=0).values > 1.0
+				peak_force(sensor) for sensor in legs]).max(dim=0).values > 1.0
 			leg_steps += alive * leg_hit.float()
-			body_hit = as_torch(body.data.net_forces_w).norm(dim=-1).max(dim=1).values
+			body_hit = peak_force(body)
 			body_steps += alive * (body_hit > 1.0).float()
 			z = as_torch(robot.data.root_pos_w)[:, 2]
 			rise = torch.where(alive & ~fell, torch.maximum(rise, z - z0), rise)
