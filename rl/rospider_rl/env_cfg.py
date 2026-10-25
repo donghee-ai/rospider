@@ -478,6 +478,24 @@ class RospiderStepRobustEnvCfg(RospiderStepStiffEnvCfg):
 
 
 @configclass
+class RospiderStepDREnvCfg(RospiderStepRobustEnvCfg):
+	"""Step-Robust + 넓은 무작위화 (sim2sim, r38): 서보 강성 ×0.2~2·감쇠 ×0.3~3, 마찰 0.3~1.2.
+
+	사전 보행만은 Gazebo에서 정상인데 정책 잔차가 어긋난다(실험-0028 r34) — 잔차가 Isaac의 접촉·구동기
+	세부에 맞춰져 있다. 그 세부를 넓게 흔들어 어느 시뮬에서도 통하는 잔차만 남긴다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		gains = self.events.actuator_gains.params
+		gains['stiffness_distribution_params'] = (0.2, 2.0)
+		gains['damping_distribution_params'] = (0.3, 3.0)
+		material = self.events.physics_material.params
+		material['static_friction_range'] = (0.3, 1.2)
+		material['dynamic_friction_range'] = (0.25, 1.0)
+
+
+@configclass
 class RospiderStairs10REnvCfg(RospiderStepRobustEnvCfg):
 	"""2차 목표 다시 (r36, 10-25 저녁): Robust + 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점.
 

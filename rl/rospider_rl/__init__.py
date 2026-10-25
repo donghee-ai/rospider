@@ -15,6 +15,7 @@
 - ``Rospider-Step-Smooth-v0``  Step-Transfer + 행동 변화율·크기 벌점 (구동기 이용 걸음 금지)
 - ``Rospider-Step-Stiff-v0``   Step-Transfer + 딱딱한 서보(kp 200) — 공식 스택 서보처럼
 - ``Rospider-Step-Robust-v0``  Step-Stiff + 몸통 충돌 −20·떨림 억제·계단 모양 다양화
+- ``Rospider-Step-DR-v0``     Robust + 넓은 서보·마찰 무작위화 (sim2sim)
 - ``Rospider-Stairs10R-v0``   Robust + 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점 (2차 목표 다시)
 - ``Rospider-Stairs16R-v0``   Stairs10R + 단 16.6 cm + 앞 높이 지도
 - ``Rospider-Stairs10-v0``    2차 목표 1단계: 단 10.7 cm, 몸 높이 자유, 잔차 0.5 (ADR-0016)
@@ -62,6 +63,9 @@ TASKS = {
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Step-Robust-v0': (
 		'rospider_rl.env_cfg:RospiderStepRobustEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Step-DR-v0': (
+		'rospider_rl.env_cfg:RospiderStepDREnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs10R-v0': (
 		'rospider_rl.env_cfg:RospiderStairs10REnvCfg',
