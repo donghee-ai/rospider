@@ -23,6 +23,7 @@ related: [doc-rules, index-root]
 
 ## [Unreleased]
 
+- 강화학습 다리 구동기를 PhysX 암시적 드라이브로(ADR-0018, `robot.LEG_ACTUATOR_IMPLICIT`, 태스크 `Rospider-Step-Implicit-v0`) — 명시적 지연 PD는 사전 보행만으로 3 s 안에 77~96 % 넘어지는 수치 떨림(떨림·Gazebo 표류의 공통 원인) (2026-10-25)
 - 강화학습 로봇 자기 충돌 켬(`rl/rospider_rl/robot.py enabled_self_collisions=True`) — 꺼져 있어 다리끼리 뚫고 지나가는 걸음이 학습됐음(실물 불가). 이후 판부터 적용 (2026-10-25)
 - 단 인식(ADR-0017, 실험-0029): `rospider_perception/stair_finder.py`(깊이 영상 → 몸 앞 높이 지도 → 첫 단의 거리·높이·모서리 각)와 `stair_finder_node`(`/stair/edge` 5 Hz, `--once`). 합성·Gazebo(6 cm 상자)에서 높이 1 cm·거리 3 cm 안. 접근 스킬은 다음 (2026-10-25)
 - 강화학습 2차 목표(ADR-0016): 태스크 `Rospider-Stairs10-v0`(단 10.7 cm, 몸 높이 자유, 잔차 0.5)·`Rospider-Stairs10V-v0`·`Rospider-Stairs16-v0`(앞 높이 지도 117점을 actor에, `scan_params.py`; 16.6 cm 상한), 체크포인트 따뜻한 출발 변환 `scripts/widen_checkpoint.py`(행동 폭 배율·관측 열 끼우기), `Rospider-Step-Edge/Clean-v0`, 단 앞 시험 벽 비빔 지표 (2026-10-25)

@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from typing import Final
 
 import isaaclab.sim as sim_utils
-from isaaclab.actuators import DelayedPDActuatorCfg
+from isaaclab.actuators import DelayedPDActuatorCfg, ImplicitActuatorCfg
 from isaaclab.assets import ArticulationCfg
 
 # 시뮬 설명 패키지(순수 파이썬)를 Isaac venv에서도 읽는다 — 서보 사양을 다시 적지 않기 위해
@@ -98,6 +98,16 @@ def usd_path() -> str:
 			f'{prepare_urdf()} → USD)')
 	return USD_PATH
 
+
+# PhysX 암시적 드라이브 (ADR-0018): 명시적 지연 PD는 kp 40·200 모두 사전 보행만으로 3 s 안에
+# 77~96 % 넘어졌고(떨리는 구동기), 암시적은 0 %. 강성·감쇠는 공식 스택 서보(즉시 닿음) 쪽.
+LEG_ACTUATOR_IMPLICIT = ImplicitActuatorCfg(
+	joint_names_expr=['(coxa|femur|tibla)_.._joint'],
+	effort_limit_sim=LEG_SERVO.effort,
+	velocity_limit_sim=LEG_SERVO.velocity,
+	stiffness=200.0,
+	damping=4.0,
+)
 
 ROSPIDER_CFG = ArticulationCfg(
 	spawn=sim_utils.UsdFileCfg(

@@ -29,7 +29,8 @@ from isaaclab_tasks.core.velocity.velocity_env_cfg import (
 	LocomotionVelocityRoughEnvCfg, RewardsCfg)
 
 from . import mdp
-from .robot import LEG_SERVO, ROSPIDER_CFG, STAND_HEIGHT
+from .robot import (
+	LEG_ACTUATOR_IMPLICIT, LEG_SERVO, ROSPIDER_CFG, STAND_HEIGHT)
 from .scan_params import (
 	FRONT_SCAN_CLIP, FRONT_SCAN_OFFSET_X, FRONT_SCAN_RESOLUTION,
 	FRONT_SCAN_SIZE)
@@ -495,6 +496,18 @@ class RospiderStepDREnvCfg(RospiderStepRobustEnvCfg):
 		material = self.events.physics_material.params
 		material['static_friction_range'] = (0.3, 1.2)
 		material['dynamic_friction_range'] = (0.25, 1.0)
+
+
+@configclass
+class RospiderStepImplicitEnvCfg(RospiderStepRobustEnvCfg):
+	"""Step-Robust + PhysX 암시적 드라이브 구동기 (ADR-0018, r40·r41).
+
+	서보 강성·감쇠 무작위화(actuator_gains)는 드라이브 값에 그대로 적용된다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.robot.actuators['legs'] = LEG_ACTUATOR_IMPLICIT
 
 
 @configclass
