@@ -333,6 +333,8 @@ def reset_root_state_edge_mix(
 	from isaaclab.utils import math as math_utils
 
 	asset = env.scene[asset_cfg.name]
+	if isinstance(env_ids, slice):  # 전체 리셋은 slice로 온다
+		env_ids = torch.arange(env.num_envs, device=asset.device)[env_ids]
 	n = len(env_ids)
 	default_pose = asset.data.default_root_pose.torch[env_ids]
 	default_vel = asset.data.default_root_vel.torch[env_ids]
