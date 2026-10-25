@@ -99,6 +99,7 @@ def main() -> None:
 	env_cfg.events.reset_base.params['velocity_range'] = {
 		k: (0.0, 0.0) for k in ('x', 'y', 'z', 'roll', 'pitch', 'yaw')}
 	env_cfg.events.reset_robot_joints.params['position_range'] = (1.0, 1.0)
+	env_cfg.events.reset_base.params.pop('edge_fraction', None)  # 시험은 자리 고정
 	with launch_simulation(env_cfg, args_cli) as physics_cfg:
 		env_cfg.sim.physics = physics_cfg if physics_cfg is not None \
 			else getattr(env_cfg.sim.physics, args_cli.physics)

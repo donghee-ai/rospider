@@ -33,8 +33,8 @@ from .scan_params import (
 	FRONT_SCAN_CLIP, FRONT_SCAN_OFFSET_X, FRONT_SCAN_RESOLUTION,
 	FRONT_SCAN_SIZE)
 from .terrain import (
-	ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG, ROSPIDER_STAIRS16_CFG,
-	ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG)
+	PLATFORM, ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG,
+	ROSPIDER_STAIRS16_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG)
 
 BASE = 'base_link'
 # 6.1 임포터 USD는 링크를 Geometry 아래에 사슬로 중첩한다 (make_usd.py 머리글):
@@ -353,6 +353,23 @@ class RospiderStepCleanEnvCfg(RospiderStepEdgeEnvCfg):
 		clearance.weight = 1.0
 		clearance.params['target_height'] = 0.065
 		clearance.params['is_one_sided'] = True
+
+
+@configclass
+class RospiderStepStartEnvCfg(RospiderStepCleanEnvCfg):
+	"""Step-Clean + 단 코앞 정지 출발 학습 (r31, 실험-0028).
+
+	리셋의 30 %를 단 코앞 정지 상태(+x)로, 몸통이 단에 닿는 벌점을 10배(−0.5 → −5) — 정지 출발 때
+	몸통을 단에 얹고 다리를 젓던 것(몸통 접촉 11 s/20 s)을 막는다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		reset = self.events.reset_base
+		reset.func = mdp.reset_root_state_edge_mix
+		reset.params['edge_fraction'] = 0.3
+		reset.params['edge_x'] = PLATFORM / 2 - 0.12
+		self.rewards.base_contacts.weight = -5.0
 
 
 @configclass

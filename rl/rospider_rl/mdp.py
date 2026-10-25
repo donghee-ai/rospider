@@ -318,6 +318,48 @@ def feet_stumble(
 	return (horizontal > ratio * forces[..., 2].abs()).float().sum(dim=1)
 
 
+def reset_root_state_edge_mix(
+	env: 'ManagerBasedEnv', env_ids: torch.Tensor,
+	pose_range: dict, velocity_range: dict,
+	edge_fraction: float = 0.0, edge_x: float = 0.23, edge_yaw: float = 0.2,
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> None:
+	"""리셋: 대부분은 Isaac Lab의 균일 리셋, ``edge_fraction``만큼은 단 코앞 정지 출발.
+
+	단 코앞 = 지형 원점에서 +x로 ``edge_x``(받침 반폭 − 0.12 m: 몸 앞이 첫 단 옆면 바로 앞),
+	+x를 보되 요 ±``edge_yaw`` rad, 속도 0. 받침 가운데 ±0.1 m로만 놓으면 정책이 "단 앞에서 서
+	있다 출발"을 한 번도 못 본다(실험-0028, r24·r25). 채점 스크립트는 edge_fraction 0으로 끈다.
+	"""
+	from isaaclab.utils import math as math_utils
+
+	asset = env.scene[asset_cfg.name]
+	n = len(env_ids)
+	default_pose = asset.data.default_root_pose.torch[env_ids]
+	default_vel = asset.data.default_root_vel.torch[env_ids]
+	pose = math_utils.sample_uniform_from_ranges(
+		pose_range, ('x', 'y', 'z', 'roll', 'pitch', 'yaw'), n,
+		device=asset.device)
+	vel = math_utils.sample_uniform_from_ranges(
+		velocity_range, ('x', 'y', 'z', 'roll', 'pitch', 'yaw'), n,
+		device=asset.device)
+	if edge_fraction > 0.0:
+		edge = torch.rand(n, device=asset.device) < edge_fraction
+		pose[edge, 0] = edge_x
+		pose[edge, 1] = 0.0
+		pose[edge, 3:5] = 0.0
+		pose[edge, 5] = (torch.rand(int(edge.sum()), device=asset.device)
+			* 2.0 - 1.0) * edge_yaw
+		vel[edge] = 0.0
+	positions = default_pose[:, 0:3] + env.scene.env_origins[env_ids] \
+		+ pose[:, 0:3]
+	delta = math_utils.quat_from_euler_xyz(pose[:, 3], pose[:, 4], pose[:, 5])
+	orientations = math_utils.quat_mul(default_pose[:, 3:7], delta)
+	asset.write_root_pose_to_sim_index(
+		root_pose=torch.cat([positions, orientations], dim=-1), env_ids=env_ids)
+	asset.write_root_velocity_to_sim_index(
+		root_velocity=default_vel + vel, env_ids=env_ids)
+
+
 def joint_vel_over_servo(
 	env: 'ManagerBasedRLEnv', limit: float,
 	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),

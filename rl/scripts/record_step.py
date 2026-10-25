@@ -85,6 +85,7 @@ def main() -> None:
 	env_cfg.events.reset_base.params['velocity_range'] = {
 		k: (0.0, 0.0) for k in ('x', 'y', 'z', 'roll', 'pitch', 'yaw')}
 	env_cfg.events.reset_robot_joints.params['position_range'] = (1.0, 1.0)
+	env_cfg.events.reset_base.params.pop('edge_fraction', None)  # 시험은 자리 고정
 	# 따라가는 옆 카메라: 매 스텝 로봇 위치 + 오프셋에서 로봇을 본다 (set_world_poses_from_view;
 	# env Xform은 격자 자리라 지형 원점과 달라 CameraCfg offset으로는 못 맞춘다)
 	eye, target = (-0.5, -1.4, 0.55), (0.25, 0.0, 0.0)
