@@ -511,6 +511,22 @@ class RospiderStepImplicitEnvCfg(RospiderStepRobustEnvCfg):
 
 
 @configclass
+class RospiderStepSoftEnvCfg(RospiderStepImplicitEnvCfg):
+	"""Step-Implicit + 드라이브 강성 60·감쇠 1.2 (r42).
+
+	서 있을 때 내부 긴장 토크(kp 200에서 평균 1.65 N·m, 포화 35 %)를 줄여 제어 여유를
+	돌려준다 (실험-0028 토크 진단). 토크 벌점도 10배.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		legs = self.scene.robot.actuators['legs']
+		legs.stiffness = 60.0
+		legs.damping = 1.2
+		self.rewards.dof_torques_l2.weight *= 10.0
+
+
+@configclass
 class RospiderStairs10REnvCfg(RospiderStepRobustEnvCfg):
 	"""2차 목표 다시 (r36, 10-25 저녁): Robust + 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점.
 
