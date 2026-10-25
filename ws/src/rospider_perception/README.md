@@ -25,6 +25,7 @@ related: [index-packages, pkg-sim-client, pkg-task, exp-0009, exp-0015, pkg-sim,
 ros2 run rospider_perception block_finder --truth --save /tmp/view.png   # 지금 팔 자세에서 찾기 + 참값 비교
 ros2 run rospider_perception block_finder --selftest
 ros2 run rospider_perception stair_finder_node --once   # 앞 단 거리·높이·각 한 번 (ADR-0017)
+ros2 run rospider_perception stair_approach --backoff 0.5 --go 12   # 단에 직각 맞춤 → 물러남 → 정책으로 전진 (정책 노드 필요)
 # 공식 스택(ws_official)에서는 카메라 틀을 공식 이름으로 (x 앞 틀, 실험-0027)
 ros2 run rospider_perception block_finder --truth --camera-frame depth_cam_link
 ros2 run rospider_perception block_finder --far   # 멀리 보기 (coarse_blocks, 둘러보기용)
