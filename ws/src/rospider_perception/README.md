@@ -3,9 +3,9 @@ id: pkg-perception
 title: rospider_perception
 type: package
 status: active
-updated: 2026-10-24
+updated: 2026-10-25
 tags: [ros2, package]
-related: [index-packages, pkg-sim-client, pkg-task, exp-0009, exp-0015, pkg-sim, exp-0019, exp-0020]
+related: [index-packages, pkg-sim-client, pkg-task, exp-0009, exp-0015, pkg-sim, exp-0019, exp-0020, adr-0017]
 ---
 
 # rospider_perception
@@ -19,6 +19,7 @@ related: [index-packages, pkg-sim-client, pkg-task, exp-0009, exp-0015, pkg-sim,
 | `find_blocks` | 관찰 자세(앞 0.09~0.34 m)에서 블록 중심·yaw·층 |
 | `coarse_blocks` | 멀리 보는 자세(바닥 0.39~2.2 m)에서 블록 대략 자리 — 둘러보기·시각 서보용 |
 | `square_pose` | 빨간 네모 중심·방향 (탑 앞 자리) |
+| `stair_finder.py` | 깊이 영상 → 몸 앞 높이 지도 → 첫 단의 거리·높이·모서리 각 (`Step`). `python3 -m rospider_perception.stair_finder`로 합성 자기 시험 (ADR-0017) |
 
 ```bash
 ros2 run rospider_perception block_finder --truth --save /tmp/view.png   # 지금 팔 자세에서 찾기 + 참값 비교
