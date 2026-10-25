@@ -101,6 +101,8 @@ class PolicyRunner(Node):
 		self.joint_order: list[str] = meta['joint_order']
 		self.default_pos = np.array(meta['default_joint_pos'])
 		self.scale = float(meta['action_scale'])
+		# 서보 속도 한계 (rad/s): export.py가 meta에 적는다 (rl/rospider_rl/robot.py LEG_SERVO)
+		self.joint_vel_limit = float(meta.get('joint_vel_limit', 5.82))
 		self.prior = TripodPrior(self.joint_order, meta['gait'])
 		self.prior_weight = float(meta.get('prior_weight', 1.0))
 		self.dt = 1.0 / float(self.get_parameter('rate_hz').value)
@@ -117,6 +119,10 @@ class PolicyRunner(Node):
 		# 그렇게 걸었다 — 실험-0028), 'imu'면 TF(base_link←imu_link)로 돌린다. 실기체 /imu 축은
 		# 돌아 보면서 확인할 것 (ADR-0009: 드라이버는 안 돌리고 imu_link로 낸다)
 		self.declare_parameter('imu_frame', 'base')
+		# 진단: 관측 65 + 행동 18을 줄마다 CSV로 남긴다 ('' 이면 안 남김) — sim2sim 분포 비교용
+		self.declare_parameter('obs_log', '')
+		log_path = str(self.get_parameter('obs_log').value)
+		self._obs_log = open(log_path, 'w') if log_path else None
 		self.imu_in_base = np.eye(3) \
 			if self.get_parameter('imu_frame').value == 'base' \
 			else self._imu_mount_rotation()
@@ -183,7 +189,11 @@ class PolicyRunner(Node):
 	def observation(self) -> np.ndarray:
 		"""env_cfg.PolicyCfg 순서: 각속도 3, 중력 3, 명령 3, 관절 위치 18, 관절 속도 18,
 		직전 행동 18, 위상 2."""
-		joint_vel = (self.joint_pos - self.prev_joint_pos) / self.dt
+		# 서보는 물리적으로 velocity_limit을 못 넘는다. 명령 차분은 넘을 수 있어 그대로 주면 학습
+		# 분포(표준편차 6 rad/s)의 3배가 들어가 정책이 포화·되먹임한다 (실험-0028 sim2sim 진단)
+		joint_vel = np.clip(
+			(self.joint_pos - self.prev_joint_pos) / self.dt,
+			-self.joint_vel_limit, self.joint_vel_limit)
 		self.prev_joint_pos = self.joint_pos.copy()
 		return np.concatenate([
 			self.ang_vel, self.gravity_b, self.cmd,
@@ -196,6 +206,9 @@ class PolicyRunner(Node):
 		obs = self.observation()[None, :]
 		action = self.session.run(
 			None, {self.input_name: obs})[0][0].astype(np.float64)
+		if self._obs_log is not None:  # 진단: 관측·행동을 CSV로 (obs_log 파라미터)
+			self._obs_log.write(','.join(
+				f'{v:.4f}' for v in np.concatenate([obs[0], action])) + '\n')
 		prior = self.prior.step(
 			self.dt, float(self.cmd[0]), float(self.cmd[2]), float(self.cmd[1]))
 		target = self.default_pos + self.prior_weight * prior \

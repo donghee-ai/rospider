@@ -30,13 +30,14 @@ def write_meta(save_path: str, legs: object) -> None:
 	"""배포 노드가 읽는 policy_meta.json. ``legs``는 태스크의 ResidualGaitActionCfg
 	(행동 폭·발 들기는 태스크마다 다를 수 있다 — Step-Narrow)."""
 	from rospider_rl import gait_params as gp
-	from rospider_rl.robot import OFFICIAL_STANCE, joint_names
+	from rospider_rl.robot import LEG_SERVO, OFFICIAL_STANCE, joint_names
 
 	order = joint_names()
 	meta = {
 		'joint_order': order,
 		'default_joint_pos': [OFFICIAL_STANCE[n] for n in order],
 		'action_scale': legs.scale,
+		'joint_vel_limit': LEG_SERVO.velocity,
 		'prior_weight': legs.prior_weight,
 		'observation': ['base_ang_vel', 'projected_gravity',
 			'velocity_commands', 'joint_pos_rel', 'joint_vel_rel', 'actions',

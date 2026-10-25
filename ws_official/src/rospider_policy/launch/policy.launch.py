@@ -19,6 +19,7 @@ def generate_launch_description() -> LaunchDescription:
 		DeclareLaunchArgument('onnx', description='policy.onnx 경로'),
 		DeclareLaunchArgument('meta', description='policy_meta.json 경로'),
 		DeclareLaunchArgument('joint_source', default_value='command'),
+		DeclareLaunchArgument('obs_log', default_value=''),
 		Node(
 			package='rospider_policy', executable='policy_runner',
 			name='policy_runner', output='screen',
@@ -26,6 +27,7 @@ def generate_launch_description() -> LaunchDescription:
 				'onnx_path': LaunchConfiguration('onnx'),
 				'meta_path': LaunchConfiguration('meta'),
 				'joint_source': LaunchConfiguration('joint_source'),
+				'obs_log': LaunchConfiguration('obs_log'),
 			}],
 		),
 	])
