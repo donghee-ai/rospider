@@ -122,6 +122,8 @@ class PolicyRunner(Node):
 		self.declare_parameter('imu_frame', 'base')
 		# 진단: 관측 65 + 행동 18을 줄마다 CSV로 남긴다 ('' 이면 안 남김) — sim2sim 분포 비교용
 		self.declare_parameter('obs_log', '')
+		# 진단: 0이면 정책 출력을 끄고 사전 보행만 (sim2sim 분리 시험)
+		self.declare_parameter('policy_weight', 1.0)
 		log_path = str(self.get_parameter('obs_log').value)
 		self._obs_log = open(log_path, 'w') if log_path else None
 		self.imu_in_base = np.eye(3) \
@@ -212,8 +214,9 @@ class PolicyRunner(Node):
 				f'{v:.4f}' for v in np.concatenate([obs[0], action])) + '\n')
 		prior = self.prior.step(
 			self.dt, float(self.cmd[0]), float(self.cmd[2]), float(self.cmd[1]))
+		policy_weight = float(self.get_parameter('policy_weight').value)
 		target = self.default_pos + self.prior_weight * prior \
-			+ self.scale * action
+			+ self.scale * action * policy_weight
 		# 서보 대역폭 보호: 1차 저역 (Weddington 2026, 8 Hz)
 		cutoff = float(self.get_parameter('action_lowpass_hz').value)
 		alpha = 1.0 if cutoff <= 0 else \
