@@ -27,6 +27,8 @@ setup(
 				'block_finder = rospider_perception.block_finder:main',
 				'block_finder_node ='
 				' rospider_perception.block_finder_node:main',
+				'stair_finder_node ='
+				' rospider_perception.stair_finder_node:main',
 				'camera_calibration_check ='
 				' rospider_perception.camera_calibration_check:main',
 			],
