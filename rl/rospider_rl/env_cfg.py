@@ -36,7 +36,7 @@ from .scan_params import (
 from .terrain import (
 	PLATFORM, ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG,
 	ROSPIDER_STAIRS16_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG,
-	ROSPIDER_STEP_TRANSFER_CFG)
+	ROSPIDER_STEP_ROBUST_CFG, ROSPIDER_STEP_TRANSFER_CFG)
 
 BASE = 'base_link'
 # 6.1 임포터 USD는 링크를 Geometry 아래에 사슬로 중첩한다 (make_usd.py 머리글):
@@ -424,6 +424,25 @@ class RospiderStepStiffEnvCfg(RospiderStepTransferEnvCfg):
 		legs = self.scene.robot.actuators['legs']
 		legs.stiffness = 200.0
 		legs.damping = 4.0
+
+
+@configclass
+class RospiderStepRobustEnvCfg(RospiderStepStiffEnvCfg):
+	"""Step-Stiff + 사용자 요구 셋 (r35, 2026-10-25): 몸통 충돌 큰 벌점, 떨림 억제, 계단 모양 다양화.
+
+	- 몸통이 바닥·단에 닿으면 −20 (1 s 닿으면 넘어짐 벌점 10회분).
+	- 행동 변화율 −0.02(r33의 −0.05는 걷기를 멈췄다), 관절 가속 −2.5e−7, 서보 속도 초과 ×5.
+	- 지형: 단 너비 세 가지 계단·한 개짜리 단·울퉁불퉁·경사·평지 (terrain.robust_terrains).
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STEP_ROBUST_CFG
+		rewards = self.rewards
+		rewards.base_contacts.weight = -20.0
+		rewards.action_rate_l2.weight = -0.02
+		rewards.dof_acc_l2.weight = -2.5e-7
+		rewards.joint_vel_over_servo.weight *= 5.0
 
 
 @configclass

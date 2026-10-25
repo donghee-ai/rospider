@@ -9,6 +9,7 @@ Siekmann 블라인드 2족 0.2 L. 블라인드 1차 목표는 0.5~0.7 L → 계�
 행(level)이 난이도다: 10단계, 열 20개(지형 종류). 교육과정(``terrain_levels_vel``)이
 명령 거리의 절반 이상 걸으면 올리고, 덜 걸으면 내린다.
 """
+from dataclasses import replace
 from typing import Final
 
 import isaaclab.terrains as terrain_gen
@@ -101,6 +102,36 @@ ROSPIDER_STAIRS_CFG = rough_terrains(stairs_weight=1.8)
 # 1차 목표용: 단 상한 7.1 cm, 단 비중 확대
 ROSPIDER_STEP_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP)
 ROSPIDER_STAIRS10_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP_10)
+
+
+def robust_terrains(step_max: float = STEP_CAP) -> TerrainGeneratorCfg:
+	"""한 계단 모양에 과적합하지 않게: 단 너비 0.20·0.25·0.32 m 계단(오르막·내리막),
+	한 개짜리 단(상자), 울퉁불퉁, 경사, 평지. 높이는 STEP_MIN~step_max 교육과정
+	(2026-10-25 사용자 요구, 실험-0028 r35)."""
+	cfg = rough_terrains(stairs_weight=1.8, step_max=step_max, plane_share=0.1)
+	stairs = cfg.sub_terrains['pyramid_stairs']
+	stairs_inv = cfg.sub_terrains['pyramid_stairs_inv']
+	extra = {}
+	for width in (0.20, 0.32):
+		tag = f'{int(width * 100)}'
+		extra[f'pyramid_stairs_w{tag}'] = replace(
+			stairs, step_width=width, proportion=stairs.proportion * 0.5)
+		extra[f'pyramid_stairs_inv_w{tag}'] = replace(
+			stairs_inv, step_width=width,
+			proportion=stairs_inv.proportion * 0.5)
+	# 한 개짜리 단: 바닥 곳곳의 넓은 상자 (문턱·보도 턱 꼴)
+	extra['single_steps'] = terrain_gen.MeshRepeatedBoxesTerrainCfg(
+		proportion=0.2, platform_width=1.0,
+		object_params_start=terrain_gen.MeshRepeatedBoxesTerrainCfg.ObjectCfg(
+			num_objects=4, height=STEP_MIN, size=(0.6, 1.2)),
+		object_params_end=terrain_gen.MeshRepeatedBoxesTerrainCfg.ObjectCfg(
+			num_objects=8, height=step_max, size=(0.4, 1.5)),
+		max_height_noise=0.01)
+	cfg.sub_terrains = {**cfg.sub_terrains, **extra}
+	return cfg
+
+
+ROSPIDER_STEP_ROBUST_CFG = robust_terrains()
 # sim2sim용: 평지 15 % (실험-0028 r21 Gazebo 전이 실패)
 ROSPIDER_STEP_TRANSFER_CFG = rough_terrains(
 	stairs_weight=1.8, step_max=STEP_CAP, plane_share=0.15)
