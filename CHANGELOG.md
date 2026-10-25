@@ -23,6 +23,7 @@ related: [doc-rules, index-root]
 
 ## [Unreleased]
 
+- 강화학습 로봇 USD에 링크 메시 충돌 껍질 추가(`ws/src/rospider_isaac/tools/fix_colliders.py`, `train.sh usd` 단계) — Isaac Sim 6.1 임포터가 메시 충돌을 버려 다리·몸통이 발끝 구만으로 닿았음(다리끼리·단 옆면 통과의 원인) (2026-10-25)
 - 강화학습 다리 구동기를 PhysX 암시적 드라이브로(ADR-0018, `robot.LEG_ACTUATOR_IMPLICIT`, 태스크 `Rospider-Step-Implicit-v0`) — 명시적 지연 PD는 사전 보행만으로 3 s 안에 77~96 % 넘어지는 수치 떨림(떨림·Gazebo 표류의 공통 원인) (2026-10-25)
 - 강화학습 로봇 자기 충돌 켬(`rl/rospider_rl/robot.py enabled_self_collisions=True`) — 꺼져 있어 다리끼리 뚫고 지나가는 걸음이 학습됐음(실물 불가). 이후 판부터 적용 (2026-10-25)
 - 단 인식(ADR-0017, 실험-0029): `rospider_perception/stair_finder.py`(깊이 영상 → 몸 앞 높이 지도 → 첫 단의 거리·높이·모서리 각)와 `stair_finder_node`(`/stair/edge` 5 Hz, `--once`). 합성·Gazebo(6 cm 상자)에서 높이 1 cm·거리 3 cm 안. 접근 스킬은 다음 (2026-10-25)

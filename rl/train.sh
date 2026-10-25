@@ -37,6 +37,9 @@ case "${1:-}" in
     run -c "import rospider_rl.robot as r; print(r.prepare_urdf())"
     run /home/dev/ws/src/rospider_isaac/tools/make_usd.py \
       --urdf /home/dev/ws/build/sim51/rospider_rl.urdf --out /home/dev/ws/build/sim51/rospider_rl.usd --merge-fixed
+    # 4) 임포터가 버린 링크 메시 충돌(볼록 껍질)을 붙인다 — 없으면 다리끼리·단 옆면을 통과한다 (실험-0028)
+    run /home/dev/ws/src/rospider_isaac/tools/fix_colliders.py \
+      /home/dev/ws/build/sim51/rospider_rl.usd/rospider_rl.clean/rospider_rl.clean.usda
     ;;
   calib)  shift; run scripts/calib_gait.py "$@" ;;
   train)  shift; run scripts/train.py "$@" ;;
