@@ -545,6 +545,37 @@ class RospiderStepRealEnvCfg(RospiderStepImplicitEnvCfg):
 
 
 @configclass
+class RospiderStairs10RealEnvCfg(RospiderStepRealEnvCfg):
+	"""2차 목표 1단계, 고친 모델 위에서 (r44): 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점."""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS10_ROBUST_CFG
+		self.actions.legs.scale = 0.5
+		rewards = self.rewards
+		rewards.base_height_l2 = None
+		rewards.base_height_min = RewTerm(
+			func=mdp.base_height_below, weight=-10.0,
+			params={'minimum_height': 0.05,
+				'sensor_cfg': SceneEntityCfg('height_scanner')})
+		rewards.foot_clearance.params['target_height'] = 0.115
+
+
+@configclass
+class RospiderStairs16RealEnvCfg(RospiderStairs10RealEnvCfg):
+	"""2차 목표 2단계, 고친 모델 위에서 (r45): 단 16.6 cm + 앞 높이 지도."""
+
+	observations: RospiderVisionObservationsCfg = \
+		RospiderVisionObservationsCfg()
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS16_ROBUST_CFG
+		self.rewards.foot_clearance.params['target_height'] = 0.17
+		add_front_scanner(self)
+
+
+@configclass
 class RospiderStairs10REnvCfg(RospiderStepRobustEnvCfg):
 	"""2차 목표 다시 (r36, 10-25 저녁): Robust + 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점.
 
