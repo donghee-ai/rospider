@@ -411,6 +411,22 @@ class RospiderStepSmoothEnvCfg(RospiderStepTransferEnvCfg):
 
 
 @configclass
+class RospiderStepStiffEnvCfg(RospiderStepTransferEnvCfg):
+	"""Step-Transfer + 딱딱한 서보 (r34, 실험-0028 sim2sim).
+
+	공식 스택(Gazebo 가상 보드) 서보는 0.3 rad 계단에 <50 ms로 닿는 빠른 위치 서보다. Isaac의 kp 40 지연
+	PD는 그보다 훨씬 물러 정책이 큰 목표를 흔들어 걷는 법을 배웠고 그 걸음은 옮겨지지 않았다. 강성을
+	서보답게 올리고(토크 3.43 N·m·속도 5.82 rad/s 한계는 그대로) 그 위에서 이어 배운다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		legs = self.scene.robot.actuators['legs']
+		legs.stiffness = 200.0
+		legs.damping = 4.0
+
+
+@configclass
 class RospiderStairs10EnvCfg(RospiderStepCleanEnvCfg):
 	"""2차 목표 1단계: 단 상한 10.7 cm (terrain.STEP_CAP_10), 눈 없음 (ADR-0016, r27).
 

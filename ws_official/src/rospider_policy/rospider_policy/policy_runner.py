@@ -112,6 +112,7 @@ class PolicyRunner(Node):
 		self.joint_pos = self.default_pos.copy()
 		self.prev_joint_pos = self.default_pos.copy()
 		self.filtered = self.default_pos.copy()
+		self.prev_target = self.default_pos.copy()
 		self.ang_vel = np.zeros(3)
 		self.gravity_b = GRAVITY.copy()
 		self.cmd = np.zeros(3)
@@ -218,6 +219,12 @@ class PolicyRunner(Node):
 		alpha = 1.0 if cutoff <= 0 else \
 			self.dt / (self.dt + 1.0 / (2 * math.pi * cutoff))
 		self.filtered += alpha * (target - self.filtered)
+		# 서보 속도 한계만큼만 움직인다 — Isaac 구동기(velocity_limit)와 같게. Gazebo 가상 보드 서보는
+		# 한 샘플 안에 목표에 닿아(계단 응답 <50 ms) 먼 목표가 그대로 급격한 움직임이 됐다 (실험-0028)
+		step = self.joint_vel_limit * self.dt
+		self.filtered = self.prev_target + np.clip(
+			self.filtered - self.prev_target, -step, step)
+		self.prev_target = self.filtered.copy()
 		self.last_action = action
 		if self.get_parameter('joint_source').value == 'command':
 			self.joint_pos = self.filtered.copy()
