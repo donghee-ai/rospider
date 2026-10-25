@@ -473,7 +473,9 @@ class RospiderStepRobustEnvCfg(RospiderStepStiffEnvCfg):
 		rewards = self.rewards
 		rewards.base_contacts.weight = -20.0
 		rewards.action_rate_l2.weight = -0.02
-		rewards.dof_acc_l2.weight = -2.5e-7
+		# 관절 가속: 이 로봇은 수백 rad/s²라 −2.5e−7이면 −9.5/에피소드로 으뜸 벌점이 되어
+		# 전진이 반으로 줄었다(r35 첫 판) → 기본 −1e−9의 10배만
+		rewards.dof_acc_l2.weight = -1.0e-8
 		rewards.joint_vel_over_servo.weight *= 5.0
 
 
