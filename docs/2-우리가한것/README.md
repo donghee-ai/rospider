@@ -3,9 +3,9 @@ id: index-ours
 title: 우리가 해 본 것
 type: index
 status: active
-updated: 2026-10-24
+updated: 2026-10-25
 tags: [experiment, simulation, record]
-related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check, exp-0019, exp-0020, exp-0018, exp-0021, exp-0022, exp-0023, exp-0024, exp-0026, exp-0027, exp-0028]
+related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-simulation-ko, exp-0001, exp-0002, exp-template, issue-0001, exp-0003, exp-0004, exp-0005, exp-0006, exp-0007, exp-0008, exp-0009, exp-0010, exp-0011, exp-0012, exp-0013, exp-0014, exp-0015, doc-urdf-changes, exp-0016, exp-0017, doc-tf-check, exp-0019, exp-0020, exp-0018, exp-0021, exp-0022, exp-0023, exp-0024, exp-0026, exp-0027, exp-0028, exp-0029]
 ---
 
 # 2. 우리가 해 본 것
@@ -53,6 +53,7 @@ related: [index-docs, index-root, index-follow, index-sources, doc-facts, guide-
 | [0025](실험-0025-시간기준과공정비교.md) | 시뮬 시간 기준(자이로)과 SLAM·Nav2 공정 비교 — 공식·덧씌우기·예전 스택, 두 집, 여러 판 | 공식 스택 EKF 회전이 시뮬 실시간 비율 r에 1/r배 (r 0.75 → +34%) — 가상 보드 자이로를 벽시계 기준으로 고쳐 0.5% 안. TB3 지도 3판 평균 공식 16%·32%, 덧씌우기 57%·49%, 예전 99%·76% (6판 중 1판은 자이로 편향 오류로 61%). 공식 Nav2 0/5, 덧씌우기·예전 5/5 도착·2/5 10 cm 안. 길찾기 추가 판·다른 집 진행 중 | 진행 |
 | [0027](실험-0027-공식팔IK로집기.md) | 공식 팔 IK로 바닥 블록 집기 — 손끝을 공식 값으로 맞추고(ADR-0013) IK 틀 원점을 추정, 공식 서보 명령만으로 집기 | FK 변위 차 22 → 2~4 mm, IK 틀 원점 (+0.067, +0.004, −0.066), 바닥 위 5 mm까지 닿음, 파지 보조 없이 46 mm 들어올림(허용 오차 옆 ±1 cm 안), 카메라로 찾아서 집기 3/3, 0.5~0.8 m 걸어가서 집기 2/2(공식 traveling 걸음 수, 걸음당 보폭×1.9), 세 블록 3층 기둥 쌓기 2.6~10 mm | 통과 (시뮬) |
 | [0028](실험-0028-강화학습보행.md) | 강화학습 보행 — Isaac Lab 3.0으로 험지·단 오르기 정책 학습 (3090 Ti), 공식 값을 참으로 두고 시뮬에서 먼저 | 진행 중 | 2026-10-24 |
+| [0029](실험-0029-단인식접근.md) | 깊이 카메라로 단 알아보기 — 거리·높이·모서리 각, 합성·Gazebo 확인 | 진행 중 | 2026-10-25 |
 | [0026](실험-0026-말로시키기.md) | 말로 시키기 — 공식 11장 노드(`speech` 대역, 글 입력)와 OpenClaw 노드·스킬 이식을 가상 로봇에서 (mock 제공자) | 공식 11.2.3 말로 걷기·OpenClaw 이동·장소·센서·카메라 스킬 통과, 11.3.5 장소 길찾기 진행 중. LLM은 키가 없어 mock | 진행 |
 
 ## 실험 밖 기록
