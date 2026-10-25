@@ -114,7 +114,9 @@ ROSPIDER_CFG = ArticulationCfg(
 			max_depenetration_velocity=1.0,
 		),
 		articulation_props=sim_utils.ArticulationRootPropertiesCfg(
-			enabled_self_collisions=False,
+			# 자기 충돌 켬: 꺼 두면 다리끼리 뚫고 지나가는 걸음을 배운다 (r34 영상에서 확인,
+			# 2026-10-25 사용자 지적). 이웃 링크(부모-자식)는 PhysX가 기본으로 거른다
+			enabled_self_collisions=True,
 			solver_position_iteration_count=4,
 			solver_velocity_iteration_count=0,
 		),
