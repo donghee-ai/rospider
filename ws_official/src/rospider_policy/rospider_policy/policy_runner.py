@@ -101,7 +101,7 @@ class PolicyRunner(Node):
 		self.joint_order: list[str] = meta['joint_order']
 		self.default_pos = np.array(meta['default_joint_pos'])
 		self.scale = float(meta['action_scale'])
-		# 서보 속도 한계 (rad/s): export.py가 meta에 적는다 (rl/rospider_rl/robot.py LEG_SERVO)
+		# 서보 속도 한계 (rad/s): export.py가 meta에 적는다 (robot.py LEG_SERVO)
 		self.joint_vel_limit = float(meta.get('joint_vel_limit', 5.82))
 		self.prior = TripodPrior(self.joint_order, meta['gait'])
 		self.prior_weight = float(meta.get('prior_weight', 1.0))

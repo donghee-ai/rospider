@@ -12,6 +12,7 @@
 - ``Rospider-Step-Clean-v0``  Step-Edge + 걸림 벌점 −1.0·발 들기 6.5 cm — 벽에 안 비비기
 - ``Rospider-Step-Start-v0``  Step-Clean + 리셋 30 % 단 코앞 정지 출발, 몸통 접촉 −5
 - ``Rospider-Step-Transfer-v0`` Step-Start + 평지 15 %·서보 강성·감쇠 무작위화 (sim2sim)
+- ``Rospider-Step-Smooth-v0``  Step-Transfer + 행동 변화율·크기 벌점 (구동기 이용 걸음 금지)
 - ``Rospider-Stairs10-v0``    2차 목표 1단계: 단 10.7 cm, 몸 높이 자유, 잔차 0.5 (ADR-0016)
 - ``Rospider-Stairs10V-v0``   Stairs10 + 앞 높이 지도 — 눈이 8~10 cm 멈춤을 푸는지
 - ``Rospider-Stairs16-v0``    2차 목표 2단계: 단 16.6 cm + 앞 높이 지도 관측 (ADR-0016)
@@ -48,6 +49,9 @@ TASKS = {
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Step-Transfer-v0': (
 		'rospider_rl.env_cfg:RospiderStepTransferEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Step-Smooth-v0': (
+		'rospider_rl.env_cfg:RospiderStepSmoothEnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs10-v0': (
 		'rospider_rl.env_cfg:RospiderStairs10EnvCfg',

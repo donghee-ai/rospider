@@ -394,6 +394,23 @@ class RospiderStepTransferEnvCfg(RospiderStepStartEnvCfg):
 
 
 @configclass
+class RospiderStepSmoothEnvCfg(RospiderStepTransferEnvCfg):
+	"""Step-Transfer + 행동 매끄럽게 (r33, 실험-0028 sim2sim 진단).
+
+	r32는 Isaac에서도 관절 목표를 한 스텝에 2.6 rad 폭으로 흔들며(추종 오차 RMS 0.51 rad) 구동기의
+	저역 특성을 이용해 걷는다 — 그 걸음은 구동기 모델에 묶여 Gazebo로 못 옮겨진다. 행동 변화율·크기
+	벌점을 키우고 서보 속도 초과 벌점을 올려 "서보가 따라갈 수 있는 목표"만 내게 한다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		rewards = self.rewards
+		rewards.action_rate_l2.weight = -0.05
+		rewards.action_l2 = RewTerm(func=vmdp.action_l2, weight=-0.01)
+		rewards.joint_vel_over_servo.weight *= 5.0
+
+
+@configclass
 class RospiderStairs10EnvCfg(RospiderStepCleanEnvCfg):
 	"""2차 목표 1단계: 단 상한 10.7 cm (terrain.STEP_CAP_10), 눈 없음 (ADR-0016, r27).
 
