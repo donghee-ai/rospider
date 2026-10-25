@@ -30,7 +30,8 @@ from isaaclab_tasks.core.velocity.velocity_env_cfg import (
 
 from . import mdp
 from .robot import (
-	LEG_ACTUATOR_IMPLICIT, LEG_SERVO, ROSPIDER_CFG, STAND_HEIGHT)
+	LEG_ACTUATOR_IMPLICIT, LEG_SERVO, ROSPIDER_CFG, SERVO_EFFORT_RATED,
+	STAND_HEIGHT)
 from .scan_params import (
 	FRONT_SCAN_CLIP, FRONT_SCAN_OFFSET_X, FRONT_SCAN_RESOLUTION,
 	FRONT_SCAN_SIZE)
@@ -523,6 +524,23 @@ class RospiderStepSoftEnvCfg(RospiderStepImplicitEnvCfg):
 		legs = self.scene.robot.actuators['legs']
 		legs.stiffness = 60.0
 		legs.damping = 1.2
+		self.rewards.dof_torques_l2.weight *= 10.0
+
+
+@configclass
+class RospiderStepRealEnvCfg(RospiderStepImplicitEnvCfg):
+	"""실물 서보에 맞춘 토크 (r43, 10-25): 한계 2.45 N·m(회전 토크), 토크 벌점 10배.
+
+	구동기는 암시적 드라이브(ADR-0018) 강성 100·감쇠 2, 충돌 껍질 붙인 모델(fix_colliders). 서 있을 때
+	드라이브끼리 당기던 1.7 N·m 내부 긴장이 한계에 걸리므로 정책이 힘을 빼는 자세를 배워야 한다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		legs = self.scene.robot.actuators['legs']
+		legs.stiffness = 100.0
+		legs.damping = 2.0
+		legs.effort_limit_sim = SERVO_EFFORT_RATED
 		self.rewards.dof_torques_l2.weight *= 10.0
 
 

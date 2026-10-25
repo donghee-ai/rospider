@@ -101,6 +101,10 @@ def usd_path() -> str:
 
 # PhysX 암시적 드라이브 (ADR-0018): 명시적 지연 PD는 kp 40·200 모두 사전 보행만으로 3 s 안에
 # 77~96 % 넘어졌고(떨리는 구동기), 암시적은 0 %. 강성·감쇠는 공식 스택 서보(즉시 닿음) 쪽.
+# 회전 토크(데이터시트 25 kg·cm, docs/3-사실과출처/확인한사실.md). 정지 최대 3.43은 멈춘 채 버틸 때만 —
+# 실물은 그 토크를 계속 못 낸다(과열). 2026-10-25 사용자: 관절 토크를 실물에 맞출 것
+SERVO_EFFORT_RATED: Final[float] = 2.45
+
 LEG_ACTUATOR_IMPLICIT = ImplicitActuatorCfg(
 	joint_names_expr=['(coxa|femur|tibla)_.._joint'],
 	effort_limit_sim=LEG_SERVO.effort,
