@@ -132,6 +132,8 @@ def robust_terrains(step_max: float = STEP_CAP) -> TerrainGeneratorCfg:
 
 
 ROSPIDER_STEP_ROBUST_CFG = robust_terrains()
+ROSPIDER_STAIRS10_ROBUST_CFG = robust_terrains(step_max=STEP_CAP_10)
+ROSPIDER_STAIRS16_ROBUST_CFG = robust_terrains(step_max=STEP_CAP_16)
 # sim2sim용: 평지 15 % (실험-0028 r21 Gazebo 전이 실패)
 ROSPIDER_STEP_TRANSFER_CFG = rough_terrains(
 	stairs_weight=1.8, step_max=STEP_CAP, plane_share=0.15)

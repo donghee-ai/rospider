@@ -36,6 +36,7 @@ from .scan_params import (
 from .terrain import (
 	PLATFORM, ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG,
 	ROSPIDER_STAIRS16_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG,
+	ROSPIDER_STAIRS10_ROBUST_CFG, ROSPIDER_STAIRS16_ROBUST_CFG,
 	ROSPIDER_STEP_ROBUST_CFG, ROSPIDER_STEP_TRANSFER_CFG)
 
 BASE = 'base_link'
@@ -94,6 +95,37 @@ class RospiderObservationsCfg:
 
 	policy: PolicyCfg = PolicyCfg()
 	critic: CriticCfg = CriticCfg()
+
+
+@configclass
+class RospiderVisionObservationsCfg(RospiderObservationsCfg):
+	"""actor에 앞 높이 지도를 더한 관측 (실물: 깊이 카메라 → 높이 지도)."""
+
+	@configclass
+	class PolicyCfg(RospiderObservationsCfg.PolicyCfg):
+		"""실물이 재는 것 + 앞 높이 지도 (맨 뒤에 붙는다 — 체크포인트 변환기가 그 자리를 안다)."""
+
+		height_scan_front = ObsTerm(
+			func=vmdp.height_scan,
+			params={'sensor_cfg': SceneEntityCfg('height_scanner_front')},
+			noise=Unoise(n_min=-0.02, n_max=0.02),
+			clip=FRONT_SCAN_CLIP,
+		)
+
+	policy: PolicyCfg = PolicyCfg()
+
+
+def add_front_scanner(cfg: 'RospiderRoughEnvCfg') -> None:
+	"""앞 높이 지도 센서를 장면에 더한다 (critic 스캐너를 복사해 격자만 앞으로)."""
+	scanner = cfg.scene.height_scanner
+	front = replace(scanner)
+	front.offset = replace(
+		scanner.offset,
+		pos=(FRONT_SCAN_OFFSET_X, 0.0, scanner.offset.pos[2]))
+	front.pattern_cfg = replace(
+		scanner.pattern_cfg,
+		size=list(FRONT_SCAN_SIZE), resolution=FRONT_SCAN_RESOLUTION)
+	cfg.scene.height_scanner_front = front
 
 
 @configclass
@@ -446,6 +478,43 @@ class RospiderStepRobustEnvCfg(RospiderStepStiffEnvCfg):
 
 
 @configclass
+class RospiderStairs10REnvCfg(RospiderStepRobustEnvCfg):
+	"""2차 목표 다시 (r36, 10-25 저녁): Robust + 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점.
+
+	r27~r30은 무른 서보·몸 높이 벌점 제거(낮게 기기)에서 실패했다. 딱딱한 서보·다양한 지형·
+	몸통 충돌 −20 위에서, 몸 높이는 지형 위 5 cm 아래로만 벌한다(위로 드는 건 자유).
+	Narrow(0.25) 체크포인트는
+	``widen_checkpoint.py --action_scale_ratio 0.5``로 이어 배운다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS10_ROBUST_CFG
+		self.actions.legs.scale = 0.5
+		rewards = self.rewards
+		rewards.base_height_l2 = None
+		rewards.base_height_min = RewTerm(
+			func=mdp.base_height_below, weight=-10.0,
+			params={'minimum_height': 0.05,
+				'sensor_cfg': SceneEntityCfg('height_scanner')})
+		rewards.foot_clearance.params['target_height'] = 0.115
+
+
+@configclass
+class RospiderStairs16REnvCfg(RospiderStairs10REnvCfg):
+	"""2차 목표 2단계 다시 (r37): 단 16.6 cm + 앞 높이 지도 (Stairs10R + 117열)."""
+
+	observations: RospiderVisionObservationsCfg = \
+		RospiderVisionObservationsCfg()
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS16_ROBUST_CFG
+		self.rewards.foot_clearance.params['target_height'] = 0.17
+		add_front_scanner(self)
+
+
+@configclass
 class RospiderStairs10EnvCfg(RospiderStepCleanEnvCfg):
 	"""2차 목표 1단계: 단 상한 10.7 cm (terrain.STEP_CAP_10), 눈 없음 (ADR-0016, r27).
 
@@ -460,37 +529,6 @@ class RospiderStairs10EnvCfg(RospiderStepCleanEnvCfg):
 		self.actions.legs.scale = 0.5
 		self.rewards.base_height_l2 = None
 		self.rewards.foot_clearance.params['target_height'] = 0.115
-
-
-@configclass
-class RospiderVisionObservationsCfg(RospiderObservationsCfg):
-	"""actor에 앞 높이 지도를 더한 관측 (실물: 깊이 카메라 → 높이 지도)."""
-
-	@configclass
-	class PolicyCfg(RospiderObservationsCfg.PolicyCfg):
-		"""실물이 재는 것 + 앞 높이 지도 (맨 뒤에 붙는다 — 체크포인트 변환기가 그 자리를 안다)."""
-
-		height_scan_front = ObsTerm(
-			func=vmdp.height_scan,
-			params={'sensor_cfg': SceneEntityCfg('height_scanner_front')},
-			noise=Unoise(n_min=-0.02, n_max=0.02),
-			clip=FRONT_SCAN_CLIP,
-		)
-
-	policy: PolicyCfg = PolicyCfg()
-
-
-def add_front_scanner(cfg: 'RospiderRoughEnvCfg') -> None:
-	"""앞 높이 지도 센서를 장면에 더한다 (critic 스캐너를 복사해 격자만 앞으로)."""
-	scanner = cfg.scene.height_scanner
-	front = replace(scanner)
-	front.offset = replace(
-		scanner.offset,
-		pos=(FRONT_SCAN_OFFSET_X, 0.0, scanner.offset.pos[2]))
-	front.pattern_cfg = replace(
-		scanner.pattern_cfg,
-		size=list(FRONT_SCAN_SIZE), resolution=FRONT_SCAN_RESOLUTION)
-	cfg.scene.height_scanner_front = front
 
 
 @configclass

@@ -141,6 +141,15 @@ def base_too_low(
 	평균으로 잡으면 단 앞에 섰을 때 앞쪽 광선이 윗단을 찍어 몸이 낮다고 잘못 끝났다
 	(eval_step: 단 앞 2 s 안에 100 % 끝남 — 학습 중 단에 다가갈 때마다 끝났을 것).
 	"""
+	return terrain_height(env, sensor_cfg, asset_cfg) < minimum_height
+
+
+def terrain_height(
+	env: 'ManagerBasedRLEnv',
+	sensor_cfg: SceneEntityCfg = SceneEntityCfg('height_scanner'),
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""몸 높이 — 높이 스캔 광선 중 가장 낮은 곳 기준 (num_envs,)."""
 	asset = env.scene[asset_cfg.name]
 	sensor = env.scene.sensors[sensor_cfg.name]
 	ground = sensor.data.ray_hits_w.torch[..., 2]
@@ -149,8 +158,21 @@ def base_too_low(
 	median = ground.nanmedian(dim=1).values[:, None]
 	ground = torch.where(ground.isnan(), median, ground)
 	lowest = ground.min(dim=1).values
-	height = asset.data.root_pos_w.torch[:, 2] - lowest
-	return height < minimum_height
+	return asset.data.root_pos_w.torch[:, 2] - lowest
+
+
+def base_height_below(
+	env: 'ManagerBasedRLEnv', minimum_height: float,
+	sensor_cfg: SceneEntityCfg = SceneEntityCfg('height_scanner'),
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""한쪽 몸 높이 벌점: 지형 위 minimum_height보다 낮은 만큼(m). 위로 드는 건 자유.
+
+	높은 단(ADR-0016)은 몸을 들어야 오르는데 양쪽 벌점(base_height_l2)은 그걸 막고, 없애면
+	"낮게 기기"로 간다(r28~r30 몸통 끌기) — 그 사이.
+	"""
+	height = terrain_height(env, sensor_cfg, asset_cfg)
+	return (minimum_height - height).clamp(min=0.0)
 
 
 def terrain_levels_small(
