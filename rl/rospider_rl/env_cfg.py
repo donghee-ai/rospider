@@ -14,6 +14,7 @@ Isaac Lab 속도 태스크(``LocomotionVelocityRoughEnvCfg``) 위에 ROSpider용
 import math
 
 from isaaclab.managers import CurriculumTermCfg as CurrTerm
+from isaaclab.managers import EventTermCfg as EventTerm
 from isaaclab.managers import ObservationGroupCfg as ObsGroup
 from isaaclab.managers import ObservationTermCfg as ObsTerm
 from isaaclab.managers import RewardTermCfg as RewTerm
@@ -34,7 +35,8 @@ from .scan_params import (
 	FRONT_SCAN_SIZE)
 from .terrain import (
 	PLATFORM, ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG,
-	ROSPIDER_STAIRS16_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG)
+	ROSPIDER_STAIRS16_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG,
+	ROSPIDER_STEP_TRANSFER_CFG)
 
 BASE = 'base_link'
 # 6.1 임포터 USD는 링크를 Geometry 아래에 사슬로 중첩한다 (make_usd.py 머리글):
@@ -370,6 +372,25 @@ class RospiderStepStartEnvCfg(RospiderStepCleanEnvCfg):
 		reset.params['edge_fraction'] = 0.3
 		reset.params['edge_x'] = PLATFORM / 2 - 0.12
 		self.rewards.base_contacts.weight = -5.0
+
+
+@configclass
+class RospiderStepTransferEnvCfg(RospiderStepStartEnvCfg):
+	"""Step-Start + sim2sim 보강 (r32, 실험-0028): 평지 15 %, 서보 강성·감쇠 무작위화.
+
+	r21은 Gazebo 평지에서 명령 0에도 움직이고 돈다 — 교육과정에 평지가 없고 서보 동역학이 하나뿐이어서.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STEP_TRANSFER_CFG
+		self.events.actuator_gains = EventTerm(
+			func=vmdp.randomize_actuator_gains, mode='reset',
+			params={
+				'asset_cfg': SceneEntityCfg('robot', joint_names='.*'),
+				'stiffness_distribution_params': (0.6, 1.4),
+				'damping_distribution_params': (0.5, 2.0),
+				'operation': 'scale'})
 
 
 @configclass

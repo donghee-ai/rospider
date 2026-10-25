@@ -35,10 +35,14 @@ PLATFORM: Final[float] = 0.7
 
 def rough_terrains(
 	stairs_weight: float = 1.0, step_max: float = STEP_MAX,
+	plane_share: float = 0.0,
 ) -> TerrainGeneratorCfg:
-	"""험지 교육과정. ``stairs_weight``로 단·계단 비중을, ``step_max``로 단 높이 상한을 정한다."""
+	"""험지 교육과정. ``stairs_weight``로 단·계단 비중을, ``step_max``로 단 높이 상한을,
+	``plane_share``로 완전 평지 비중을 정한다 (sim2sim: 평지를 안 본 정책은 Gazebo 평지에서 떨었다)."""
 	flat_share = 0.2 / stairs_weight
 	stairs_share = 0.2 * stairs_weight
+	plane = {'plane': terrain_gen.MeshPlaneTerrainCfg(proportion=plane_share)} \
+		if plane_share > 0 else {}
 	return TerrainGeneratorCfg(
 		size=(8.0, 8.0),
 		border_width=20.0,
@@ -49,6 +53,7 @@ def rough_terrains(
 		slope_threshold=0.75,
 		use_cache=False,
 		sub_terrains={
+			**plane,
 			'pyramid_stairs': terrain_gen.MeshPyramidStairsTerrainCfg(
 				proportion=stairs_share,
 				step_height_range=(STEP_MIN, step_max),
@@ -96,4 +101,7 @@ ROSPIDER_STAIRS_CFG = rough_terrains(stairs_weight=1.8)
 # 1차 목표용: 단 상한 7.1 cm, 단 비중 확대
 ROSPIDER_STEP_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP)
 ROSPIDER_STAIRS10_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP_10)
+# sim2sim용: 평지 15 % (실험-0028 r21 Gazebo 전이 실패)
+ROSPIDER_STEP_TRANSFER_CFG = rough_terrains(
+	stairs_weight=1.8, step_max=STEP_CAP, plane_share=0.15)
 ROSPIDER_STAIRS16_CFG = rough_terrains(stairs_weight=1.8, step_max=STEP_CAP_16)
