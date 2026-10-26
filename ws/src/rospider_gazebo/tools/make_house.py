@@ -194,8 +194,10 @@ def to_usd(h: House, boxes: list[Box], path: pathlib.Path) -> None:
 	counts: list[int] = []
 	indices: list[int] = []
 	colors: list[Gf.Vec3f] = []
-	faces = ((0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1),
-		(1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0))
+	# 면은 바깥에서 봤을 때 반시계(법선이 바깥) — 거꾸로면 PhysX 삼각 메시가 발을
+	# 안쪽으로 밀어 로봇이 바닥을 뚫고 가라앉는다 (2026-10-27 집 영상 1판)
+	faces = ((3, 2, 1, 0), (5, 6, 7, 4), (1, 5, 4, 0),
+		(2, 6, 5, 1), (3, 7, 6, 2), (0, 4, 7, 3))
 	for b in boxes:
 		cx, cy, cz = b.center
 		sx, sy, sz = (s / 2 for s in b.size)
