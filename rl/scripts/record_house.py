@@ -69,6 +69,8 @@ def main() -> None:
 		agent_cfg, pkg_version('rsl-rl-lib'))
 	env_cfg.play_mode()
 	env_cfg.scene.num_envs = 1
+	# 기본 20 s 에피소드가 끝나면 출발점으로 되돌아간다 — 집 한 바퀴는 90 s
+	env_cfg.episode_length_s = args_cli.seconds + args_cli.settle + 10.0
 	terrain = env_cfg.scene.terrain
 	terrain.terrain_type = 'usd'
 	terrain.usd_path = args_cli.house
@@ -148,10 +150,9 @@ def main() -> None:
 				yaw_t = math.atan2(dy, dx)
 			else:
 				yaw_t = 0.0
-			quat = as_torch(robot.data.root_quat_w)[0]
-			yaw = math.atan2(
-				2 * (quat[0] * quat[3] + quat[1] * quat[2]),
-				1 - 2 * (quat[2] ** 2 + quat[3] ** 2))
+			# 쿼터니언 순서를 직접 풀지 않는다 — 이 빌드의 root_quat_w는 (x, y, z, w)라
+			# (w, x, y, z)로 풀면 요가 180° 틀렸다 (집 영상 2판, 헤딩 오차 160°)
+			yaw = float(as_torch(robot.data.heading_w)[0])
 			err = abs((yaw_t - yaw + math.pi) % (2 * math.pi) - math.pi)
 			vx = 0.0 if i < settle or wp_i >= len(WAYPOINTS) else (
 				args_cli.cmd_vx if err < 0.5 else 0.05)
