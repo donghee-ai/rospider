@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""집 안 걷기 영상 — 거실에서 출발해 문·복도를 지나 계단을 오르는 끝에서 끝 시험.
+
+지형은 ``tools/make_house.py --usd``가 만든 집 메시 하나(Isaac Lab ``terrain_type='usd'``).
+로봇은 웨이포인트를 차례로 보며 걷는다: 헤딩 명령은 다음 점 방향, 속도는 ``--cmd_vx``
+(헤딩 오차가 크면 느리게). 카메라는 로봇을 따라간다(record_step.py와 같다).
+
+    python scripts/record_house.py --task Rospider-Stairs16Real-v0 \\
+        --checkpoint <model.pt> --house /home/dev/rl/runs/house/house.usd \\
+        --enable_cameras physics=isaacsim_physx
+"""
+import argparse
+import json
+import math
+import os
+import pathlib
+import sys
+
+import warp as wp
+
+wp.config.enable_backward = False
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+OUT_DIR = ROOT / 'runs' / 'videos'
+# 거실(출발 2.0, 3.5) → 문(x 5, y 2~3) → 복도 → 계단 앞 y 1.0 → +x로 계단(x 6.4~10) → 2층
+WAYPOINTS = [(3.5, 3.0), (4.3, 2.5), (5.6, 2.5), (5.7, 1.0), (11.0, 1.0)]
+
+
+def as_torch(value: object) -> object:
+	"""warp 배열이면 .torch, 이미 텐서면 그대로."""
+	return value.torch if hasattr(value, 'torch') else value
+
+
+def main() -> None:
+	"""정책을 돌리며 영상을 쓴다."""
+	parser = argparse.ArgumentParser()
+	parser.add_argument('--task', default='Rospider-Stairs16Real-v0')
+	parser.add_argument('--checkpoint', required=True)
+	parser.add_argument('--house', required=True, help='집 USD (메시 하나)')
+	parser.add_argument('--seconds', type=float, default=90.0)
+	parser.add_argument('--cmd_vx', type=float, default=0.2)
+	parser.add_argument('--reach', type=float, default=0.25, help='도달 반경 m')
+	parser.add_argument('--settle', type=float, default=1.0)
+	parser.add_argument('--name', default='house')
+	parser.add_argument('--physics', default='isaacsim_physx')
+	from importlib.metadata import version as pkg_version
+
+	from isaaclab.app import add_launcher_args, launch_simulation
+
+	add_launcher_args(parser)
+	args_cli, _ = parser.parse_known_args()
+	import gymnasium as gym
+	import torch
+
+	import isaaclab.sim as sim_utils
+	import rospider_rl
+	from isaaclab.envs.utils.video_recorder_cfg import VideoRecorderCfg
+	from isaaclab.sensors import CameraCfg
+	from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
+	from isaaclab_rl.rsl_rl.utils import (
+		create_rsl_rl_runner, handle_deprecated_rsl_rl_cfg)
+	from isaaclab_tasks.utils import load_cfg_from_registry
+
+	rospider_rl.register()
+	env_cfg = load_cfg_from_registry(args_cli.task, 'env_cfg_entry_point')
+	agent_cfg = load_cfg_from_registry(args_cli.task, 'rsl_rl_cfg_entry_point')
+	agent_cfg = handle_deprecated_rsl_rl_cfg(
+		agent_cfg, pkg_version('rsl-rl-lib'))
+	env_cfg.play_mode()
+	env_cfg.scene.num_envs = 1
+	terrain = env_cfg.scene.terrain
+	terrain.terrain_type = 'usd'
+	terrain.usd_path = args_cli.house
+	terrain.terrain_generator = None
+	terrain.max_init_terrain_level = None
+	env_cfg.curriculum = None
+	env_cfg.commands.base_velocity.rel_standing_envs = 0.0
+	env_cfg.commands.base_velocity.heading_command = True
+	env_cfg.commands.base_velocity.debug_vis = False
+	env_cfg.events.push_robot = None
+	env_cfg.events.reset_base.params['velocity_range'] = {
+		k: (0.0, 0.0) for k in ('x', 'y', 'z', 'roll', 'pitch', 'yaw')}
+	env_cfg.events.reset_robot_joints.params['position_range'] = (1.0, 1.0)
+	env_cfg.events.reset_base.params.pop('edge_fraction', None)
+	# 월드 z 끝냄은 지형 생성 기준이라 집에서는 끈다 (2층은 +1.5 m)
+	for name in ('base_z', 'world_z', 'z_out'):
+		if hasattr(env_cfg.terminations, name):
+			setattr(env_cfg.terminations, name, None)
+	eye, target = (-0.6, -1.6, 0.7), (0.3, 0.0, 0.0)
+	env_cfg.scene.video_cam = CameraCfg(
+		prim_path='{ENV_REGEX_NS}/video_cam',
+		update_period=0.0, height=720, width=1280, data_types=['rgb'],
+		spawn=sim_utils.PinholeCameraCfg(
+			focal_length=18.0, horizontal_aperture=20.955,
+			clipping_range=(0.05, 50.0)),
+	)
+	steps = int(args_cli.seconds / env_cfg.sim.dt / env_cfg.decimation)
+	settle = int(args_cli.settle / env_cfg.sim.dt / env_cfg.decimation)
+	OUT_DIR.mkdir(parents=True, exist_ok=True)
+	env_cfg.video_recorders = [VideoRecorderCfg(
+		source='sensor:video_cam', output_dir=str(OUT_DIR),
+		output_filename_prefix=args_cli.name,
+		video_length=steps + settle, video_interval=0, fps=50)]
+	with launch_simulation(env_cfg, args_cli) as physics_cfg:
+		env_cfg.sim.physics = physics_cfg if physics_cfg is not None \
+			else getattr(env_cfg.sim.physics, args_cli.physics)
+		# pxr는 Kit이 뜬 뒤에만 — 먼저 들이면 Kit 확장의 USD 라이브러리가 어긋난다
+		from pxr import Usd  # noqa: PLC0415
+		stage = Usd.Stage.Open(args_cli.house)  # 변수로 잡아둬야 prim이 산다
+		house = json.loads(
+			stage.GetDefaultPrim().GetCustomDataByKey('house'))
+		del stage
+		sx, sy, _ = house['start']
+		env_cfg.events.reset_base.params['pose_range'] = {
+			'x': (sx, sx), 'y': (sy, sy), 'yaw': (0.0, 0.0)}
+		env = gym.make(args_cli.task, cfg=env_cfg)
+		u = env.unwrapped
+		camera = u.scene.sensors['video_cam']
+		eye_t = torch.tensor(eye, device=u.device)
+		target_t = torch.tensor(target, device=u.device)
+		robot = u.scene['robot']
+
+		def follow() -> None:
+			base = as_torch(robot.data.root_pos_w)[:, :3]
+			camera.set_world_poses_from_view(base + eye_t, base + target_t)
+		wrapped = RslRlVecEnvWrapper(env)
+		agent_cfg.device = str(u.device)
+		runner = create_rsl_rl_runner(wrapped, agent_cfg)
+		runner.load(args_cli.checkpoint)
+		policy = runner.get_inference_policy(device=u.device)
+		obs, _ = wrapped.reset()
+		cmd = u.command_manager.get_command('base_velocity')
+		heading = u.command_manager.get_term('base_velocity')
+		follow()
+		origin = as_torch(u.scene.env_origins)[0, :2]
+		z0 = float(as_torch(robot.data.root_pos_w)[0, 2])
+		fell = False
+		wp_i = 0
+		reached = []
+		for i in range(settle + steps):
+			pos = as_torch(robot.data.root_pos_w)[0]
+			xy = pos[:2] - origin
+			if wp_i < len(WAYPOINTS):
+				tx, ty = WAYPOINTS[wp_i]
+				dx, dy = tx - float(xy[0]), ty - float(xy[1])
+				if math.hypot(dx, dy) < args_cli.reach:
+					reached.append(round(i * u.step_dt, 1))
+					wp_i += 1
+				yaw_t = math.atan2(dy, dx)
+			else:
+				yaw_t = 0.0
+			quat = as_torch(robot.data.root_quat_w)[0]
+			yaw = math.atan2(
+				2 * (quat[0] * quat[3] + quat[1] * quat[2]),
+				1 - 2 * (quat[2] ** 2 + quat[3] ** 2))
+			err = abs((yaw_t - yaw + math.pi) % (2 * math.pi) - math.pi)
+			vx = 0.0 if i < settle or wp_i >= len(WAYPOINTS) else (
+				args_cli.cmd_vx if err < 0.5 else 0.05)
+			cmd[0, 0], cmd[0, 1] = vx, 0.0
+			as_torch(heading.heading_target)[:] = yaw_t
+			with torch.no_grad():
+				action = policy(obs).detach()
+			obs, _, dones, extras = wrapped.step(action)
+			follow()
+			timed_out = extras.get('time_outs', torch.zeros_like(dones))
+			fell = fell or bool(((dones > 0) & ~(timed_out > 0)).any())
+			if (i + 1) % 250 == 0:
+				print(f'[진단] {(i + 1) * u.step_dt:5.1f} s 자리 '
+					f'({float(xy[0]):.2f}, {float(xy[1]):.2f}) 높이 '
+					f'{float(pos[2]) - z0:+.3f} 점 {wp_i}/{len(WAYPOINTS)} '
+					f'헤딩 오차 {math.degrees(err):4.0f}°')
+		pos = as_torch(robot.data.root_pos_w)[0]
+		print(f'끝: 자리 ({float(pos[0] - origin[0]):.2f}, '
+			f'{float(pos[1] - origin[1]):.2f}) 높이 {float(pos[2]) - z0:+.3f} m, '
+			f'점 {wp_i}/{len(WAYPOINTS)} 도달 시각 {reached} s, '
+			f'넘어짐 {fell} → 영상 {OUT_DIR}')
+		env.close()
+
+
+if __name__ == '__main__':
+	(ROOT / 'runs').mkdir(exist_ok=True)
+	os.chdir(ROOT / 'runs')
+	main()

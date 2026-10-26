@@ -39,6 +39,7 @@ from .terrain import (
 	PLATFORM, ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG,
 	ROSPIDER_STAIRS16_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG,
 	ROSPIDER_STAIRS10_ROBUST_CFG, ROSPIDER_STAIRS16_ROBUST_CFG,
+	ROSPIDER_STAIRS19_MIXED_CFG,
 	ROSPIDER_STEP_ROBUST_CFG, ROSPIDER_STEP_TRANSFER_CFG)
 
 BASE = 'base_link'
@@ -573,6 +574,20 @@ class RospiderStairs16RealEnvCfg(RospiderStairs10RealEnvCfg):
 		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS16_ROBUST_CFG
 		self.rewards.foot_clearance.params['target_height'] = 0.17
 		add_front_scanner(self)
+
+
+@configclass
+class RospiderStairs19RealEnvCfg(RospiderStairs16RealEnvCfg):
+	"""3단계 (r46): 단 19 cm 상한 + 단마다 높이가 다른 계단(참 포함).
+
+	사람 계단 15~18 cm를 상한 안에 넣고, 균일한 피라미드 계단에 과적합하지 않도록
+	고리마다 높이가 다른 계단을 섞는다 (``terrain_mixed``).
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS19_MIXED_CFG
+		self.rewards.foot_clearance.params['target_height'] = 0.19
 
 
 @configclass

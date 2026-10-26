@@ -3,7 +3,7 @@ id: index-rl
 title: rl/ — 강화학습 보행 (Isaac Lab)
 type: index
 status: active
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [rl, locomotion, isaac, workspace]
 related: [index-root, adr-0014, exp-0028, pkg-policy]
 ---
@@ -32,6 +32,7 @@ rl/
 │   ├── robot.py              ROSpider 관절 모델: RL용 URDF·USD, 서보 구동기(지연 PD, 토크·속도 한계), 선 자세
 │   ├── gait.py · gait_params.py  삼각보행 사전 (torch) · 그 상수 (배포 노드와 공유)
 │   ├── terrain.py            지형 교육과정: 평지 → 울퉁불퉁 → 단·계단 (높이는 다리 길이 비율)
+│   ├── terrain_mixed.py      단마다 높이가 다른 피라미드 계단(참 포함) — 균일 계단 과적합 방지
 │   ├── mdp.py                잔차 보행 행동, 위상 관측, 삼각 접지·서보 속도 벌점, 지형 기준 높이 끝냄, 작은 로봇용 교육과정
 │   ├── env_cfg.py            관측·행동·보상·종료·무작위화 (ManagerBased)
 │   ├── agent_cfg.py          rsl_rl PPO 설정
@@ -42,6 +43,7 @@ rl/
 │   ├── eval_terrain.py       지형 종류 × 난이도 채점 (전진 거리·넘어짐; --heading)
 │   ├── eval_step.py          높이별 단 오르기 (도움닫기/정지 출발, 네 단 연속, 벽 비빔 시간)
 │   ├── record_step.py        단 오르기 영상 (장면 카메라 센서, 로봇 따라가기)
+│   ├── record_house.py       집 안 끝에서 끝(거실 → 복도 → 계단) 영상 — 집 USD는 make_house.py --usd
 │   ├── widen_checkpoint.py   체크포인트 따뜻한 출발 변환 (행동 폭 배율·관측 열 끼우기)
 │   ├── plot_curves.py        학습 곡선 그림
 │   ├── calib_gait.py         사전 보행 부호 보정 + 연기 시험

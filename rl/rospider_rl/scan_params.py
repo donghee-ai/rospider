@@ -8,7 +8,8 @@ from typing import Final
 FRONT_SCAN_SIZE: Final[tuple[float, float]] = (0.6, 0.4)  # m, (x, y)
 FRONT_SCAN_RESOLUTION: Final[float] = 0.05  # m
 FRONT_SCAN_OFFSET_X: Final[float] = 0.2  # m, 격자 중심을 몸 앞으로
-FRONT_SCAN_CLIP: Final[tuple[float, float]] = (-1.0, 1.0)  # m, Isaac Lab Go2 험지와 같다
+# m, Isaac Lab Go2 험지와 같다
+FRONT_SCAN_CLIP: Final[tuple[float, float]] = (-1.0, 1.0)
 
 
 def front_scan_points() -> int:

@@ -16,6 +16,7 @@ import isaaclab.terrains as terrain_gen
 from isaaclab.terrains import TerrainGeneratorCfg
 
 from .robot import LEG_LENGTH
+from .terrain_mixed import MeshMixedStairsTerrainCfg
 
 L: Final[float] = LEG_LENGTH
 STEP_MIN: Final[float] = 0.1 * L  # 0.024 m — 공식 보행이 되는 높이
@@ -28,6 +29,8 @@ STEP_CAP: Final[float] = 0.3 * L  # 0.071 m
 # 몸 위 0.19 m, 몸 높이 0.187 m까지라 둘 다 작업 공간 안이다
 STEP_CAP_10: Final[float] = 0.45 * L  # 0.107 m
 STEP_CAP_16: Final[float] = 0.7 * L  # 0.166 m
+# 3단계(2026-10-26): 건물 계단 18 cm까지 — 상한 0.8 L, 기구 한계(발끝 +19 cm) 바로 아래
+STEP_CAP_19: Final[float] = 0.8 * L  # 0.190 m
 STEP_WIDTH: Final[float] = 0.25  # m, 디딤판 — 몸 길이 0.22 m에 맞춤
 # 계단 가운데 받침: 2.0 m면 0.2 m/s 로봇이 첫 단까지 1 m를 걸어야 해 에피소드 대부분이 평지였다
 # (리서치-RL보상설계 §0) → 0.7 m (로봇이 받침에 서면 앞발이 첫 단 앞)
@@ -134,6 +137,26 @@ def robust_terrains(step_max: float = STEP_CAP) -> TerrainGeneratorCfg:
 ROSPIDER_STEP_ROBUST_CFG = robust_terrains()
 ROSPIDER_STAIRS10_ROBUST_CFG = robust_terrains(step_max=STEP_CAP_10)
 ROSPIDER_STAIRS16_ROBUST_CFG = robust_terrains(step_max=STEP_CAP_16)
+
+
+def mixed_terrains(step_max: float = STEP_CAP_19) -> TerrainGeneratorCfg:
+	"""Robust + 단마다 높이가 다른 계단(참 포함, 오르막·내리막, 너비 0.25·0.30 m).
+	사람 계단은 균일하지 않고 집마다 다르다 (2026-10-26, 실험-0028 r46)."""
+	cfg = robust_terrains(step_max=step_max)
+	extra = {}
+	for width in (0.25, 0.30):
+		tag = f'{int(width * 100)}'
+		for inverted in (False, True):
+			name = f'mixed_stairs{"_inv" if inverted else ""}_w{tag}'
+			extra[name] = MeshMixedStairsTerrainCfg(
+				proportion=0.15, step_height_range=(STEP_MIN, step_max),
+				step_width=width, platform_width=PLATFORM, border_width=1.0,
+				inverted=inverted)
+	cfg.sub_terrains = {**cfg.sub_terrains, **extra}
+	return cfg
+
+
+ROSPIDER_STAIRS19_MIXED_CFG = mixed_terrains()
 # sim2sim용: 평지 15 % (실험-0028 r21 Gazebo 전이 실패)
 ROSPIDER_STEP_TRANSFER_CFG = rough_terrains(
 	stairs_weight=1.8, step_max=STEP_CAP, plane_share=0.15)

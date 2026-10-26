@@ -20,6 +20,7 @@
 - ``Rospider-Step-Real-v0``   Implicit + 토크 한계 2.45(회전 토크)·토크 벌점 10배 — 실물 서보
 - ``Rospider-Stairs10Real-v0`` Step-Real + 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점 (2차 목표)
 - ``Rospider-Stairs16Real-v0`` Stairs10Real + 단 16.6 cm + 앞 높이 지도
+- ``Rospider-Stairs19Real-v0`` Stairs16Real + 단 19 cm + 단마다 높이 다른 계단(참)
 - ``Rospider-Step-DR-v0``     Robust + 넓은 서보·마찰 무작위화 (sim2sim)
 - ``Rospider-Stairs10R-v0``   Robust + 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점 (2차 목표 다시)
 - ``Rospider-Stairs16R-v0``   Stairs10R + 단 16.6 cm + 앞 높이 지도
@@ -86,6 +87,9 @@ TASKS = {
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs16Real-v0': (
 		'rospider_rl.env_cfg:RospiderStairs16RealEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Stairs19Real-v0': (
+		'rospider_rl.env_cfg:RospiderStairs19RealEnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs10R-v0': (
 		'rospider_rl.env_cfg:RospiderStairs10REnvCfg',
