@@ -48,6 +48,7 @@ related: [index-packages, exp-0011, exp-0016, pkg-bringup, worlds-licenses, exp-
 | `maps/tb3_house.{yaml,pgm}` | TB3 House 지도 — Cartographer로 `routes/tb3_house` 한 바퀴, 정밀도 99.0%·재현율 76.6% (실험-0022). 지도 원점 = 시작 자세 (−1.0, 0.45) |
 | `maps/aws_small_house_reference.*` | AWS Small House 공개 지도 (MIT-0) — `map_check --reference` 정답 |
 | `routes/tb3_house.yaml` | TB3 House 지도 따기 길 (방 다섯, 고리 닫기) |
+| `maps/stairs_house.{yaml,pgm}` | 계단 집 지도 — 덧씌우기 Cartographer 멈춰서 찍기(`ROUTE_STOP_EVERY_S=6`), 정밀도 82.8 %·재현율 46.4 % (실험-0030). 지도 원점 = 시작 자세 (2.0, 3.5) |
 | `routes/stairs_house.yaml` | 계단 집(`rospider_gazebo/worlds/rospider_stairs_house.sdf`) 지도 따기 길 — 계단은 밟지 않고 옆에서 본다 |
 
 ```bash
