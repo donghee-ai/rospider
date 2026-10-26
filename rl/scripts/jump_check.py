@@ -100,13 +100,14 @@ def main() -> None:
 		heading = u.command_manager.get_term('base_velocity')
 		robot = u.scene['robot']
 		contact = u.scene.sensors['contact_forces']
-		names = robot.data.body_names
+		names = contact.body_names  # 접촉 센서가 보는 링크 순서 (로봇 순서와 다르다)
 		feet = [i for i, n in enumerate(names) if 'tibla' in n or 'foot' in n]
 		body = [i for i, n in enumerate(names) if i not in feet]
 		n = args_cli.num_envs
 		dt = u.step_dt
 		z0 = as_torch(robot.data.root_pos_w)[:, 2].clone()
-		print(f'리셋 몸 z(환경 원점 기준) 평균 {float((z0 - as_torch(u.scene.env_origins)[:, 2]).mean()):.3f} m, '
+		rel = float((z0 - as_torch(u.scene.env_origins)[:, 2]).mean())
+		print(f'리셋 몸 z(환경 원점 기준) 평균 {rel:.3f} m, '
 			f'발 링크 {len(feet)}개, 다른 링크 {len(body)}개')
 		jump_t: list[list[float]] = [[] for _ in range(n)]
 		first = []
@@ -124,7 +125,8 @@ def main() -> None:
 			act_jump = (action - prev_act).abs().max(dim=1).values \
 				if prev_act is not None else torch.zeros(n, device=u.device)
 			prev_act = action
-			hit = (vz > args_cli.vz) | (f_feet > args_cli.force_ratio * WEIGHT_N)
+			hit = (vz > args_cli.vz) \
+				| (f_feet > args_cli.force_ratio * WEIGHT_N)
 			if i < 10:
 				first.append((i * dt, float(vz.max()), float(f_feet.mean()),
 					float(f_feet.max()), float(f_body.max())))
@@ -132,16 +134,20 @@ def main() -> None:
 				jump_t[e].append(round(i * dt, 2))
 			if hit.any() and len(torch.nonzero(hit)) <= 3:
 				e = int(torch.nonzero(hit)[0])
-				print(f'[튐] {i * dt:5.2f} s env {e}: 위 속도 {float(vz[e]):+.2f} m/s, '
+				h = float(as_torch(robot.data.root_pos_w)[e, 2] - z0[e])
+				print(f'[튐] {i * dt:5.2f} s env {e}: '
+					f'위 속도 {float(vz[e]):+.2f} m/s, '
 					f'발 힘 합 {float(f_feet[e]):5.0f} N(무게 {WEIGHT_N:.0f}), '
-					f'몸 접촉 {float(f_body[e]):4.0f} N, 행동 점프 {float(act_jump[e]):.2f}, '
-					f'높이 {float(as_torch(robot.data.root_pos_w)[e, 2] - z0[e]):+.3f}')
+					f'몸 접촉 {float(f_body[e]):4.0f} N, '
+					f'행동 점프 {float(act_jump[e]):.2f}, 높이 {h:+.3f}')
 		print('리셋 뒤 10스텝 (t, 위 속도 최대, 발 힘 평균, 발 힘 최대, 몸 접촉 최대):')
 		for row in first:
 			print('  ' + ', '.join(f'{v:.2f}' for v in row))
 		counts = [len(j) for j in jump_t]
-		print(f'튐 스텝 수: 환경당 평균 {sum(counts) / n:.2f}, 환경 {sum(c > 0 for c in counts)}/{n}에서 한 번 이상; '
-			f'처음 0.5 s 안 튐 {sum(any(t < 0.5 for t in j) for j in jump_t)}/{n}')
+		early = sum(any(t < 0.5 for t in j) for j in jump_t)
+		print(f'튐 스텝 수: 환경당 평균 {sum(counts) / n:.2f}, '
+			f'환경 {sum(c > 0 for c in counts)}/{n}에서 한 번 이상; '
+			f'처음 0.5 s 안 튐 {early}/{n}')
 		env.close()
 
 

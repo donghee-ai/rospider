@@ -105,12 +105,10 @@ def main() -> None:
 	with launch_simulation(env_cfg, args_cli) as physics_cfg:
 		env_cfg.sim.physics = physics_cfg if physics_cfg is not None \
 			else getattr(env_cfg.sim.physics, args_cli.physics)
-		# pxr는 Kit이 뜬 뒤에만 — 먼저 들이면 Kit 확장의 USD 라이브러리가 어긋난다
-		from pxr import Usd  # noqa: PLC0415
-		stage = Usd.Stage.Open(args_cli.house)  # 변수로 잡아둬야 prim이 산다
-		house = json.loads(
-			stage.GetDefaultPrim().GetCustomDataByKey('house'))
-		del stage
+		# 집 치수는 같은 이름의 .json에서(make_house.py --json) — pxr로 USD를 따로 열면
+		# Kit 쪽 레이어와 엉켜 지형 메시 prim이 무효가 됐다 (2026-10-26)
+		house = json.loads(pathlib.Path(args_cli.house).with_suffix('.json')
+			.read_text(encoding='utf-8'))['house']
 		sx, sy, _ = house['start']
 		env_cfg.events.reset_base.params['pose_range'] = {
 			'x': (sx, sx), 'y': (sy, sy), 'yaw': (0.0, 0.0)}
