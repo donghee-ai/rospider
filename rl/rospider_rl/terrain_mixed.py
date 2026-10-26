@@ -22,7 +22,8 @@ def mixed_stairs_terrain(
 	lo, hi = cfg.step_height_range
 	top_h = lo + difficulty * (hi - lo)
 	w = cfg.step_width
-	inner = (cfg.size[0] - 2 * cfg.border_width, cfg.size[1] - 2 * cfg.border_width)
+	inner = (cfg.size[0] - 2 * cfg.border_width,
+		cfg.size[1] - 2 * cfg.border_width)
 	n = int(min(
 		(inner[0] - cfg.platform_width) // (2 * w) + 1,
 		(inner[1] - cfg.platform_width) // (2 * w) + 1))
@@ -55,8 +56,10 @@ def mixed_stairs_terrain(
 		meshes += [
 			box((size[0], w), (center[0], center[1] + inner[1] / 2 - off), t),
 			box((size[0], w), (center[0], center[1] - inner[1] / 2 + off), t),
-			box((w, size[1] - 2 * w), (center[0] + inner[0] / 2 - off, center[1]), t),
-			box((w, size[1] - 2 * w), (center[0] - inner[0] / 2 + off, center[1]), t),
+			box((w, size[1] - 2 * w),
+				(center[0] + inner[0] / 2 - off, center[1]), t),
+			box((w, size[1] - 2 * w),
+				(center[0] - inner[0] / 2 + off, center[1]), t),
 		]
 	mid = (inner[0] - 2 * n * w, inner[1] - 2 * n * w)
 	meshes.append(box(mid, center, float(tops[n])))

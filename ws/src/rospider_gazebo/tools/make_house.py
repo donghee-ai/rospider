@@ -82,10 +82,10 @@ def wall(name: str, x0: float, x1: float, y0: float, y1: float,
 
 
 def wall_with_door(name: str, x0: float, x1: float, y0: float, y1: float,
-		h: float, door: tuple[float, float], along_x: bool) -> list[Box]:
+		h: float, door: tuple[float, float], is_along_x: bool) -> list[Box]:
 	"""문(door = 문 구간 시작·끝) 하나 뚫린 벽. 문 높이 2.0 m."""
 	lo, hi = door
-	if along_x:
+	if is_along_x:
 		return [
 			wall(name + '_a', x0, lo, y0, y1, 0, h),
 			wall(name + '_b', hi, x1, y0, y1, 0, h),
@@ -108,9 +108,9 @@ def build(h: House) -> list[Box]:
 	]
 	# 거실(x 0~5) | 복도·계단실(x 5~10, y 0~hall_y) + 방 B(x 5~10, y hall_y~W)
 	boxes += wall_with_door('wall_living', 5.0, 5.0 + t, 0, W, H,
-		(2.0, 2.0 + h.door_w), along_x=False)
+		(2.0, 2.0 + h.door_w), is_along_x=False)
 	boxes += wall_with_door('wall_roomb', 5.0 + t, L, h.hall_y,
-		h.hall_y + t, H, (L - 0.3 - h.door_w, L - 0.3), along_x=True)
+		h.hall_y + t, H, (L - 0.3 - h.door_w, L - 0.3), is_along_x=True)
 	# 계단: 단마다 바닥부터 윗면까지 꽉 찬 블록 (Isaac 지형과 같은 꼴)
 	y0, y1 = h.stair_y
 	x = h.stair_x0
