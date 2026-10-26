@@ -24,7 +24,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 OUT_DIR = ROOT / 'runs' / 'videos'
 # 거실(출발 2.0, 3.5) → 문(x 5, y 2~3) → 복도 → 계단 앞 y 1.0 → +x로 계단(x 6.4~10) → 2층
-WAYPOINTS = [(3.5, 3.0), (4.3, 2.5), (5.6, 2.5), (5.7, 1.0), (11.0, 1.0)]
+# 문 바로 안쪽에서 꺾으면 문틀(y 2.0)에 몸이 끼었다(3판, (5.16, 2.11)에서 70 s 정지) → 문을 0.5 m 지나 꺾는다
+WAYPOINTS = [(3.5, 3.0), (4.3, 2.5), (5.6, 2.5), (6.0, 2.3), (5.9, 1.0),
+	(11.0, 1.0)]
 
 
 def as_torch(value: object) -> object:
@@ -77,6 +79,15 @@ def main() -> None:
 	terrain.terrain_generator = None
 	terrain.max_init_terrain_level = None
 	env_cfg.curriculum = None
+	# 높이 지도 광선은 센서 위 20 m에서 아래로 쏜다 — 집에서는 2층 바닥판(1.5 m)을 먼저 맞아 복도가
+	# 통째로 1.4 m 단으로 보였다(4판: 문 지나자 멈춤). 광선 시작을 몸 위 0.5 m로 내린다(관측값은
+	# 몸 높이 기준이라 그대로). 실물 깊이 카메라는 앞을 보므로 천장을 못 본다
+	from isaaclab.utils import replace  # noqa: PLC0415
+	for name in ('height_scanner', 'height_scanner_front'):
+		scanner = getattr(env_cfg.scene, name, None)
+		if scanner is not None:
+			scanner.offset = replace(scanner.offset,
+				pos=(scanner.offset.pos[0], scanner.offset.pos[1], 0.5))
 	env_cfg.commands.base_velocity.rel_standing_envs = 0.0
 	env_cfg.commands.base_velocity.heading_command = True
 	env_cfg.commands.base_velocity.debug_vis = False

@@ -23,6 +23,7 @@ related: [doc-rules, index-root]
 
 ## [Unreleased]
 
+- 튐 진단 `rl/scripts/jump_check.py`(매 스텝 위 속도·발 접촉력·몸통 접촉·행동 점프) — 정지 출발 리셋 자리 겹침을 찾아 `mdp.reset_root_state_edge_mix` edge_x 0.23 → 0.08, 채점 start_ahead 0.65 추가(r47). 계단 집 지도 Gazebo 멈춰서 찍기 82.8 %·Isaac 84.2 %(`maps/stairs_house*`) (2026-10-27)
 - 계단 있는 2층 집 월드 `rospider_gazebo/worlds/rospider_stairs_house.sdf`(`tools/make_house.py`가 SDF·USD·JSON을 같은 기하로 냄 — 공개 집 월드에는 계단이 없음), 지도 따기 길 `routes/stairs_house.yaml`, Isaac 끝에서 끝 영상 `rl/scripts/record_house.py`(집 USD를 `terrain_type='usd'`로, 웨이포인트 헤딩 명령) (2026-10-26)
 - 강화학습 3단계: 단마다 높이가 다른 계단 지형 `rl/rospider_rl/terrain_mixed.py`(참 포함, 오르막·내리막, 너비 0.25·0.30)와 태스크 `Rospider-Stairs19Real-v0`(상한 19 cm = 0.8 L, 발 들기 19 cm). r45(Stairs16Real)가 15 cm 단 열 개 연속·한 단 100 %로 2차 목표 통과(실험-0028) (2026-10-26)
 - 강화학습 로봇 USD에 링크 메시 충돌 껍질 추가(`ws/src/rospider_isaac/tools/fix_colliders.py`, `train.sh usd` 단계) — Isaac Sim 6.1 임포터가 메시 충돌을 버려 다리·몸통이 발끝 구만으로 닿았음(다리끼리·단 옆면 통과의 원인) (2026-10-25)
