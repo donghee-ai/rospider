@@ -343,12 +343,14 @@ def feet_stumble(
 def reset_root_state_edge_mix(
 	env: 'ManagerBasedEnv', env_ids: torch.Tensor,
 	pose_range: dict, velocity_range: dict,
-	edge_fraction: float = 0.0, edge_x: float = 0.23, edge_yaw: float = 0.2,
+	edge_fraction: float = 0.0, edge_x: float = 0.08, edge_yaw: float = 0.2,
 	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
 ) -> None:
 	"""리셋: 대부분은 Isaac Lab의 균일 리셋, ``edge_fraction``만큼은 단 코앞 정지 출발.
 
-	단 코앞 = 지형 원점에서 +x로 ``edge_x``(받침 반폭 − 0.12 m: 몸 앞이 첫 단 옆면 바로 앞),
+	단 코앞 = 지형 원점에서 +x로 ``edge_x``. 0.23(받침 반폭 − 0.12, 몸 앞이 단 옆면 바로 앞)으로
+	두면 앞발이 단 위에 겹쳐 리셋 첫 스텝에 몸통 접촉 1000~1700 N·위 속도 1.9 m/s로 튕겨 올랐다
+	(jump_check, 2026-10-27 — 관통 해소, 엔진 버그 아님). 0.08이면 앞발이 단 옆면 5 cm 앞.
 	+x를 보되 요 ±``edge_yaw`` rad, 속도 0. 받침 가운데 ±0.1 m로만 놓으면 정책이 "단 앞에서 서
 	있다 출발"을 한 번도 못 본다(실험-0028, r24·r25). 채점 스크립트는 edge_fraction 0으로 끈다.
 	"""

@@ -101,6 +101,8 @@ def build(h: House) -> list[Box]:
 	t, H, L, W = h.wall_t, h.wall_h, h.length, h.width
 	top = h.floor2_z + H  # 2층 천장 높이까지 바깥벽
 	boxes = [
+		# 1층 바닥판: Gazebo는 바닥 평면이 따로 있지만 Isaac(USD)은 이 상자가 바닥이다
+		wall('floor', -1.0, L + 1.0, -1.0, W + 1.0, -0.1, 0.0, FLOOR_COLOR),
 		wall('wall_s', 0, L, -t, 0, 0, top),
 		wall('wall_n', 0, L, W, W + t, 0, top),
 		wall('wall_w', -t, 0, 0, W, 0, top),
@@ -181,7 +183,7 @@ def to_sdf(h: House, boxes: list[Box]) -> str:
 
 
 def to_usd(h: House, boxes: list[Box], path: pathlib.Path) -> None:
-	"""Isaac용 USD: 상자 전부를 메시 하나(/World/House)로, 충돌 포함. pxr가 있어야 한다.
+	"""Isaac용 USD: 상자 전부를 메시 하나(/World/House/mesh)로, 충돌 포함. pxr가 있어야 한다.
 
 	Isaac Lab 지형 임포터(``terrain_type='usd'``)와 높이 스캐너(RayCaster)는 경로 아래
 	첫 Mesh 하나만 보므로 상자를 하나의 Mesh로 합친다. 면마다 색(displayColor uniform).
@@ -209,8 +211,11 @@ def to_usd(h: House, boxes: list[Box], path: pathlib.Path) -> None:
 	stage = Usd.Stage.CreateNew(str(path))
 	UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
 	UsdGeom.SetStageMetersPerUnit(stage, 1.0)
-	mesh = UsdGeom.Mesh.Define(stage, '/World/House')
-	stage.SetDefaultPrim(mesh.GetPrim())
+	# 기본 prim은 Xform, 메시는 그 아래 — Isaac Lab이 UsdFileCfg로 참조하면 기본 prim이
+	# 참조하는 Xform에 합쳐져 형이 Xform이 되므로, 메시가 기본 prim이면 RayCaster가 못 찾는다
+	root = UsdGeom.Xform.Define(stage, '/World/House')
+	stage.SetDefaultPrim(root.GetPrim())
+	mesh = UsdGeom.Mesh.Define(stage, '/World/House/mesh')
 	mesh.GetPointsAttr().Set(Vt.Vec3fArray(points))
 	mesh.GetFaceVertexCountsAttr().Set(Vt.IntArray(counts))
 	mesh.GetFaceVertexIndicesAttr().Set(Vt.IntArray(indices))
@@ -220,7 +225,7 @@ def to_usd(h: House, boxes: list[Box], path: pathlib.Path) -> None:
 	UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
 	UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim()) \
 		.GetApproximationAttr().Set('none')
-	mesh.GetPrim().SetCustomDataByKey('house', json.dumps(asdict(h)))
+	root.GetPrim().SetCustomDataByKey('house', json.dumps(asdict(h)))
 	stage.Save()
 
 
@@ -230,6 +235,8 @@ def selftest(h: House, boxes: list[Box]) -> None:
 		if b.name.startswith('step_')]
 	assert abs(max(tops) - h.floor2_z) < 1e-9, (max(tops), h.floor2_z)
 	for b in boxes:
+		if b.name == 'floor':
+			continue
 		assert -h.wall_t - 1e-9 <= b.center[0] - b.size[0] / 2, b
 		assert b.center[0] + b.size[0] / 2 <= h.length + h.wall_t + 1e-9, b
 		assert all(s > 0 for s in b.size), b

@@ -100,6 +100,12 @@ def main() -> None:
 		heading = u.command_manager.get_term('base_velocity')
 		robot = u.scene['robot']
 		contact = u.scene.sensors['contact_forces']
+		# 몸통·코사·대퇴 접촉은 따로 센서 셋(contact_base/coxa/femur, env_cfg)
+		body_sensors = [u.scene.sensors[k] for k in (
+			'contact_base', 'contact_coxa', 'contact_femur')
+			if k in u.scene.sensors]
+		print('센서:', {k: getattr(v, 'body_names', None)
+			for k, v in u.scene.sensors.items()})
 		names = contact.body_names  # 접촉 센서가 보는 링크 순서 (로봇 순서와 다르다)
 		feet = [i for i, n in enumerate(names) if 'tibla' in n or 'foot' in n]
 		body = [i for i, n in enumerate(names) if i not in feet]
@@ -121,7 +127,10 @@ def main() -> None:
 			vz = as_torch(robot.data.root_lin_vel_w)[:, 2]
 			f = as_torch(contact.data.net_forces_w)
 			f_feet = f[:, feet, :].norm(dim=-1).sum(dim=1)
-			f_body = f[:, body, :].norm(dim=-1).max(dim=1).values
+			f_body = torch.zeros(n, device=u.device)
+			for sensor in body_sensors:
+				fb = as_torch(sensor.data.net_forces_w).norm(dim=-1)
+				f_body = torch.maximum(f_body, fb.max(dim=1).values)
 			act_jump = (action - prev_act).abs().max(dim=1).values \
 				if prev_act is not None else torch.zeros(n, device=u.device)
 			prev_act = action
