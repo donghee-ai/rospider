@@ -44,6 +44,9 @@ def main() -> None:
 	parser.add_argument('--cmd_vx', type=float, default=0.2)
 	parser.add_argument('--reach', type=float, default=0.25, help='도달 반경 m')
 	parser.add_argument('--settle', type=float, default=1.0)
+	# 1280×720은 프레임을 메모리에 쌓아 65 s쯤(약 9 GB)에서 earlyoom이 죽였다 — 기본을 낮춘다
+	parser.add_argument('--width', type=int, default=960)
+	parser.add_argument('--height', type=int, default=540)
 	parser.add_argument('--name', default='house')
 	parser.add_argument('--physics', default='isaacsim_physx')
 	from importlib.metadata import version as pkg_version
@@ -100,10 +103,15 @@ def main() -> None:
 	for name in ('base_z', 'world_z', 'z_out'):
 		if hasattr(env_cfg.terminations, name):
 			setattr(env_cfg.terminations, name, None)
-	eye, target = (-0.6, -1.6, 0.7), (0.3, 0.0, 0.0)
+	# 따라가는 카메라는 로봇 요 기준 뒤·왼쪽·위 — 월드 고정 오프셋(-0.6, -1.6)은 복도에서 벽 뒤로
+	# 들어가 화면이 회색이 됐다(영상20, 22 s~). 요는 지수 평균으로 부드럽게
+	# 위 0.8 m면 계단 중간부터 카메라가 2층 바닥판(1.4~1.5 m) 안·위로 들어가 검거나 흰 화면이
+	# 됐다(12:27 판 45·65 s) → 위 0.5 m, 뒤 1.0 m
+	eye, target = (-1.0, 0.45, 0.5), (0.4, 0.0, 0.0)
 	env_cfg.scene.video_cam = CameraCfg(
 		prim_path='{ENV_REGEX_NS}/video_cam',
-		update_period=0.0, height=720, width=1280, data_types=['rgb'],
+		update_period=0.0, height=args_cli.height, width=args_cli.width,
+		data_types=['rgb'],
 		spawn=sim_utils.PinholeCameraCfg(
 			focal_length=18.0, horizontal_aperture=20.955,
 			clipping_range=(0.05, 50.0)),
@@ -132,9 +140,18 @@ def main() -> None:
 		target_t = torch.tensor(target, device=u.device)
 		robot = u.scene['robot']
 
+		cam_yaw = [0.0]
+
 		def follow() -> None:
 			base = as_torch(robot.data.root_pos_w)[:, :3]
-			camera.set_world_poses_from_view(base + eye_t, base + target_t)
+			y = float(as_torch(robot.data.heading_w)[0])
+			d = (y - cam_yaw[0] + math.pi) % (2 * math.pi) - math.pi
+			cam_yaw[0] += 0.08 * d
+			c, s_ = math.cos(cam_yaw[0]), math.sin(cam_yaw[0])
+			rot = torch.tensor([[c, -s_, 0.0], [s_, c, 0.0], [0.0, 0.0, 1.0]],
+				device=u.device)
+			camera.set_world_poses_from_view(
+				base + rot @ eye_t, base + rot @ target_t)
 		wrapped = RslRlVecEnvWrapper(env)
 		agent_cfg.device = str(u.device)
 		runner = create_rsl_rl_runner(wrapped, agent_cfg)
@@ -165,8 +182,12 @@ def main() -> None:
 			# (w, x, y, z)로 풀면 요가 180° 틀렸다 (집 영상 2판, 헤딩 오차 160°)
 			yaw = float(as_torch(robot.data.heading_w)[0])
 			err = abs((yaw_t - yaw + math.pi) % (2 * math.pi) - math.pi)
-			vx = 0.0 if i < settle or wp_i >= len(WAYPOINTS) else (
-				args_cli.cmd_vx if err < 0.5 else 0.05)
+			# 속도는 헤딩 오차에 비례해 줄인다(문턱식은 28° 근처에서 0.2↔0.05로
+			# 흔들려 계단에서 정체했다, 150 s 판). 계단에서 헤딩을 +x로 고정하면 옆으로 흘러
+			# 계단 밖으로 떨어졌다(12:22 판) — 멀리 있는 점을 계속 보게 둔다
+			gain = max(0.3, 1.0 - err / 1.2)
+			vx = 0.0 if i < settle or wp_i >= len(WAYPOINTS) \
+				else args_cli.cmd_vx * gain
 			cmd[0, 0], cmd[0, 1] = vx, 0.0
 			as_torch(heading.heading_target)[:] = yaw_t
 			with torch.no_grad():
