@@ -39,7 +39,7 @@ from .terrain import (
 	PLATFORM, ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG,
 	ROSPIDER_STAIRS16_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG,
 	ROSPIDER_STAIRS10_ROBUST_CFG, ROSPIDER_STAIRS16_ROBUST_CFG,
-	ROSPIDER_STAIRS19_MIXED_CFG,
+	ROSPIDER_STAIRS19_MIXED_CFG, ROSPIDER_STAIRS19_TRACK_CFG,
 	ROSPIDER_STEP_ROBUST_CFG, ROSPIDER_STEP_TRANSFER_CFG)
 
 BASE = 'base_link'
@@ -588,6 +588,33 @@ class RospiderStairs19RealEnvCfg(RospiderStairs16RealEnvCfg):
 		super().__post_init__()
 		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS19_MIXED_CFG
 		self.rewards.foot_clearance.params['target_height'] = 0.19
+
+
+@configclass
+class RospiderStairs19TrackEnvCfg(RospiderStairs19RealEnvCfg):
+	"""4단계 (r48, 사용자 2026-10-27): 직선 계단 트랙(양옆 뚫림, 평지 → 계단 → 평지 → 계단)과
+	참 있는 피라미드를 섞고, 발 들기 목표를 앞 지형 기준으로(평지 5 cm, 단 앞 단 높이 + 3 cm),
+	평지에서 높이 드는 것과 왼·오른 다리 접지 불균형(한쪽 주축)을 깎는다.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_STAIRS19_TRACK_CFG
+		rewards = self.rewards
+		rewards.foot_clearance = RewTerm(
+			func=mdp.foot_clearance_terrain, weight=0.5,
+			params={'sensor_cfg': SceneEntityCfg(
+				'contact_forces', body_names='.*'),
+				'base_height': 0.05, 'max_add': 0.16, 'margin': 0.03})
+		rewards.foot_overlift = RewTerm(
+			func=mdp.foot_overlift, weight=-2.0,
+			params={'sensor_cfg': SceneEntityCfg(
+				'contact_forces', body_names='.*'),
+				'base_height': 0.05, 'max_add': 0.16, 'margin': 0.03})
+		rewards.gait_symmetry = RewTerm(
+			func=mdp.gait_symmetry, weight=-0.5,
+			params={'sensor_cfg': SceneEntityCfg(
+				'contact_forces', body_names='.*')})
 
 
 @configclass

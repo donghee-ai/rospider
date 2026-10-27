@@ -16,7 +16,8 @@ import isaaclab.terrains as terrain_gen
 from isaaclab.terrains import TerrainGeneratorCfg
 
 from .robot import LEG_LENGTH
-from .terrain_mixed import MeshMixedStairsTerrainCfg
+from .terrain_mixed import (
+	MeshMixedStairsTerrainCfg, MeshStairTrackTerrainCfg)
 
 L: Final[float] = LEG_LENGTH
 STEP_MIN: Final[float] = 0.1 * L  # 0.024 m — 공식 보행이 되는 높이
@@ -157,6 +158,28 @@ def mixed_terrains(step_max: float = STEP_CAP_19) -> TerrainGeneratorCfg:
 
 
 ROSPIDER_STAIRS19_MIXED_CFG = mixed_terrains()
+
+
+def track_terrains(step_max: float = STEP_CAP_19) -> TerrainGeneratorCfg:
+	"""Mixed + 직선 계단 트랙(양옆 뚫림, 평지 → 계단 → 평지 → 계단) + 참 있는 피라미드.
+	사용자 2026-10-27: 평지에서 직선으로 가고, 중간 평지에서 다시 출발하는 것을 배우게."""
+	cfg = mixed_terrains(step_max=step_max)
+	extra = {}
+	for width in (0.25, 0.30):
+		tag = f'{int(width * 100)}'
+		extra[f'stair_track_w{tag}'] = MeshStairTrackTerrainCfg(
+			proportion=0.4, step_height_range=(STEP_MIN, step_max),
+			step_width=width, platform_width=PLATFORM, border_width=0.5,
+			track_width=1.0, flat_length=0.7, steps_per_flight=3)
+		extra[f'mixed_stairs_land3_w{tag}'] = MeshMixedStairsTerrainCfg(
+			proportion=0.15, step_height_range=(STEP_MIN, step_max),
+			step_width=width, platform_width=PLATFORM, border_width=1.0,
+			inverted=True, landing_every=3)
+	cfg.sub_terrains = {**cfg.sub_terrains, **extra}
+	return cfg
+
+
+ROSPIDER_STAIRS19_TRACK_CFG = track_terrains()
 # sim2sim용: 평지 15 % (실험-0028 r21 Gazebo 전이 실패)
 ROSPIDER_STEP_TRANSFER_CFG = rough_terrains(
 	stairs_weight=1.8, step_max=STEP_CAP, plane_share=0.15)

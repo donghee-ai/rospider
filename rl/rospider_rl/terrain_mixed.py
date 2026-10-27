@@ -30,7 +30,10 @@ def mixed_stairs_terrain(
 	# 고리 0(바깥)부터 가운데 받침까지 n + 1개의 단 높이
 	heights = np.random.uniform(lo, max(top_h, lo + 1e-3), size=n + 1)
 	if cfg.landing and n >= 3:
-		heights[np.random.randint(1, n)] = 0.0
+		if cfg.landing_every > 0:  # 참을 k고리마다 (사용자 2026-10-27: 피라미드 중간에 평지)
+			heights[cfg.landing_every::cfg.landing_every] = 0.0
+		else:
+			heights[np.random.randint(1, n)] = 0.0
 	cum = np.cumsum(heights)
 	sign = -1.0 if cfg.inverted else 1.0
 	tops = sign * cum
@@ -80,3 +83,72 @@ class MeshMixedStairsTerrainCfg(SubTerrainBaseCfg):
 	"""True면 가운데가 바닥 — 로봇이 받침에서 바깥으로 올라간다."""
 	landing: bool = True
 	"""고리 하나를 높이 0으로 둬 참(landing)을 만든다."""
+	landing_every: int = 0
+	"""0보다 크면 그 고리마다 참 (예: 3이면 단 3개 → 참 → 단 3개 …)."""
+
+
+def stair_track_terrain(
+	difficulty: float, cfg: 'MeshStairTrackTerrainCfg',
+) -> tuple[list[trimesh.Trimesh], np.ndarray]:
+	"""십자 모양 직선 계단 트랙 — 양옆이 뚫린 폭 ``track_width`` 길이 네 가닥.
+
+	가운데 받침에서 네 방향으로 "평지 → 계단 n단 → 평지 → 계단 …"이 이어지고 트랙 밖은 바닥
+	높이(0)다. 옆으로 흐르면 트랙에서 떨어진다 — 집 계단(폭 1 m, 양옆 뚫림)과 같은 꼴
+	(사용자 2026-10-27: 양옆 계단을 없애 직선으로 가게, 평지 전진 → 계단 → 평지 → 계단).
+	"""
+	lo, hi = cfg.step_height_range
+	top_h = lo + difficulty * (hi - lo)
+	center = (0.5 * cfg.size[0], 0.5 * cfg.size[1])
+	half = min(cfg.size) / 2 - cfg.border_width
+	floor = -0.5
+	meshes: list[trimesh.Trimesh] = []
+
+	def box(cx: float, cy: float, lx: float, ly: float, top: float) -> None:
+		h = top - floor
+		meshes.append(trimesh.creation.box(
+			(lx, ly, h),
+			trimesh.transformations.translation_matrix(
+				(cx, cy, floor + h / 2))))
+
+	# 바닥 전체 (트랙 밖은 0)
+	box(center[0], center[1], cfg.size[0], cfg.size[1], 0.0)
+	w = cfg.track_width
+	box(center[0], center[1], cfg.platform_width, cfg.platform_width, 0.0)
+	for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+		d = cfg.platform_width / 2
+		z = 0.0
+		k = 0
+		while d < half:
+			if k % 2 == 0:  # 평지
+				length = min(cfg.flat_length, half - d)
+				cx = center[0] + dx * (d + length / 2)
+				cy = center[1] + dy * (d + length / 2)
+				box(cx, cy, length if dx else w, length if dy else w, z)
+				d += length
+			else:  # 계단 n단 (단마다 높이 조금씩 다름)
+				for _ in range(cfg.steps_per_flight):
+					if d + cfg.step_width > half:
+						break
+					z += float(np.random.uniform(lo, max(top_h, lo + 1e-3)))
+					cx = center[0] + dx * (d + cfg.step_width / 2)
+					cy = center[1] + dy * (d + cfg.step_width / 2)
+					box(cx, cy, cfg.step_width if dx else w,
+						cfg.step_width if dy else w, z)
+					d += cfg.step_width
+			k += 1
+	origin = np.array([center[0], center[1], 0.0])
+	return meshes, origin
+
+
+@configclass
+class MeshStairTrackTerrainCfg(SubTerrainBaseCfg):
+	"""십자 직선 계단 트랙 설정."""
+
+	function = stair_track_terrain
+	border_width: float = 0.0
+	step_height_range: tuple[float, float] = MISSING
+	step_width: float = MISSING
+	platform_width: float = 1.0
+	track_width: float = 1.0
+	flat_length: float = 1.0
+	steps_per_flight: int = 4

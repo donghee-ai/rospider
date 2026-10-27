@@ -327,6 +327,96 @@ def foot_clearance(
 	return (swing * good).mean(dim=1)
 
 
+def _front_rise(env: 'ManagerBasedRLEnv', sensor_name: str) -> torch.Tensor:
+	"""앞 높이 지도에서 본 '앞에 있는 턱 높이' = 광선 맞은 점 최고 − 최저 (num_envs,)."""
+	sensor = env.scene.sensors[sensor_name]
+	ground = sensor.data.ray_hits_w.torch[..., 2]
+	ground = torch.nan_to_num(ground, nan=1e3)
+	ground = torch.where(ground > 1e2, torch.nan, ground)
+	median = ground.nanmedian(dim=1).values[:, None]
+	ground = torch.where(ground.isnan(), median, ground)
+	return ground.max(dim=1).values - ground.min(dim=1).values
+
+
+def foot_clearance_terrain(
+	env: 'ManagerBasedRLEnv',
+	sensor_cfg: SceneEntityCfg,
+	base_height: float = 0.05, max_add: float = 0.15, margin: float = 0.03,
+	std: float = 0.01, tanh_mult: float = 2.0, threshold: float = 1.0,
+	scan: str = 'height_scanner_front',
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""지형을 보는 발 들기: 목표 = base_height + 앞에 보이는 턱 높이(+margin, max_add까지).
+
+	평지(턱 0)에선 5 cm, 단 앞에선 단 높이 + 3 cm. 양쪽 오차라 평지에서 높이 드는 건 보상을
+	못 받는다 (``foot_clearance``는 위로 열려 있어 평지에서도 17 cm를 들었다 — 사용자 2026-10-27).
+	"""
+	sensor = env.scene.sensors[sensor_cfg.name]
+	asset = env.scene[asset_cfg.name]
+	tips = _foot_tips(asset, sensor_cfg.body_ids)
+	forces = sensor.data.net_forces_w.torch[
+		:, sensor_cfg.body_ids, :].norm(dim=-1)
+	in_contact = forces > threshold
+	tip_z = tips[..., 2]
+	stance_z = torch.where(in_contact, tip_z, torch.full_like(tip_z, 1e3))
+	floor = stance_z.min(dim=1).values
+	floor = torch.where(floor > 1e2, tip_z.min(dim=1).values, floor)
+	height = tip_z - floor[:, None]
+	foot_vel = asset.data.body_lin_vel_w.torch[
+		:, sensor_cfg.body_ids, :2].norm(dim=-1)
+	swing = (~in_contact).float() * torch.tanh(tanh_mult * foot_vel)
+	rise = _front_rise(env, scan).clamp(0.0, max_add)
+	target = base_height + torch.where(rise > 0.02, rise + margin,
+		torch.zeros_like(rise))
+	good = torch.exp(-(height - target[:, None]) ** 2 / std)
+	return (swing * good).mean(dim=1)
+
+
+def foot_overlift(
+	env: 'ManagerBasedRLEnv',
+	sensor_cfg: SceneEntityCfg,
+	base_height: float = 0.05, max_add: float = 0.15, margin: float = 0.03,
+	slack: float = 0.03, threshold: float = 1.0,
+	scan: str = 'height_scanner_front',
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""스윙 발을 목표(지형 기준)보다 slack 넘게 더 드는 양 (m, 발 평균) — 벌점용.
+	평지에서 계단 걸음을 하면 여기서 깎인다."""
+	sensor = env.scene.sensors[sensor_cfg.name]
+	asset = env.scene[asset_cfg.name]
+	tips = _foot_tips(asset, sensor_cfg.body_ids)
+	forces = sensor.data.net_forces_w.torch[
+		:, sensor_cfg.body_ids, :].norm(dim=-1)
+	in_contact = forces > threshold
+	tip_z = tips[..., 2]
+	stance_z = torch.where(in_contact, tip_z, torch.full_like(tip_z, 1e3))
+	floor = stance_z.min(dim=1).values
+	floor = torch.where(floor > 1e2, tip_z.min(dim=1).values, floor)
+	height = tip_z - floor[:, None]
+	rise = _front_rise(env, scan).clamp(0.0, max_add)
+	target = base_height + torch.where(rise > 0.02, rise + margin,
+		torch.zeros_like(rise))
+	excess = (height - target[:, None] - slack).clamp(min=0.0)
+	return (excess * (~in_contact).float()).mean(dim=1)
+
+
+def gait_symmetry(
+	env: 'ManagerBasedRLEnv',
+	sensor_cfg: SceneEntityCfg,
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""왼쪽·오른쪽 다리 접지력 합의 불균형 ((L − R)/(L + R))² — 한쪽 다리를 주축으로
+	쓰는 버릇을 깎는다 (사용자 2026-10-27: 오른발만 주축처럼 쓴다). 링크 이름의 '_L'/'_R'로 가른다."""
+	sensor = env.scene.sensors[sensor_cfg.name]
+	names = [sensor.body_names[i] for i in sensor_cfg.body_ids]
+	left = torch.tensor(['_L' in n for n in names], device=env.device)
+	forces = sensor.data.net_forces_w.torch[
+		:, sensor_cfg.body_ids, :].norm(dim=-1)
+	f_l = (forces * left.float()).sum(dim=1)
+	f_r = (forces * (~left).float()).sum(dim=1)
+	return ((f_l - f_r) / (f_l + f_r + 1.0)) ** 2
+
+
 def feet_stumble(
 	env: 'ManagerBasedRLEnv', sensor_cfg: SceneEntityCfg, ratio: float = 5.0,
 ) -> torch.Tensor:
