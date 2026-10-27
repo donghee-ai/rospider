@@ -3,7 +3,7 @@ id: index-reports
 title: reports/ — 날짜별 보고 원고
 type: index
 status: active
-updated: 2026-10-24
+updated: 2026-10-27
 tags: [reports, presentation]
 related: [index-root, index-ours]
 ---
@@ -21,6 +21,8 @@ related: [index-root, index-ours]
 | `2026-10-20-활동보고서-5-7주차/` | 수업 활동보고서 5~7주차 (docx·pdf, `만들기.js`로 생성) |
 | `2026-10-24-중간전체보고/` | 운영진 제출용 중간 전체 진행 보고 `보고.md` → `보고.pdf`(`만들기.py`, weasyprint) + 그림 5장 + 첨부 영상 3개(git 제외) |
 | `2026-10-24-강화학습보행/` | 강화학습 보행 첫 결과 보고 `보고.md` + 학습 곡선·지형 채점 그림 (`그림.py`) |
+| `2026-10-27-활동보고서-8주차/` | 수업 활동보고서 8주차 (docx·pdf, `만들기.js`로 생성 — 5~7주차와 같은 양식) |
+| `2026-10-27-팀장보고/` | 팀장 보고 — 강화학습 계단(18 cm까지)·집 안 지도·끝에서 끝 `NOTION.md` + 그림 2장(`그림.py`) + 영상 스냅샷 2장 |
 | `주차보고/` | 주차별 짧은 보고 원고 |
 
 보고서 양식 PDF(저장소 맨 위)는 git에 올리지 않는다 (.gitignore).
