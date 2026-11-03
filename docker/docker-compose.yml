@@ -207,6 +207,11 @@ services:
       - PYTHONDONTWRITEBYTECODE=1
     volumes:
       - ../rl:/home/dev/rl
+      # Kit 캐시·로그를 컨테이너 층 밖에 둔다. 안에 두면 DerivedDataCache(16 GB)가 컨테이너에
+      # 쌓이고, 컨테이너를 다시 만들면 사라진다. 자리는 docker/.env의 ISAAC_RL_KIT_DIR (기본 rl/runs/kit)
+      - ${ISAAC_RL_KIT_DIR:-../rl/runs/kit}/cache:/opt/isaac-venv/lib/python3.12/site-packages/isaacsim/kit/cache
+      - ${ISAAC_RL_KIT_DIR:-../rl/runs/kit}/logs:/opt/isaac-venv/lib/python3.12/site-packages/isaacsim/kit/logs
+      - ${ISAAC_RL_KIT_DIR:-../rl/runs/kit}/data:/opt/isaac-venv/lib/python3.12/site-packages/isaacsim/kit/data
       - ../ws:/home/dev/ws
       - ../ws_official:/home/dev/ws_official:ro
       - ../docs:/home/dev/docs:ro

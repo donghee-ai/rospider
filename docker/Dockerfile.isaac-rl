@@ -9,18 +9,25 @@ FROM rospider-isaac:humble
 
 USER root
 ENV ISAAC_VENV=/opt/isaac-venv
+# 버전은 isaac-rl-constraints.txt(돌던 컨테이너의 pip freeze)를 따른다. 핀 없는 이름
+# (gymnasium·tensorboard …)이 다시 빌드할 때 새 버전으로 바뀌어 학습이 달라지지 않게
+COPY isaac-rl-constraints.txt /tmp/isaac-rl-constraints.txt
 # 1) isaaclab은 --no-deps (isaacsim 6.2·warp 1.17·newton 1.6.1 핀을 안 따라가려고)
 # 2) 나머지 필수 의존은 wheel METADATA에서 뽑아 설치 (isaacsim·torch·warp·newton·rsl-rl 제외)
-RUN ${ISAAC_VENV}/bin/pip install --no-cache-dir --no-deps "isaaclab==3.0.0" \
+# pillow만 따로: isaaclab은 pillow>=12.3을 적지만 돌던 컨테이너는 11.3.0이었다(누가 손으로
+# 내림). 고정 목록에서 pillow를 뺀 채 깔고, 마지막에 목록의 버전으로 맞춘다
+RUN grep -v '^pillow==' /tmp/isaac-rl-constraints.txt > /tmp/c.txt \
+ && ${ISAAC_VENV}/bin/pip install --no-cache-dir -c /tmp/c.txt --no-deps "isaaclab==3.0.0" \
  && SP=${ISAAC_VENV}/lib/python3.12/site-packages \
  && grep "^Requires-Dist" ${SP}/isaaclab-3.0.0.dist-info/METADATA \
       | grep -v "extra ==" | sed "s/Requires-Dist: //" \
       | grep -v "^isaacsim\|^torch\|^warp-lang\|^newton-usd-schemas\|^rsl-rl\|^newton\[" \
       > /tmp/isaaclab-req.txt \
- && ${ISAAC_VENV}/bin/pip install --no-cache-dir -r /tmp/isaaclab-req.txt \
- && ${ISAAC_VENV}/bin/pip install --no-cache-dir "rsl-rl-lib==5.5.1" \
+ && ${ISAAC_VENV}/bin/pip install --no-cache-dir -c /tmp/c.txt -r /tmp/isaaclab-req.txt \
+ && ${ISAAC_VENV}/bin/pip install --no-cache-dir -c /tmp/c.txt "rsl-rl-lib==5.5.1" \
       gymnasium hydra-core omegaconf trimesh prettytable toml tensordict \
-      tensorboard onnx onnxscript "moviepy<2" imageio-ffmpeg leapp \
+      tensorboard onnx onnxscript "moviepy<2" imageio-ffmpeg leapp python-dotenv \
+ && ${ISAAC_VENV}/bin/pip install --no-cache-dir --no-deps "$(grep '^pillow==' /tmp/isaac-rl-constraints.txt)" \
  && chmod -R a+rX ${ISAAC_VENV}
 
 USER dev
