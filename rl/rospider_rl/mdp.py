@@ -219,6 +219,24 @@ def _foot_tips(asset: object, body_ids: object) -> torch.Tensor:
 		.reshape(pos.shape)
 
 
+def _feet_in_asset(
+	env: 'ManagerBasedRLEnv', asset: object, sensor_cfg: SceneEntityCfg,
+) -> list[int]:
+	"""접촉 센서의 발 번호 → 로봇 몸 번호. 센서 몸은 정강이 6개라 0~5지만 로봇에선 13~18이다.
+
+	센서 번호를 로봇 배열에 그대로 쓰면 base_link·coxa를 읽는다 (2026-11-03 발견, 10-24부터
+	발 들기·보행 위상 보상이 그랬다 — 실험-0028).
+	"""
+	cache = env.__dict__.setdefault('_rospider_feet_ids', {})
+	if sensor_cfg.name not in cache:
+		sensor = env.scene.sensors[sensor_cfg.name]
+		ids = sensor_cfg.body_ids
+		ids = range(sensor.num_bodies) if isinstance(ids, slice) else ids
+		cache[sensor_cfg.name] = [
+			asset.body_names.index(sensor.body_names[int(i)]) for i in ids]
+	return cache[sensor_cfg.name]
+
+
 def _command_direction_w(
 	env: 'ManagerBasedRLEnv', command_name: str, asset: object,
 ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -282,7 +300,7 @@ def gait_phase_reward(
 	forces = sensor.data.net_forces_w.torch[
 		:, sensor_cfg.body_ids, :].norm(dim=-1)
 	foot_vel = asset.data.body_lin_vel_w.torch[
-		:, sensor_cfg.body_ids, :2].norm(dim=-1)
+		:, _feet_in_asset(env, asset, sensor_cfg), :2].norm(dim=-1)
 	swing_ok = (1 - desired_contact) * torch.exp(-forces ** 2 / sigma_force)
 	stance_ok = desired_contact * torch.exp(-foot_vel ** 2 / sigma_vel)
 	reward = (swing_ok + stance_ok).mean(dim=1)
@@ -308,7 +326,7 @@ def foot_clearance(
 	"""
 	sensor = env.scene.sensors[sensor_cfg.name]
 	asset = env.scene[asset_cfg.name]
-	tips = _foot_tips(asset, sensor_cfg.body_ids)
+	tips = _foot_tips(asset, _feet_in_asset(env, asset, sensor_cfg))
 	forces = sensor.data.net_forces_w.torch[
 		:, sensor_cfg.body_ids, :].norm(dim=-1)
 	in_contact = forces > threshold
@@ -318,7 +336,7 @@ def foot_clearance(
 	floor = torch.where(floor > 1e2, tip_z.min(dim=1).values, floor)
 	height = tip_z - floor[:, None]
 	foot_vel = asset.data.body_lin_vel_w.torch[
-		:, sensor_cfg.body_ids, :2].norm(dim=-1)
+		:, _feet_in_asset(env, asset, sensor_cfg), :2].norm(dim=-1)
 	swing = (~in_contact).float() * torch.tanh(tanh_mult * foot_vel)
 	error = height - target_height
 	if is_one_sided:  # 목표보다 높이 드는 건 깎지 않는다 (단 높이는 모르니 위로 열어 둔다)
@@ -353,7 +371,7 @@ def foot_clearance_terrain(
 	"""
 	sensor = env.scene.sensors[sensor_cfg.name]
 	asset = env.scene[asset_cfg.name]
-	tips = _foot_tips(asset, sensor_cfg.body_ids)
+	tips = _foot_tips(asset, _feet_in_asset(env, asset, sensor_cfg))
 	forces = sensor.data.net_forces_w.torch[
 		:, sensor_cfg.body_ids, :].norm(dim=-1)
 	in_contact = forces > threshold
@@ -363,7 +381,7 @@ def foot_clearance_terrain(
 	floor = torch.where(floor > 1e2, tip_z.min(dim=1).values, floor)
 	height = tip_z - floor[:, None]
 	foot_vel = asset.data.body_lin_vel_w.torch[
-		:, sensor_cfg.body_ids, :2].norm(dim=-1)
+		:, _feet_in_asset(env, asset, sensor_cfg), :2].norm(dim=-1)
 	swing = (~in_contact).float() * torch.tanh(tanh_mult * foot_vel)
 	rise = _front_rise(env, scan).clamp(0.0, max_add)
 	target = base_height + torch.where(rise > 0.02, rise + margin,
@@ -384,7 +402,7 @@ def foot_overlift(
 	평지에서 계단 걸음을 하면 여기서 깎인다."""
 	sensor = env.scene.sensors[sensor_cfg.name]
 	asset = env.scene[asset_cfg.name]
-	tips = _foot_tips(asset, sensor_cfg.body_ids)
+	tips = _foot_tips(asset, _feet_in_asset(env, asset, sensor_cfg))
 	forces = sensor.data.net_forces_w.torch[
 		:, sensor_cfg.body_ids, :].norm(dim=-1)
 	in_contact = forces > threshold
