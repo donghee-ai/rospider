@@ -22,6 +22,7 @@
 - ``Rospider-Stairs16Real-v0`` Stairs10Real + 단 16.6 cm + 앞 높이 지도
 - ``Rospider-Stairs19Real-v0`` Stairs16Real + 단 19 cm + 단마다 높이 다른 계단(참)
 - ``Rospider-Stairs19Track-v0`` Stairs19Real + 직선 계단 트랙(양옆 뚫림)·지형 기준 발 들기·좌우 대칭
+- ``Rospider-Course-v0`` Stairs19Track + 평지·험지·계단 코스, 가닥 따라가는 명령, 평지 흔들림 벌점
 - ``Rospider-Step-DR-v0``     Robust + 넓은 서보·마찰 무작위화 (sim2sim)
 - ``Rospider-Stairs10R-v0``   Robust + 단 10.7 cm·잔차 0.5·몸 높이 한쪽 벌점 (2차 목표 다시)
 - ``Rospider-Stairs16R-v0``   Stairs10R + 단 16.6 cm + 앞 높이 지도
@@ -94,6 +95,9 @@ TASKS = {
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs19Track-v0': (
 		'rospider_rl.env_cfg:RospiderStairs19TrackEnvCfg',
+		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
+	'Rospider-Course-v0': (
+		'rospider_rl.env_cfg:RospiderCourseEnvCfg',
 		'rospider_rl.agent_cfg:RospiderRoughPPORunnerCfg'),
 	'Rospider-Stairs10R-v0': (
 		'rospider_rl.env_cfg:RospiderStairs10REnvCfg',

@@ -36,7 +36,7 @@ from .scan_params import (
 	FRONT_SCAN_CLIP, FRONT_SCAN_OFFSET_X, FRONT_SCAN_RESOLUTION,
 	FRONT_SCAN_SIZE)
 from .terrain import (
-	PLATFORM, ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG,
+	PLATFORM, ROSPIDER_COURSE_CFG, ROSPIDER_ROUGH_CFG, ROSPIDER_STAIRS10_CFG,
 	ROSPIDER_STAIRS16_CFG, ROSPIDER_STAIRS_CFG, ROSPIDER_STEP_CFG,
 	ROSPIDER_STAIRS10_ROBUST_CFG, ROSPIDER_STAIRS16_ROBUST_CFG,
 	ROSPIDER_STAIRS19_MIXED_CFG, ROSPIDER_STAIRS19_TRACK_CFG,
@@ -613,6 +613,28 @@ class RospiderStairs19TrackEnvCfg(RospiderStairs19RealEnvCfg):
 				'base_height': 0.05, 'max_add': 0.16, 'margin': 0.03})
 		rewards.gait_symmetry = RewTerm(
 			func=mdp.gait_symmetry, weight=-0.5,
+			params={'sensor_cfg': SceneEntityCfg(
+				'contact_forces', body_names='.*')})
+
+
+@configclass
+class RospiderCourseEnvCfg(RospiderStairs19TrackEnvCfg):
+	"""5단계 (r49, 사용자 2026-11-03): 평지 → 험지 → 평지 → 계단 → 평지 코스.
+
+	코스 위에선 명령이 가닥을 따라간다 (r48까지 헤딩 ±180° 무작위라 직선 트랙을 비스듬히
+	가로질렀다). 앞이 평지일 때만 몸 흔들림·발 미끄러짐을 깎는다 — SLAM을 읽는 구간.
+	"""
+
+	def __post_init__(self) -> None:
+		super().__post_init__()
+		self.scene.terrain.terrain_generator = ROSPIDER_COURSE_CFG
+		self.commands.base_velocity.class_type = \
+			'rospider_rl.course_command:CourseVelocityCommand'
+		rewards = self.rewards
+		rewards.flat_base_motion = RewTerm(
+			func=mdp.flat_base_motion, weight=-0.3)
+		rewards.flat_foot_slip = RewTerm(
+			func=mdp.flat_foot_slip, weight=-0.5,
 			params={'sensor_cfg': SceneEntityCfg(
 				'contact_forces', body_names='.*')})
 

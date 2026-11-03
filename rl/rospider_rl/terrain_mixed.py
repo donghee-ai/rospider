@@ -165,3 +165,97 @@ def column_sub_terrains(generator: object) -> list[int]:
 	shares = np.cumsum(shares / shares.sum())
 	return [int(np.min(np.where(i / generator.num_cols + 0.001 < shares)[0]))
 		for i in range(generator.num_cols)]
+
+
+def course_layout(
+	cfg: 'MeshCourseTerrainCfg',
+) -> list[tuple[str, float, float]]:
+	"""코스 한 가닥의 구간 (이름, 시작, 끝) — 가운데서 잰 거리 m. 마지막 구간은 끝까지."""
+	end = min(cfg.size) / 2 - cfg.border_width
+	lengths = {'flat': cfg.flat_length, 'rough': cfg.rough_length,
+		'stairs': cfg.steps * cfg.step_width}
+	layout = []
+	d = cfg.platform_width / 2
+	for i, name in enumerate(cfg.sections):
+		last = i == len(cfg.sections) - 1
+		stop = end if last else d + lengths[name]
+		layout.append((name, d, stop))
+		d = stop
+	return layout
+
+
+def course_terrain(
+	difficulty: float, cfg: 'MeshCourseTerrainCfg',
+) -> tuple[list[trimesh.Trimesh], np.ndarray]:
+	"""십자 코스 — 네 가닥마다 ``sections`` 순서로 평지·험지·계단을 잇는다.
+
+	사용자 2026-11-03: 평지 → 험지 → 평지 → 계단 → 평지로 놓아 계단을 오른 뒤의 평지까지
+	배우게. 폭 ``track_width``, 트랙 밖은 바닥 높이(0)라 옆으로 흐르면 떨어진다.
+	"""
+	lo, hi = cfg.step_height_range
+	top_h = lo + difficulty * (hi - lo)
+	rough_h = cfg.rough_height_range[0] + difficulty * (
+		cfg.rough_height_range[1] - cfg.rough_height_range[0])
+	center = (0.5 * cfg.size[0], 0.5 * cfg.size[1])
+	floor = -0.5
+	w = cfg.track_width
+	meshes: list[trimesh.Trimesh] = []
+
+	def box(cx: float, cy: float, lx: float, ly: float, top: float) -> None:
+		h = top - floor
+		meshes.append(trimesh.creation.box(
+			(lx, ly, h),
+			trimesh.transformations.translation_matrix(
+				(cx, cy, floor + h / 2))))
+
+	def piece(dx: int, dy: int, d: float, length: float, side: float,
+			width: float, top: float) -> None:
+		"""가닥 방향 d~d+length, 옆 side(가운데 기준) 칸 하나."""
+		along = d + length / 2
+		cx = center[0] + dx * along - dy * side
+		cy = center[1] + dy * along + dx * side
+		box(cx, cy, length if dx else width, length if dy else width, top)
+
+	box(center[0], center[1], cfg.size[0], cfg.size[1], 0.0)
+	box(center[0], center[1], cfg.platform_width, cfg.platform_width, 0.0)
+	cell = cfg.rough_cell
+	n_side = int(round(w / cell))
+	for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+		z = 0.0
+		for name, start, stop in course_layout(cfg):
+			if name == 'flat':
+				piece(dx, dy, start, stop - start, 0.0, w, z)
+			elif name == 'rough':
+				n_along = int(round((stop - start) / cell))
+				for i in range(n_along):
+					for j in range(n_side):
+						piece(dx, dy, start + i * cell, cell,
+							(j + 0.5) * cell - w / 2, cell,
+							z + float(np.random.uniform(0.0, rough_h)))
+			else:
+				for i in range(cfg.steps):
+					z += float(np.random.uniform(lo, max(top_h, lo + 1e-3)))
+					piece(dx, dy, start + i * cfg.step_width,
+						cfg.step_width, 0.0, w, z)
+	origin = np.array([center[0], center[1], 0.0])
+	return meshes, origin
+
+
+@configclass
+class MeshCourseTerrainCfg(SubTerrainBaseCfg):
+	"""십자 코스 설정."""
+
+	function = course_terrain
+	border_width: float = 0.0
+	step_height_range: tuple[float, float] = MISSING
+	step_width: float = MISSING
+	rough_height_range: tuple[float, float] = (0.01, 0.07)
+	sections: tuple[str, ...] = ('flat', 'rough', 'flat', 'stairs', 'flat')
+	platform_width: float = 0.7
+	track_width: float = 1.0
+	flat_length: float = 0.5
+	rough_length: float = 0.7
+	rough_cell: float = 0.1
+	steps: int = 3
+	stop_margin: float = 0.35
+	"""가닥 끝에서 이만큼 앞이면 명령을 0으로 — 도착 후 정지를 배운다."""

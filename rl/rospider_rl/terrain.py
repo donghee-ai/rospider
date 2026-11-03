@@ -17,9 +17,15 @@ from isaaclab.terrains import TerrainGeneratorCfg
 
 from .robot import LEG_LENGTH
 from .terrain_mixed import (
-	MeshMixedStairsTerrainCfg, MeshStairTrackTerrainCfg)
+	MeshCourseTerrainCfg, MeshMixedStairsTerrainCfg,
+	MeshStairTrackTerrainCfg)
 
 L: Final[float] = LEG_LENGTH
+COURSE_SHARE: Final[float] = 0.5
+COURSE_ORDERS: Final[dict] = {
+	'rough_first': ('flat', 'rough', 'flat', 'stairs', 'flat'),
+	'stairs_first': ('flat', 'stairs', 'flat', 'rough', 'flat'),
+}
 STEP_MIN: Final[float] = 0.1 * L  # 0.024 m — 공식 보행이 되는 높이
 STEP_MAX: Final[float] = 0.6 * L  # 0.142 m — 블라인드 장기 상한
 # 1차 목표(2026-10-24 결정): 5~6 cm 단을 안정적으로 — 몸 높이(robot.STAND_HEIGHT 7.7 cm) 아래,
@@ -180,6 +186,27 @@ def track_terrains(step_max: float = STEP_CAP_19) -> TerrainGeneratorCfg:
 
 
 ROSPIDER_STAIRS19_TRACK_CFG = track_terrains()
+
+
+def course_terrains(step_max: float = STEP_CAP_19) -> TerrainGeneratorCfg:
+	"""Mixed + 평지·험지·계단을 이은 코스 (사용자 2026-11-03). 계단 뒤 험지도 넣어 순서를
+	외우지 못하게 한다. 학습 열의 절반쯤이 코스다 (``COURSE_SHARE``)."""
+	cfg = mixed_terrains(step_max=step_max)
+	others = sum(c.proportion for c in cfg.sub_terrains.values())
+	share = others * COURSE_SHARE / (1.0 - COURSE_SHARE) / 4
+	extra = {}
+	for width in (0.25, 0.30):
+		tag = f'{int(width * 100)}'
+		for order, sections in COURSE_ORDERS.items():
+			extra[f'course_{order}_w{tag}'] = MeshCourseTerrainCfg(
+				proportion=share, step_height_range=(STEP_MIN, step_max),
+				step_width=width, platform_width=PLATFORM, border_width=0.25,
+				sections=sections)
+	cfg.sub_terrains = {**extra, **cfg.sub_terrains}
+	return cfg
+
+
+ROSPIDER_COURSE_CFG = course_terrains()
 # sim2sim용: 평지 15 % (실험-0028 r21 Gazebo 전이 실패)
 ROSPIDER_STEP_TRANSFER_CFG = rough_terrains(
 	stairs_weight=1.8, step_max=STEP_CAP, plane_share=0.15)

@@ -435,6 +435,51 @@ def gait_symmetry(
 	return ((f_l - f_r) / (f_l + f_r + 1.0)) ** 2
 
 
+def flat_base_motion(
+	env: 'ManagerBasedRLEnv', flat_rise: float = 0.02, vz_scale: float = 5.0,
+	scan: str = 'height_scanner_front',
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""앞이 평지일 때 몸 흔들림 (롤·피치 각속도² + (위 속도 × vz_scale)²) — 벌점용.
+
+	2D 라이다 지도를 망치는 것은 스캔 중 몸 움직임이다. SLAM은 평지 구간에서 읽으므로
+	(사용자 2026-11-03) 계단·험지에선 안 깎는다. TensorBoard에 그대로 곡선으로 남는다.
+	"""
+	asset = env.scene[asset_cfg.name]
+	rates = asset.data.root_ang_vel_b.torch[:, :2]
+	vz = asset.data.root_lin_vel_w.torch[:, 2]
+	motion = (rates ** 2).sum(dim=1) + (vz * vz_scale) ** 2
+	return motion * (_front_rise(env, scan) < flat_rise).float()
+
+
+def _foot_tip_speed(asset: object, body_ids: object) -> torch.Tensor:
+	"""발끝의 수평 속력 (num_envs, feet). 정강이 원점이 아니라 발끝 — 디딘 발도 무릎은
+	돌기 때문에 원점 속도로는 미끄러짐을 못 잰다."""
+	tips = _foot_tips(asset, body_ids)
+	origin = asset.data.body_pos_w.torch[:, body_ids, :3]
+	linear = asset.data.body_lin_vel_w.torch[:, body_ids, :3]
+	angular = asset.data.body_ang_vel_w.torch[:, body_ids, :3]
+	velocity = linear + torch.cross(angular, tips - origin, dim=-1)
+	return velocity[..., :2].norm(dim=-1)
+
+
+def flat_foot_slip(
+	env: 'ManagerBasedRLEnv', sensor_cfg: SceneEntityCfg,
+	flat_rise: float = 0.02, threshold: float = 1.0,
+	scan: str = 'height_scanner_front',
+	asset_cfg: SceneEntityCfg = SceneEntityCfg('robot'),
+) -> torch.Tensor:
+	"""앞이 평지일 때 디딘 발끝의 미끄러짐 (m/s, 발 평균) — 다리 오도메트리 오차의 원인."""
+	sensor = env.scene.sensors[sensor_cfg.name]
+	asset = env.scene[asset_cfg.name]
+	forces = sensor.data.net_forces_w.torch[
+		:, sensor_cfg.body_ids, :].norm(dim=-1)
+	speed = _foot_tip_speed(
+		asset, _feet_in_asset(env, asset, sensor_cfg))
+	slip = (speed * (forces > threshold).float()).mean(dim=1)
+	return slip * (_front_rise(env, scan) < flat_rise).float()
+
+
 def feet_stumble(
 	env: 'ManagerBasedRLEnv', sensor_cfg: SceneEntityCfg, ratio: float = 5.0,
 ) -> torch.Tensor:
