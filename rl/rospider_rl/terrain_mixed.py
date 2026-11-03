@@ -152,3 +152,16 @@ class MeshStairTrackTerrainCfg(SubTerrainBaseCfg):
 	track_width: float = 1.0
 	flat_length: float = 1.0
 	steps_per_flight: int = 4
+
+
+def column_sub_terrains(generator: object) -> list[int]:
+	"""열마다 어떤 하위 지형인지 (``sub_terrains`` 순번) — 생성기와 같은 계산.
+
+	``terrain_types``는 하위 지형 번호가 아니라 **열 번호**다. 비율대로 열을 나눠
+	주므로 번호가 다르다 (eval_terrain이 이름을 잘못 붙였다, 2026-11-03).
+	"""
+	shares = np.array(
+		[c.proportion for c in generator.sub_terrains.values()], dtype=float)
+	shares = np.cumsum(shares / shares.sum())
+	return [int(np.min(np.where(i / generator.num_cols + 0.001 < shares)[0]))
+		for i in range(generator.num_cols)]

@@ -2,7 +2,8 @@
 """높이별 단 오르기 성공률 — 로봇을 단 바로 앞에 세우고 올라가는지 센다 (실험-0010 방식).
 
 지형은 바깥으로 올라가는 계단(``pyramid_stairs_inv``)만 10행: 행 r의 단 높이는
-``min + r/10 × (max − min)``, 범위는 태스크 지형의 ``step_height_range``를 따른다
+``min + r/10 × (max − min)``부터 한 행 폭 안에서 무작위. 범위는 태스크 지형의
+``step_height_range``를 따른다
 (Rough 2.4→13 cm, Step 2.4→6.6 cm — terrain.py). 로봇을 받침 가장자리(첫 단 앞 약
 5 cm)에 +x를 보게 놓고 앞 명령을 ``--seconds`` 동안 준다. 몸 높이가 출발보다 단 높이의
 80 % 이상 올라가면 "한 단 오름", 1.8배면 "두 단", 3.8배면 "네 단". 넘어짐(높이·뒤집힘
@@ -87,6 +88,9 @@ def main() -> None:
 	stairs.platform_width = 2.0  # 학습 지형(0.7)과 무관하게 받침 1 m 지점에서 출발 — 판끼리 비교
 	generator.sub_terrains = {'pyramid_stairs_inv': stairs}
 	generator.num_rows, generator.num_cols = 10, 8
+	# play_mode가 지형을 무작위로 바꾼다 — 그대로면 행과 난이도·단 높이가 무관하다 (2026-11-03)
+	generator.curriculum = True
+	env_cfg.curriculum.terrain_levels = None
 	env_cfg.scene.terrain.terrain_generator = generator
 	env_cfg.scene.terrain.max_init_terrain_level = None
 	env_cfg.commands.base_velocity.rel_standing_envs = 0.0

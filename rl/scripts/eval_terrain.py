@@ -48,6 +48,7 @@ def main() -> None:
 	import torch
 
 	import rospider_rl
+	from rospider_rl.terrain_mixed import column_sub_terrains
 	from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 	from isaaclab_tasks.utils import load_cfg_from_registry
 	from importlib.metadata import version as pkg_version
@@ -66,6 +67,9 @@ def main() -> None:
 	if generator is not None:  # 평지 태스크는 지형 생성기가 없다
 		generator.num_rows = 10
 		generator.num_cols = 12
+		# play_mode가 지형을 무작위로 바꾼다 — 그대로면 행·열과 난이도·지형이 무관하다
+		generator.curriculum = True
+		env_cfg.curriculum.terrain_levels = None
 	env_cfg.commands.base_velocity.rel_standing_envs = 0.0
 	env_cfg.commands.base_velocity.heading_command = args_cli.heading
 	with launch_simulation(env_cfg, args_cli) as physics_cfg:
@@ -122,7 +126,9 @@ def main() -> None:
 		else:
 			levels = as_torch(terrain.terrain_levels)
 			types = as_torch(terrain.terrain_types)
-			names = list(generator.sub_terrains)
+			# terrain_types는 열 번호다 — 열마다 실제 하위 지형 이름을 붙인다
+			kinds = list(generator.sub_terrains)
+			names = [kinds[i] for i in column_sub_terrains(generator)]
 		goal = COMMAND_VX * args_cli.seconds
 		print(f'명령 {COMMAND_VX} m/s × {args_cli.seconds:.0f} s = {goal:.1f} m, '
 			f'환경 {u.num_envs}, 정책 {"없음(사전만)" if policy is None else "있음"}')
