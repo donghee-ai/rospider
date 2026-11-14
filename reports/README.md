@@ -3,7 +3,7 @@ id: index-reports
 title: reports/ — 날짜별 보고 원고
 type: index
 status: active
-updated: 2026-10-27
+updated: 2026-11-14
 tags: [reports, presentation]
 related: [index-root, index-ours]
 ---
@@ -26,4 +26,4 @@ related: [index-root, index-ours]
 | `2026-10-27-중간발표/` | 수업 중간 발표 슬라이드 `HEXARC_중간발표_v1.pptx` (수행계획발표 v4 양식, 계획 번호 대비 진행 점검·기본 모듈·강화학습 보행·세트장 계획) |
 | `주차보고/` | 주차별 짧은 보고 원고 |
 
-보고서 양식 PDF(저장소 맨 위)는 git에 올리지 않는다 (.gitignore).
+보고서 양식 PDF·발표 양식 pptx(저장소 맨 위)는 git에 올리지 않는다 (.gitignore).

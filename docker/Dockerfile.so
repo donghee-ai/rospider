@@ -1,0 +1,5 @@
+# 공식 aarch64 확장 모듈(kinematics.so, arm_kinematics/*.so)을 대신 실행하는 서버 이미지.
+# x86 호스트에서는 qemu(binfmt)로 돈다 — ws_official/src/rospider_virtual_hw/tools/so_server.py
+# 공식 팔 .so가 numpy를 import한다. 실기체 이미지의 numpy 판은 미확인이라 기본 pip 판을 쓴다
+FROM --platform=linux/arm64 python:3.10-slim
+RUN pip install --no-cache-dir numpy==1.26.4

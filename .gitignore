@@ -31,6 +31,8 @@ ws/compare_old/
 # 공식 자료 내려받기(Hiwonder zip)·보고서 양식 PDF — 저장소 맨 위에 두되 올리지 않는다
 /*.zip
 /*.pdf
+# 발표 양식 pptx (수행계획발표 등) — 맨 위에 두되 올리지 않는다
+/*.pptx
 
 # 개인 메모 (저장소 규칙 대상 아님)
 for_me.md
@@ -57,6 +59,8 @@ log/
 # C++
 *.o
 *.so
+# 이름이 .so로 끝나는 Dockerfile (arm64 .so 서버 이미지, docker-compose.yml이 씀)
+!docker/Dockerfile.so
 *.a
 
 # 데이터 / 로그
