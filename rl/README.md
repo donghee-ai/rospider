@@ -3,7 +3,7 @@ id: index-rl
 title: rl/ — 강화학습 보행 (Isaac Lab)
 type: index
 status: active
-updated: 2026-10-26
+updated: 2026-11-14
 tags: [rl, locomotion, isaac, workspace]
 related: [index-root, adr-0014, exp-0028, pkg-policy]
 ---
@@ -21,7 +21,7 @@ ROSpider 18자유도(팔 고정) 다리 정책을 Isaac Lab 3.0 + rsl_rl(PPO)로
 | 로봇 입력 | `ws/build/sim51/rospider_armfixed.urdf` (`make_sim_urdf --arm-fixed`, ws_official을 source한 채) |
 | 코드 | `rospider_rl/` — 아래 구조 |
 | 돌리기 | `./rl/train.sh usd` (URDF → USD, 처음 한 번) → `calib`(사전 보행 부호·연기 시험) → `train --task Rospider-Rough-v0 --num_envs 4096 physics=isaacsim_physx` → `export --task … --checkpoint … --out runs/export/rough` → 채점 `scripts/eval_terrain.py`(지형별)·`scripts/eval_step.py`(높이별 단), 진단 `scripts/diag_env.py`. 이어 학습은 `train --task Rospider-Step-v0 --checkpoint <model.pt>` |
-| 결과 | `runs/logs/rsl_rl/<experiment>/<run>/`(체크포인트·TensorBoard), `runs/export/<name>/policy.onnx` + `policy_meta.json` — git 밖 |
+| 결과 | `runs/logs/rsl_rl/<experiment>/<run>/`(체크포인트·TensorBoard), `runs/export/<name>/policy.onnx` + `policy_meta.json` — git 밖. 보관본: GitHub Release [`weights-2026-11-14`](https://github.com/donghee-ai/rospider/releases/tag/weights-2026-11-14) (r45·r46·r47·r49 ONNX + 마지막 체크포인트, export 전체 39개) |
 
 ```
 rl/

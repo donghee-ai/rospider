@@ -23,6 +23,7 @@ related: [doc-rules, index-root]
 
 ## [Unreleased]
 
+- 강화학습 정책 가중치 보관 Release `weights-2026-11-14`: r45·r46·r47·r49 ONNX + 마지막 체크포인트·params, `rl/runs/export/` 전체 39개 (`rl/README.md` 결과 행) (2026-11-14)
 - 고침: `docker/Dockerfile.so`(arm64 .so 서버 이미지)가 `.gitignore`의 `*.so`에 걸려 저장소에 없던 것 — 예외 추가. 맨 위 발표 양식 pptx는 git 제외 (2026-11-14)
 - 강화학습 5단계 태스크 `Rospider-Course-v0`: 평지·험지·계단을 잇는 십자 코스(`course_terrain`), 가닥을 따라가다 끝에서 멈추는 명령(`course_command.py`), 앞이 평지일 때만 깎는 몸 흔들림·발 미끄러짐 벌점, 구간별 채점 `rl/scripts/eval_course.py` (실험-0028)
 - 고침: 발 들기·보행 위상 보상이 접촉 센서 번호를 로봇 몸 번호로 써 발끝 대신 base_link·coxa를 읽던 것 (10-24부터). `mdp._feet_in_asset`
